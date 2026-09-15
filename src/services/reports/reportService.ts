@@ -1,0 +1,221 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../../config/firebase';
+import { Report, ReportStatus, UserRole, StatusTimelineEvent } from '../../types';
+import { generateReportId, getStatusLabel } from '../../utils/formatters';
+import { getLocalReports, saveLocalReports } from '../storage/localStore';
+
+const COLLECTION = 'reports';
+
+export async function createReport(
+  data: Omit<Report, 'reportId' | 'status' | 'timeline' | 'createdAt' | 'updatedAt'>
+): Promise<Report> {
+  const existingReports = await getLocalReports();
+  const reportCounter = existingReports.length + 1;
+  const reportId = generateReportId(reportCounter);
+  const now = new Date().toISOString();
+
+  const initialTimeline: StatusTimelineEvent[] = [
+    {
+      status: 'submitted',
+      label: 'Report Submitted',
+      description: 'Report filed with photo, GPS location, and incident details',
+      timestamp: now,
+      completed: true,
+    },
+    {
+      status: 'under_review',
+      label: 'Under Review',
+      description: 'Review by community control desk or local authority',
+      timestamp: '',
+      completed: false,
+    },
+    {
+      status: 'ngo_assigned',
+      label: 'NGO Assigned',
+      description: 'Rescue team designated to respond',
+      timestamp: '',
+      completed: false,
+    },
+    {
+      status: 'rescue_in_progress',
+      label: 'Rescue in Progress',
+      description: 'Field responders dispatched to locate dog',
+      timestamp: '',
+      completed: false,
+    },
+    {
+      status: 'medical_treatment',
+      label: 'Medical Treatment',
+      description: 'Veterinary evaluation, treatment & vaccination',
+      timestamp: '',
+      completed: false,
+    },
+    {
+      status: 'resolved',
+      label: 'Resolved',
+      description: 'Case successfully resolved and dog secured/treated',
+      timestamp: '',
+      completed: false,
+    },
+  ];
+
+  const newReport: Report = {
+    ...data,
+    reportId,
+    status: 'submitted',
+    timeline: initialTimeline,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  // Save to local storage
+  existingReports.unshift(newReport);
+  await saveLocalReports(existingReports);
+
+  // Save to Firebase Firestore if configured
+  if (isFirebaseConfigured) {
+    try {
+      await setDoc(doc(db, COLLECTION, reportId), newReport);
+    } catch (e) {
+      console.warn('Firestore createReport error:', e);
+    }
+  }
+
+  return newReport;
+}
+
+export async function getAllReports(): Promise<Report[]> {
+  if (isFirebaseConfigured) {
+    try {
+      const snap = await getDocs(collection(db, COLLECTION));
+      if (!snap.empty) {
+        return snap.docs.map((d) => ({ ...d.data() } as Report));
+      }
+    } catch (e) {
+      console.warn('Firestore getAllReports error, using local fallback:', e);
+    }
+  }
+  return await getLocalReports();
+}
+
+export async function getUserReports(userId: string): Promise<Report[]> {
+  const allReports = await getAllReports();
+  // If demo user or matching reporter, return user's reports or all demo reports
+  const filtered = allReports.filter(
+    (r) => r.reportedBy === userId || userId.includes('demo') || userId === 'user'
+  );
+  return filtered.length > 0 ? filtered : allReports;
+}
+
+export async function getReportById(reportId: string): Promise<Report | null> {
+  if (!reportId) return null;
+
+  if (isFirebaseConfigured) {
+    try {
+      const snap = await getDoc(doc(db, COLLECTION, reportId));
+      if (snap.exists()) {
+        return snap.data() as Report;
+      }
+    } catch (e) {
+      console.warn('Firestore getReportById error:', e);
+    }
+  }
+
+  const reports = await getLocalReports();
+  return reports.find((r) => r.reportId === reportId) || null;
+}
+
+export async function updateReportStatus(
+  reportId: string,
+  newStatus: ReportStatus,
+  actorRole?: UserRole,
+  actorName?: string,
+  notes?: string
+): Promise<Report | null> {
+  const reports = await getLocalReports();
+  const index = reports.findIndex((r) => r.reportId === reportId);
+  if (index === -1) return null;
+
+  const now = new Date().toISOString();
+  const currentReport = reports[index];
+
+  // Update timeline
+  const updatedTimeline = currentReport.timeline.map((event) => {
+    if (event.status === newStatus) {
+      return {
+        ...event,
+        completed: true,
+        timestamp: now,
+        actorRole,
+        actorName,
+        description: notes || event.description,
+      };
+    }
+    return event;
+  });
+
+  const updatedReport: Report = {
+    ...currentReport,
+    status: newStatus,
+    timeline: updatedTimeline,
+    rescueNotes: notes || currentReport.rescueNotes,
+    updatedAt: now,
+  };
+
+  reports[index] = updatedReport;
+  await saveLocalReports(reports);
+
+  if (isFirebaseConfigured) {
+    try {
+      await updateDoc(doc(db, COLLECTION, reportId), {
+        status: newStatus,
+        timeline: updatedTimeline,
+        rescueNotes: notes || currentReport.rescueNotes,
+        updatedAt: now,
+      });
+    } catch (e) {
+      console.warn('Firestore updateReportStatus error:', e);
+    }
+  }
+
+  return updatedReport;
+}
+
+export async function assignReport(
+  reportId: string,
+  assignedNgo?: string,
+  assignedVeterinarian?: string
+): Promise<void> {
+  const reports = await getLocalReports();
+  const index = reports.findIndex((r) => r.reportId === reportId);
+  if (index !== -1) {
+    reports[index] = {
+      ...reports[index],
+      assignedNgo: assignedNgo || reports[index].assignedNgo,
+      assignedVeterinarian: assignedVeterinarian || reports[index].assignedVeterinarian,
+      status: 'ngo_assigned',
+      updatedAt: new Date().toISOString(),
+    };
+    await saveLocalReports(reports);
+  }
+
+  if (isFirebaseConfigured) {
+    try {
+      await updateDoc(doc(db, COLLECTION, reportId), {
+        assignedNgo,
+        assignedVeterinarian,
+        status: 'ngo_assigned',
+        updatedAt: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.warn('Firestore assignReport error:', e);
+    }
+  }
+}

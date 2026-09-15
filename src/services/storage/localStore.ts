@@ -1,0 +1,128 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  INITIAL_DOGS,
+  INITIAL_REPORTS,
+  INITIAL_VACCINATIONS,
+  INITIAL_MEDICAL_RECORDS,
+  INITIAL_NOTIFICATIONS,
+} from '../../data/seedData';
+import { Dog, Report, VaccineRecord, MedicalRecord, AdoptionApplication, AppNotification } from '../../types';
+
+const KEYS = {
+  DOGS: 'safepaws_dogs',
+  REPORTS: 'safepaws_reports',
+  VACCINES: 'safepaws_vaccines',
+  MEDICAL: 'safepaws_medical',
+  ADOPTIONS: 'safepaws_adoptions',
+  NOTIFICATIONS: 'safepaws_notifications',
+};
+
+// Seed initial demo data into AsyncStorage if empty
+export async function initializeLocalData(): Promise<void> {
+  try {
+    const existingDogs = await AsyncStorage.getItem(KEYS.DOGS);
+    if (!existingDogs) {
+      await AsyncStorage.setItem(KEYS.DOGS, JSON.stringify(INITIAL_DOGS));
+    }
+
+    const existingReports = await AsyncStorage.getItem(KEYS.REPORTS);
+    if (!existingReports) {
+      await AsyncStorage.setItem(KEYS.REPORTS, JSON.stringify(INITIAL_REPORTS));
+    }
+
+    const existingVaccines = await AsyncStorage.getItem(KEYS.VACCINES);
+    if (!existingVaccines) {
+      await AsyncStorage.setItem(KEYS.VACCINES, JSON.stringify(INITIAL_VACCINATIONS));
+    }
+
+    const existingMedical = await AsyncStorage.getItem(KEYS.MEDICAL);
+    if (!existingMedical) {
+      await AsyncStorage.setItem(KEYS.MEDICAL, JSON.stringify(INITIAL_MEDICAL_RECORDS));
+    }
+
+    const existingNotifs = await AsyncStorage.getItem(KEYS.NOTIFICATIONS);
+    if (!existingNotifs) {
+      await AsyncStorage.setItem(KEYS.NOTIFICATIONS, JSON.stringify(INITIAL_NOTIFICATIONS));
+    }
+  } catch (error) {
+    console.error('Error initializing local data:', error);
+  }
+}
+
+export async function getLocalDogs(): Promise<Dog[]> {
+  try {
+    const data = await AsyncStorage.getItem(KEYS.DOGS);
+    return data ? JSON.parse(data) : INITIAL_DOGS;
+  } catch {
+    return INITIAL_DOGS;
+  }
+}
+
+export async function saveLocalDogs(dogs: Dog[]): Promise<void> {
+  await AsyncStorage.setItem(KEYS.DOGS, JSON.stringify(dogs));
+}
+
+export async function getLocalReports(): Promise<Report[]> {
+  try {
+    const data = await AsyncStorage.getItem(KEYS.REPORTS);
+    return data ? JSON.parse(data) : INITIAL_REPORTS;
+  } catch {
+    return INITIAL_REPORTS;
+  }
+}
+
+export async function saveLocalReports(reports: Report[]): Promise<void> {
+  await AsyncStorage.setItem(KEYS.REPORTS, JSON.stringify(reports));
+}
+
+export async function getLocalVaccines(): Promise<VaccineRecord[]> {
+  try {
+    const data = await AsyncStorage.getItem(KEYS.VACCINES);
+    return data ? JSON.parse(data) : INITIAL_VACCINATIONS;
+  } catch {
+    return INITIAL_VACCINATIONS;
+  }
+}
+
+export async function saveLocalVaccines(vaccines: VaccineRecord[]): Promise<void> {
+  await AsyncStorage.setItem(KEYS.VACCINES, JSON.stringify(vaccines));
+}
+
+export async function getLocalMedical(): Promise<MedicalRecord[]> {
+  try {
+    const data = await AsyncStorage.getItem(KEYS.MEDICAL);
+    return data ? JSON.parse(data) : INITIAL_MEDICAL_RECORDS;
+  } catch {
+    return INITIAL_MEDICAL_RECORDS;
+  }
+}
+
+export async function saveLocalMedical(records: MedicalRecord[]): Promise<void> {
+  await AsyncStorage.setItem(KEYS.MEDICAL, JSON.stringify(records));
+}
+
+export async function getLocalAdoptions(): Promise<AdoptionApplication[]> {
+  try {
+    const data = await AsyncStorage.getItem(KEYS.ADOPTIONS);
+    return data ? JSON.parse(data) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveLocalAdoptions(apps: AdoptionApplication[]): Promise<void> {
+  await AsyncStorage.setItem(KEYS.ADOPTIONS, JSON.stringify(apps));
+}
+
+export async function getLocalNotifications(): Promise<AppNotification[]> {
+  try {
+    const data = await AsyncStorage.getItem(KEYS.NOTIFICATIONS);
+    return data ? JSON.parse(data) : INITIAL_NOTIFICATIONS;
+  } catch {
+    return INITIAL_NOTIFICATIONS;
+  }
+}
+
+export async function saveLocalNotifications(notifs: AppNotification[]): Promise<void> {
+  await AsyncStorage.setItem(KEYS.NOTIFICATIONS, JSON.stringify(notifs));
+}
