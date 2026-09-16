@@ -10,9 +10,12 @@ export const colors = {
   background: '#F8FAFC',
   surface: '#FFFFFF',
   surfaceSubtle: '#F1F5F9',
+  surfaceAlt: '#F1F5F9',
   border: '#E2E8F0',
   borderSubtle: '#F1F5F9',
+  borderDark: '#CBD5E1',
 
+  text: '#0F172A',
   textPrimary: '#0F172A',
   textSecondary: '#475569',
   textMuted: '#94A3B8',

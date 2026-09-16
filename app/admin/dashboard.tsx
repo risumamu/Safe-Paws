@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,71 +6,56 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
+  SafeAreaView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
-
-interface PendingOrg {
-  id: string;
-  name: string;
-  type: 'NGO' | 'Veterinary';
-  regNumber: string;
-  email: string;
-  appliedDate: string;
-}
+import { getVerificationRequests } from '../../src/services/verification/verificationService';
+import { getAuditLogs } from '../../src/services/audit/auditService';
+import { VerificationRequest, AuditLog } from '../../src/types';
 
 export default function AdminDashboardScreen() {
   const router = useRouter();
-  const { user, switchRole } = useAuth();
+  const { user, switchDemoProfile, logout } = useAuth();
+  const [pendingCount, setPendingCount] = useState(0);
+  const [recentLogs, setRecentLogs] = useState<AuditLog[]>([]);
 
-  const [pendingApprovals, setPendingApprovals] = useState<PendingOrg[]>([
-    {
-      id: 'p-1',
-      name: 'Animal Welfare Trust Chennai',
-      type: 'NGO',
-      regNumber: 'NGO-TN-2024-1092',
-      email: 'contact@awtc.org',
-      appliedDate: '2026-09-12',
-    },
-    {
-      id: 'p-2',
-      name: 'Dr. Rajesh Kannan, MVSc',
-      type: 'Veterinary',
-      regNumber: 'VET-TN-9921',
-      email: 'dr.rajesh@clinic.vet',
-      appliedDate: '2026-09-14',
-    },
-  ]);
+  useEffect(() => {
+    loadAdminStats();
+  }, []);
 
-  const handleApprove = (id: string, name: string) => {
-    setPendingApprovals((prev) => prev.filter((p) => p.id !== id));
-    Alert.alert('Account Approved', `${name} has been granted privileged access.`);
-  };
-
-  const handleReject = (id: string, name: string) => {
-    setPendingApprovals((prev) => prev.filter((p) => p.id !== id));
-    Alert.alert('Application Rejected', `Registration for ${name} has been rejected.`);
+  const loadAdminStats = async () => {
+    try {
+      const [reqs, logs] = await Promise.all([
+        getVerificationRequests('pending'),
+        getAuditLogs(5),
+      ]);
+      setPendingCount(reqs.length);
+      setRecentLogs(logs);
+    } catch (e) {
+      console.warn('Admin stats error:', e);
+    }
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.safeArea}>
       <View style={styles.topBar}>
         <View>
           <Text style={styles.topTitle}>SafePaws System Administration</Text>
-          <Text style={styles.topSubtitle}>Role Approvals & System Security Control</Text>
+          <Text style={styles.topSubtitle}>Verification Authority & Platform Security</Text>
         </View>
 
         <TouchableOpacity
           style={styles.switchBtn}
           onPress={() => {
-            switchRole('citizen');
+            switchDemoProfile('citizen_approved');
             router.replace('/(citizen)/home');
           }}
         >
           <Ionicons name="repeat" size={14} color={colors.primary} />
-          <Text style={styles.switchText}>Citizen</Text>
+          <Text style={styles.switchText}>Citizen View</Text>
         </TouchableOpacity>
       </View>
 
@@ -86,56 +71,87 @@ export default function AdminDashboardScreen() {
           </View>
         </View>
 
-        {/* Pending Approvals */}
-        <Text style={styles.sectionTitle}>
-          Pending Privileged User Approvals ({pendingApprovals.length})
-        </Text>
+        {/* Core Administrative Consoles */}
+        <Text style={styles.sectionTitle}>Verification & Regulatory Control</Text>
 
-        {pendingApprovals.map((org) => (
-          <View key={org.id} style={styles.approvalCard}>
-            <View style={styles.approvalTop}>
-              <View>
-                <Text style={styles.orgName}>{org.name}</Text>
-                <Text style={styles.orgReg}>Reg / License: {org.regNumber}</Text>
-                <Text style={styles.orgEmail}>{org.email}</Text>
-              </View>
-              <View style={styles.typeBadge}>
-                <Text style={styles.typeBadgeText}>{org.type}</Text>
-              </View>
+        <TouchableOpacity
+          style={styles.actionBanner}
+          onPress={() => router.push('/admin/verification')}
+          activeOpacity={0.88}
+        >
+          <View style={styles.actionIconBox}>
+            <Ionicons name="shield-half" size={26} color="#B45309" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Text style={styles.actionBannerTitle}>Verification Console</Text>
+              {pendingCount > 0 && (
+                <View style={styles.pendingBadge}>
+                  <Text style={styles.pendingBadgeText}>{pendingCount} PENDING</Text>
+                </View>
+              )}
             </View>
+            <Text style={styles.actionBannerSub}>
+              Review, approve, reject, or suspend NGO, Veterinary & Government credentials.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+        </TouchableOpacity>
 
-            <View style={styles.actionRow}>
-              <TouchableOpacity
-                style={styles.rejectBtn}
-                onPress={() => handleReject(org.id, org.name)}
-              >
-                <Text style={styles.rejectBtnText}>Reject</Text>
-              </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.actionBanner, { borderColor: '#E2E8F0', marginTop: spacing.sm }]}
+          onPress={() => router.push('/admin/audit-logs')}
+          activeOpacity={0.88}
+        >
+          <View style={[styles.actionIconBox, { backgroundColor: '#F1F5F9' }]}>
+            <Ionicons name="receipt-outline" size={26} color="#475569" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.actionBannerTitle}>System Audit Trail</Text>
+            <Text style={styles.actionBannerSub}>
+              Inspect cryptographic timeline of status approvals, rejections, and suspensions.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+        </TouchableOpacity>
 
-              <TouchableOpacity
-                style={styles.approveBtn}
-                onPress={() => handleApprove(org.id, org.name)}
-              >
-                <Ionicons name="checkmark" size={16} color="#FFFFFF" />
-                <Text style={styles.approveBtnText}>Approve Account</Text>
-              </TouchableOpacity>
+        {/* Recent Audit Logs */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionTitle}>Recent Administrative Actions</Text>
+          <TouchableOpacity onPress={() => router.push('/admin/audit-logs')}>
+            <Text style={styles.seeAllText}>View All Logs →</Text>
+          </TouchableOpacity>
+        </View>
+
+        {recentLogs.map((log) => (
+          <View key={log.logId} style={styles.logCard}>
+            <View style={styles.logHeader}>
+              <Text style={styles.logAction}>{log.action}</Text>
+              <Text style={styles.logTime}>{new Date(log.timestamp).toLocaleTimeString()}</Text>
             </View>
+            <Text style={styles.logDetails}>{log.details}</Text>
+            <Text style={styles.logActor}>By: {log.actorName} ({log.actorRole.toUpperCase()})</Text>
           </View>
         ))}
 
-        {pendingApprovals.length === 0 && (
-          <View style={styles.allClearCard}>
-            <Ionicons name="checkmark-done-circle" size={36} color={colors.status.green} />
-            <Text style={styles.allClearText}>All pending practitioner requests verified.</Text>
-          </View>
-        )}
+        {/* Sign Out */}
+        <TouchableOpacity
+          style={styles.logoutBtn}
+          onPress={async () => {
+            await logout();
+            router.replace('/(auth)/login');
+          }}
+        >
+          <Ionicons name="log-out-outline" size={18} color="#DC2626" style={{ marginRight: 6 }} />
+          <Text style={styles.logoutBtnText}>Sign Out Administrator</Text>
+        </TouchableOpacity>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
     backgroundColor: colors.background,
   },
@@ -143,17 +159,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing.base,
-    paddingTop: 48,
-    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   topTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: colors.text,
   },
   topSubtitle: {
     fontSize: 11,
@@ -175,16 +190,16 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
   },
   content: {
-    padding: spacing.base,
-    paddingBottom: 40,
+    padding: spacing.md,
+    paddingBottom: spacing.xxl,
   },
   healthBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.status.greenLight,
+    backgroundColor: '#DCFCE7',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    borderRadius: borderRadius.lg,
+    borderColor: '#BBF7D0',
+    borderRadius: borderRadius.md,
     padding: spacing.md,
     gap: 12,
     marginBottom: spacing.lg,
@@ -195,101 +210,117 @@ const styles = StyleSheet.create({
   healthTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.status.greenText,
+    color: '#15803D',
   },
   healthSubtitle: {
     fontSize: 11,
-    color: colors.status.greenText,
+    color: '#166534',
     marginTop: 2,
   },
   sectionTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
+    color: colors.text,
+    marginBottom: spacing.sm,
   },
-  approvalCard: {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.md,
-  },
-  approvalTop: {
+  sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: spacing.md,
+    alignItems: 'center',
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
   },
-  orgName: {
+  seeAllText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  actionBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    padding: spacing.md,
+    gap: 12,
+  },
+  actionIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FEF3C7',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  actionBannerTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.textPrimary,
+    color: colors.text,
   },
-  orgReg: {
+  pendingBadge: {
+    backgroundColor: '#DC2626',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  pendingBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
+  },
+  actionBannerSub: {
     fontSize: 12,
     color: colors.textSecondary,
     marginTop: 2,
+    lineHeight: 16,
   },
-  orgEmail: {
+  logCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.sm,
+  },
+  logHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  logAction: {
     fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  typeBadge: {
-    backgroundColor: colors.primaryMuted,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: borderRadius.sm,
-  },
-  typeBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.primaryDark,
   },
-  actionRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 10,
+  logTime: {
+    fontSize: 10,
+    color: colors.textMuted,
   },
-  rejectBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+  logDetails: {
+    fontSize: 12,
+    color: colors.text,
+    marginVertical: 2,
   },
-  rejectBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
+  logActor: {
+    fontSize: 10,
     color: colors.textSecondary,
   },
-  approveBtn: {
+  logoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    justifyContent: 'center',
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+    borderWidth: 1,
     borderRadius: borderRadius.md,
+    paddingVertical: 12,
+    marginTop: spacing.xl,
   },
-  approveBtnText: {
-    fontSize: 13,
+  logoutBtnText: {
+    color: '#DC2626',
+    fontSize: 14,
     fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  allClearCard: {
-    backgroundColor: colors.surface,
-    padding: spacing.xl,
-    borderRadius: borderRadius.lg,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  allClearText: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginTop: spacing.sm,
   },
 });

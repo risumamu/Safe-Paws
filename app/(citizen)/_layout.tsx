@@ -33,15 +33,6 @@ export default function CitizenTabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="reports"
-        options={{
-          title: 'My Reports',
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'document-text' : 'document-text-outline'} size={22} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="map"
         options={{
           title: 'Map',
@@ -51,11 +42,20 @@ export default function CitizenTabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="notifications"
+        name="reports"
         options={{
-          title: 'Alerts',
+          title: 'Reports',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'notifications' : 'notifications-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'document-text' : 'document-text-outline'} size={22} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="adopt"
+        options={{
+          title: 'Adopt',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'heart' : 'heart-outline'} size={22} color={color} />
           ),
         }}
       />
@@ -66,6 +66,12 @@ export default function CitizenTabsLayout() {
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} />
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="notifications"
+        options={{
+          href: null, // accessible via top bell icon
         }}
       />
     </Tabs>

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../src/context/AuthContext';
 import { colors, spacing } from '../src/theme/colors';
@@ -25,33 +26,63 @@ export default function SplashScreen() {
       }),
     ]).start();
 
-    const timer = setTimeout(() => {
-      if (!isLoading) {
-        if (user) {
-          switch (user.role) {
-            case 'ngo':
-              router.replace('/ngo/dashboard');
-              break;
-            case 'veterinary':
-              router.replace('/veterinary/dashboard');
-              break;
-            case 'government':
-              router.replace('/government/dashboard');
-              break;
-            case 'admin':
-              router.replace('/admin/dashboard');
-              break;
-            case 'citizen':
-            default:
-              router.replace('/(citizen)/home');
-              break;
-          }
-        } else {
-          router.replace('/(auth)/login');
-        }
-      }
-    }, 1800);
+    const checkNavigation = async () => {
+      if (isLoading) return;
 
+      try {
+        // 1. Check if user completed onboarding
+        const onboardingDone = await AsyncStorage.getItem('@safepaws_onboarding_completed');
+        if (!onboardingDone) {
+          router.replace('/onboarding');
+          return;
+        }
+
+        // 2. If no user, go to login
+        if (!user) {
+          router.replace('/(auth)/login');
+          return;
+        }
+
+        // 3. Handle account status system
+        if (user.verificationStatus === 'suspended') {
+          router.replace('/(auth)/account-suspended');
+          return;
+        }
+        if (user.verificationStatus === 'rejected') {
+          router.replace('/(auth)/account-rejected');
+          return;
+        }
+        if (user.verificationStatus === 'pending' && user.role !== 'citizen') {
+          router.replace('/(auth)/verification-pending');
+          return;
+        }
+
+        // 4. Approved dashboard routing
+        switch (user.role) {
+          case 'ngo':
+            router.replace('/ngo/dashboard');
+            break;
+          case 'veterinary':
+            router.replace('/veterinary/dashboard');
+            break;
+          case 'government':
+            router.replace('/government/dashboard');
+            break;
+          case 'admin':
+            router.replace('/admin/dashboard');
+            break;
+          case 'citizen':
+          default:
+            router.replace('/(citizen)/home');
+            break;
+        }
+      } catch (e) {
+        console.warn('Splash navigation error:', e);
+        router.replace('/(auth)/login');
+      }
+    };
+
+    const timer = setTimeout(checkNavigation, 1400);
     return () => clearTimeout(timer);
   }, [user, isLoading]);
 
@@ -88,7 +119,7 @@ export default function SplashScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F0FDF4', // Soft mint / pastel sage
+    backgroundColor: '#F0FDF4',
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.xl,

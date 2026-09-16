@@ -1,5 +1,7 @@
 export type UserRole = 'citizen' | 'ngo' | 'veterinary' | 'government' | 'admin';
 
+export type VerificationStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+
 export interface UserProfile {
   uid: string;
   name: string;
@@ -7,10 +9,45 @@ export interface UserProfile {
   phone?: string;
   role: UserRole;
   profileImage?: string;
-  isVerified: boolean;
-  isApproved: boolean;
+  verificationStatus: VerificationStatus;
+  isVerified: boolean; // email verified
+  isApproved: boolean; // admin/system approved
+  
+  // Citizen specific
+  city?: string;
+  
+  // NGO specific
   organizationName?: string;
+  ngoRegistrationNumber?: string;
+  ngoType?: string;
+  contactPerson?: string;
+  address?: string;
+  district?: string;
+  state?: string;
+  certificateUrl?: string;
+  officialIdUrl?: string;
+  logoUrl?: string;
+  
+  // Veterinary specific
+  doctorName?: string;
+  clinicName?: string;
   licenseNumber?: string;
+  veterinaryQualification?: string;
+  licenseDocUrl?: string;
+  
+  // Government specific
+  department?: string;
+  designation?: string;
+  employeeId?: string;
+  authorizationDocUrl?: string;
+  
+  // Status feedback
+  rejectionReason?: string;
+  suspensionReason?: string;
+  requestedDocuments?: string;
+  verifiedBy?: string;
+  verifiedAt?: string;
+
   createdAt: string;
   updatedAt: string;
 }
@@ -212,3 +249,50 @@ export interface AppNotification {
   isRead: boolean;
   createdAt: string;
 }
+
+export type AuditAction =
+  | 'USER_REGISTERED'
+  | 'NGO_APPROVED'
+  | 'NGO_REJECTED'
+  | 'VET_APPROVED'
+  | 'VET_REJECTED'
+  | 'GOV_APPROVED'
+  | 'GOV_REJECTED'
+  | 'ACCOUNT_SUSPENDED'
+  | 'DOCUMENT_REQUESTED'
+  | 'REPORT_STATUS_CHANGED'
+  | 'DOG_RECORD_MODIFIED'
+  | 'VACCINATION_UPDATED'
+  | 'ADOPTION_APPROVED';
+
+export interface AuditLog {
+  logId: string;
+  actorId: string;
+  actorName: string;
+  actorRole: UserRole;
+  action: AuditAction;
+  targetId: string;
+  targetType: 'user' | 'report' | 'dog' | 'vaccination' | 'adoption';
+  details: string;
+  timestamp: string;
+}
+
+export interface VerificationRequest {
+  requestId: string;
+  userId: string;
+  name: string;
+  organizationName?: string;
+  role: UserRole;
+  registrationNumber?: string;
+  email: string;
+  phone: string;
+  district?: string;
+  state?: string;
+  documents: { title: string; url: string }[];
+  status: VerificationStatus;
+  rejectionReason?: string;
+  submittedAt: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+}
+

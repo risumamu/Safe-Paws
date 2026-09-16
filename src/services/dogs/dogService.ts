@@ -29,6 +29,8 @@ export async function getAllDogs(): Promise<Dog[]> {
   return await getLocalDogs();
 }
 
+export const getDogs = getAllDogs;
+
 export async function getDogById(dogId: string): Promise<Dog | null> {
   if (!dogId) return null;
 

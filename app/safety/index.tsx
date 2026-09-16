@@ -1,0 +1,422 @@
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  SafeAreaView,
+  Linking,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, spacing, borderRadius } from '../../src/theme/colors';
+
+export default function SafetyCenterScreen() {
+  const router = useRouter();
+
+  const handleCallEmergency = (phone: string) => {
+    Linking.openURL(`tel:${phone}`).catch(() => {});
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={22} color={colors.text} />
+        </TouchableOpacity>
+        <View>
+          <Text style={styles.headerTitle}>Public Safety Center</Text>
+          <Text style={styles.headerSub}>Street Dog Safety & First-Response Protocol</Text>
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        {/* Emergency Callout Box */}
+        <View style={styles.emergencyCard}>
+          <View style={styles.emergencyHeader}>
+            <Ionicons name="warning" size={24} color="#DC2626" />
+            <Text style={styles.emergencyTitle}>24/7 Emergency Helplines</Text>
+          </View>
+          <Text style={styles.emergencyDesc}>
+            For active dog attacks, severe bite injuries, or suspected rabid dogs, contact emergency squads immediately:
+          </Text>
+
+          <View style={styles.helplineList}>
+            <TouchableOpacity
+              style={styles.helplineBtn}
+              onPress={() => handleCallEmergency('1913')}
+            >
+              <View>
+                <Text style={styles.helplineName}>Municipal Dog Squad Hotline</Text>
+                <Text style={styles.helplineSub}>Toll-free 24/7 Rapid Response</Text>
+              </View>
+              <View style={styles.phoneTag}>
+                <Ionicons name="call" size={14} color="#FFFFFF" />
+                <Text style={styles.phoneText}>1913</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.helplineBtn}
+              onPress={() => handleCallEmergency('108')}
+            >
+              <View>
+                <Text style={styles.helplineName}>Emergency Medical Ambulance</Text>
+                <Text style={styles.helplineSub}>National Medical Trauma Response</Text>
+              </View>
+              <View style={styles.phoneTag}>
+                <Ionicons name="call" size={14} color="#FFFFFF" />
+                <Text style={styles.phoneText}>108</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.helplineBtn}
+              onPress={() => handleCallEmergency('04422354959')}
+            >
+              <View>
+                <Text style={styles.helplineName}>State Veterinary Hospital & ARV Clinic</Text>
+                <Text style={styles.helplineSub}>Emergency anti-rabies vaccination</Text>
+              </View>
+              <View style={styles.phoneTag}>
+                <Ionicons name="call" size={14} color="#FFFFFF" />
+                <Text style={styles.phoneText}>044-22354959</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Section 1: Encountering an Aggressive Dog */}
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <View style={[styles.iconCircle, { backgroundColor: '#FEF3C7' }]}>
+              <Ionicons name="alert-circle" size={22} color="#D97706" />
+            </View>
+            <Text style={styles.cardTitle}>If Approached by an Aggressive Dog</Text>
+          </View>
+
+          <View style={styles.ruleItem}>
+            <Text style={styles.ruleNumber}>1</Text>
+            <View style={styles.ruleTextGroup}>
+              <Text style={styles.ruleHeading}>Freeze and Stand Still ("Be a Tree")</Text>
+              <Text style={styles.ruleBody}>Never run away or make high-pitched screams. Running triggers the dog's predatory chase instinct.</Text>
+            </View>
+          </View>
+
+          <View style={styles.ruleItem}>
+            <Text style={styles.ruleNumber}>2</Text>
+            <View style={styles.ruleTextGroup}>
+              <Text style={styles.ruleHeading}>Avoid Direct Eye Contact</Text>
+              <Text style={styles.ruleBody}>Direct staring is perceived as a territorial challenge. Keep the dog in your peripheral vision instead.</Text>
+            </View>
+          </View>
+
+          <View style={styles.ruleItem}>
+            <Text style={styles.ruleNumber}>3</Text>
+            <View style={styles.ruleTextGroup}>
+              <Text style={styles.ruleHeading}>Place an Object Between You and the Dog</Text>
+              <Text style={styles.ruleBody}>Hold a backpack, umbrella, bicycle, or jacket in front of you as a defensive barrier.</Text>
+            </View>
+          </View>
+
+          <View style={styles.ruleItem}>
+            <Text style={styles.ruleNumber}>4</Text>
+            <View style={styles.ruleTextGroup}>
+              <Text style={styles.ruleHeading}>Back Away Slowly</Text>
+              <Text style={styles.ruleBody}>Once the dog loses interest or stops barking, back away slowly and calmly without turning your back completely.</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Section 2: Dog Bite First-Response Protocol */}
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <View style={[styles.iconCircle, { backgroundColor: '#FEE2E2' }]}>
+              <Ionicons name="medkit" size={22} color="#DC2626" />
+            </View>
+            <Text style={styles.cardTitle}>Dog Bite First-Aid Protocol (WHO Standards)</Text>
+          </View>
+
+          <View style={styles.urgentNotice}>
+            <Text style={styles.urgentNoticeText}>
+              CRITICAL: Immediate first-aid within the first 15 minutes reduces the risk of rabies infection by up to 90%.
+            </Text>
+          </View>
+
+          <View style={styles.ruleItem}>
+            <Text style={styles.ruleNumber}>1</Text>
+            <View style={styles.ruleTextGroup}>
+              <Text style={styles.ruleHeading}>Wash with Soap & Running Tap Water for 15 Minutes</Text>
+              <Text style={styles.ruleBody}>Vigorously flush the bite wound under running tap water using alkaline detergent/soap. Soap dissolves the virus lipid membrane.</Text>
+            </View>
+          </View>
+
+          <View style={styles.ruleItem}>
+            <Text style={styles.ruleNumber}>2</Text>
+            <View style={styles.ruleTextGroup}>
+              <Text style={styles.ruleHeading}>Apply Antiseptic</Text>
+              <Text style={styles.ruleBody}>Disinfect the wound with Povidone Iodine (Betadine) or 70% alcohol. Do not cover or stitch the wound unless advised by a surgeon.</Text>
+            </View>
+          </View>
+
+          <View style={styles.ruleItem}>
+            <Text style={styles.ruleNumber}>3</Text>
+            <View style={styles.ruleTextGroup}>
+              <Text style={styles.ruleHeading}>Seek Immediate Medical Treatment</Text>
+              <Text style={styles.ruleBody}>Visit the nearest Government Hospital or Anti-Rabies Clinic for the Post-Exposure Prophylaxis (PEP) schedule (Day 0, 3, 7, 28) and Tetanus Toxoid.</Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={() => router.push('/emergency/bite-report')}
+          >
+            <Ionicons name="warning" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+            <Text style={styles.actionBtnText}>Log Bite Incident in SafePaws</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Section 3: Rabies Awareness */}
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <View style={[styles.iconCircle, { backgroundColor: '#E0F2FE' }]}>
+              <Ionicons name="information-circle" size={22} color="#0284C7" />
+            </View>
+            <Text style={styles.cardTitle}>Rabies Warning Signs in Dogs</Text>
+          </View>
+
+          <Text style={styles.rabiesInfoText}>
+            Watch out for unusual behavioral shifts in street dogs:
+          </Text>
+
+          <View style={styles.bulletRow}>
+            <Text style={styles.bullet}>•</Text>
+            <Text style={styles.bulletText}>Excessive salivation or foaming at the mouth</Text>
+          </View>
+          <View style={styles.bulletRow}>
+            <Text style={styles.bullet}>•</Text>
+            <Text style={styles.bulletText}>Unprovoked aggression or biting inanimate objects (sticks, stones)</Text>
+          </View>
+          <View style={styles.bulletRow}>
+            <Text style={styles.bullet}>•</Text>
+            <Text style={styles.bulletText}>Inability to swallow water (hydrophobia) and altered bark pitch</Text>
+          </View>
+          <View style={styles.bulletRow}>
+            <Text style={styles.bullet}>•</Text>
+            <Text style={styles.bulletText}>Paralysis in hind legs or disorientation / staggering gait</Text>
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    gap: 12,
+  },
+  backButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.surfaceAlt,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.text,
+  },
+  headerSub: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 1,
+  },
+  scrollContent: {
+    padding: spacing.md,
+    gap: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
+  emergencyCard: {
+    backgroundColor: '#FEF2F2',
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    borderColor: '#FECACA',
+    borderWidth: 1,
+  },
+  emergencyHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
+  },
+  emergencyTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#991B1B',
+  },
+  emergencyDesc: {
+    fontSize: 13,
+    color: '#7F1D1D',
+    lineHeight: 18,
+    marginBottom: spacing.md,
+  },
+  helplineList: {
+    gap: 8,
+  },
+  helplineBtn: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+  },
+  helplineName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  helplineSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  phoneTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#DC2626',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    gap: 4,
+  },
+  phoneText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: spacing.md,
+  },
+  iconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cardTitle: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  urgentNotice: {
+    backgroundColor: '#FFFBEB',
+    padding: spacing.sm,
+    borderRadius: borderRadius.sm,
+    borderColor: '#FDE68A',
+    borderWidth: 1,
+    marginBottom: spacing.md,
+  },
+  urgentNoticeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#92400E',
+    lineHeight: 16,
+  },
+  ruleItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginVertical: 6,
+    gap: 10,
+  },
+  ruleNumber: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.surfaceAlt,
+    textAlign: 'center',
+    lineHeight: 22,
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.primaryDark,
+  },
+  ruleTextGroup: {
+    flex: 1,
+  },
+  ruleHeading: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  ruleBody: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    lineHeight: 17,
+    marginTop: 2,
+  },
+  actionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#DC2626',
+    borderRadius: borderRadius.md,
+    paddingVertical: 12,
+    marginTop: spacing.md,
+  },
+  actionBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  rabiesInfoText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginBottom: 8,
+  },
+  bulletRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginVertical: 4,
+    gap: 6,
+  },
+  bullet: {
+    fontSize: 14,
+    color: colors.primary,
+    lineHeight: 18,
+  },
+  bulletText: {
+    flex: 1,
+    fontSize: 13,
+    color: colors.text,
+    lineHeight: 18,
+  },
+});

@@ -5,93 +5,96 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  RefreshControl,
   Image,
+  RefreshControl,
+  SafeAreaView,
+  StatusBar,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
+import { getDogs } from '../../src/services/dogs/dogService';
+import { getReports } from '../../src/services/reports/reportService';
+import { Dog, Report } from '../../src/types';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
-import { Dog } from '../../src/types';
-import { getAllDogs, getNearbyDogs } from '../../src/services/dogs/dogService';
-import { getAllReports } from '../../src/services/reports/reportService';
 import { DogCard } from '../../src/components/DogCard';
+import { ReportCard } from '../../src/components/ReportCard';
 
 export default function CitizenHomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
-
-  const [nearbyDogs, setNearbyDogs] = useState<Dog[]>([]);
-  const [stats, setStats] = useState({
-    reportsSubmitted: 24,
-    dogsRescued: 18,
-    dogsAdopted: 12,
-    vaccinatedDogs: 86,
-  });
+  const [dogs, setDogs] = useState<Dog[]>([]);
+  const [recentReports, setRecentReports] = useState<Report[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const loadData = async () => {
+  const loadDashboardData = async () => {
     try {
-      // Chennai reference coordinates (13.0827, 80.2707)
-      const dogs = await getNearbyDogs(13.0827, 80.2707, 10);
-      setNearbyDogs(dogs);
-
-      const reports = await getAllReports();
-      const allDogs = await getAllDogs();
-      const vaccinated = allDogs.filter((d) => d.vaccinationStatus === 'vaccinated').length;
-      const adopted = allDogs.filter((d) => d.adoptionStatus === 'adopted').length;
-      const rescued = allDogs.filter((d) => d.rescueStatus === 'rescued').length;
-
-      setStats({
-        reportsSubmitted: reports.length,
-        dogsRescued: Math.max(rescued, 18),
-        dogsAdopted: Math.max(adopted, 12),
-        vaccinatedDogs: Math.max(vaccinated, 45),
-      });
-    } catch (e) {
-      console.warn('Failed to load citizen home data:', e);
+      const [dogList, reportList] = await Promise.all([getDogs(), getReports()]);
+      setDogs(dogList);
+      setRecentReports(reportList.slice(0, 3));
+    } catch (err) {
+      console.warn('Dashboard load error:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
+    loadDashboardData();
   }, []);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await loadData();
+    await loadDashboardData();
     setRefreshing(false);
   };
 
+  // Dog status statistics calculation
+  const vaccinatedCount = dogs.filter((d) => d.vaccinationStatus === 'vaccinated').length;
+  const notVaccinatedCount = dogs.filter((d) => d.vaccinationStatus === 'not_vaccinated').length;
+  const unknownVaccineCount = dogs.filter((d) => d.vaccinationStatus === 'partially_vaccinated' || !d.vaccinationStatus).length;
+  const sterilizedCount = dogs.filter((d) => d.sterilizationStatus === true).length;
+  const adoptableCount = dogs.filter((d) => d.adoptionStatus === 'available').length;
+
   return (
-    <View style={styles.container}>
-      {/* Top App Bar */}
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+
+      {/* Top Bar */}
       <View style={styles.topBar}>
+        <TouchableOpacity
+          style={styles.avatarBtn}
+          onPress={() => router.push('/(citizen)/profile')}
+        >
+          {user?.profileImage ? (
+            <Image source={{ uri: user.profileImage }} style={styles.avatar} />
+          ) : (
+            <View style={styles.avatarFallback}>
+              <Ionicons name="person" size={20} color={colors.primary} />
+            </View>
+          )}
+        </TouchableOpacity>
+
         <View style={styles.userInfo}>
           <Text style={styles.greetingText}>Hello, {user?.name || 'Citizen'} 👋</Text>
-          <Text style={styles.communityText}>SafePaws Community Guardian</Text>
+          <Text style={styles.communitySub}>SafePaws Community Guardian</Text>
         </View>
 
-        <View style={styles.topBarActions}>
+        <View style={styles.topActions}>
           <TouchableOpacity
-            style={styles.iconBtn}
-            onPress={() => router.push('/(citizen)/notifications')}
+            style={styles.searchBtn}
+            onPress={() => router.push('/search')}
           >
-            <Ionicons name="notifications-outline" size={22} color={colors.textPrimary} />
-            <View style={styles.notificationDot} />
+            <Ionicons name="search-outline" size={20} color={colors.text} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.profileBtn}
-            onPress={() => router.push('/(citizen)/profile')}
+            style={styles.notificationBtn}
+            onPress={() => router.push('/(citizen)/notifications')}
           >
-            {user?.profileImage ? (
-              <Image source={{ uri: user.profileImage }} style={styles.avatar} />
-            ) : (
-              <View style={styles.avatarFallback}>
-                <Ionicons name="person" size={18} color={colors.primary} />
-              </View>
-            )}
+            <Ionicons name="notifications-outline" size={20} color={colors.text} />
+            <View style={styles.notificationDot} />
           </TouchableOpacity>
         </View>
       </View>
@@ -101,213 +104,239 @@ export default function CitizenHomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         showsVerticalScrollIndicator={false}
       >
-        {/* Main Hero CTA: Report a Dog */}
+        {/* Search Tap Banner */}
         <TouchableOpacity
-          activeOpacity={0.9}
-          style={styles.heroCta}
-          onPress={() => router.push('/report')}
+          style={styles.searchBar}
+          onPress={() => router.push('/search')}
+          activeOpacity={0.8}
         >
-          <View style={styles.heroContent}>
-            <View style={styles.heroBadge}>
-              <Text style={styles.heroBadgeText}>PRIMARY ACTION</Text>
-            </View>
-            <Text style={styles.heroTitle}>🐾 Report a Dog</Text>
-            <Text style={styles.heroSubtitle}>
-              Photograph, locate, and initiate immediate AI injury screening & municipal rescue dispatch.
-            </Text>
-            <View style={styles.heroActionRow}>
-              <Text style={styles.heroActionText}>Start 7-Step Report</Text>
-              <Ionicons name="arrow-forward-circle" size={24} color="#FFFFFF" />
-            </View>
-          </View>
-          <View style={styles.heroDecorativeIcon}>
-            <Ionicons name="paw" size={110} color="rgba(255,255,255,0.14)" />
-          </View>
+          <Ionicons name="search" size={18} color={colors.textMuted} style={{ marginRight: 8 }} />
+          <Text style={styles.searchBarPlaceholder}>Search dog name, tag ID, QR code, or report #...</Text>
         </TouchableOpacity>
 
-        {/* Three Core Feature Cards */}
-        <Text style={styles.sectionHeader}>Quick Services</Text>
-        <View style={styles.featureCardsRow}>
-          {/* Scan Dog QR */}
-          <TouchableOpacity
-            activeOpacity={0.85}
-            style={styles.featureCard}
-            onPress={() => router.push('/qr-scanner')}
-          >
-            <View style={[styles.featureIconBox, { backgroundColor: colors.primaryMuted }]}>
-              <Ionicons name="qr-code" size={24} color={colors.primary} />
-            </View>
-            <Text style={styles.featureTitle}>Scan Dog QR</Text>
-            <Text style={styles.featureDesc}>Identify a dog instantly</Text>
-          </TouchableOpacity>
-
-          {/* Adoption */}
-          <TouchableOpacity
-            activeOpacity={0.85}
-            style={styles.featureCard}
-            onPress={() => router.push('/adoption')}
-          >
-            <View style={[styles.featureIconBox, { backgroundColor: colors.status.blueLight }]}>
-              <Ionicons name="home" size={24} color={colors.status.blue} />
-            </View>
-            <Text style={styles.featureTitle}>Adoption</Text>
-            <Text style={styles.featureDesc}>Find a dog to adopt</Text>
-          </TouchableOpacity>
-
-          {/* Vaccination */}
-          <TouchableOpacity
-            activeOpacity={0.85}
-            style={styles.featureCard}
-            onPress={() => router.push('/vaccination')}
-          >
-            <View style={[styles.featureIconBox, { backgroundColor: colors.status.greenLight }]}>
-              <Ionicons name="shield-checkmark" size={24} color={colors.status.green} />
-            </View>
-            <Text style={styles.featureTitle}>Vaccination</Text>
-            <Text style={styles.featureDesc}>Check vaccine status</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Emergency Dog Bite Fast Card */}
+        {/* Emergency Fast Banner */}
         <TouchableOpacity
-          activeOpacity={0.88}
-          style={styles.emergencyCard}
+          style={styles.emergencyBanner}
           onPress={() => router.push('/emergency/bite-report')}
+          activeOpacity={0.88}
         >
-          <View style={styles.emergencyIconCircle}>
-            <Ionicons name="warning" size={22} color="#FFFFFF" />
+          <View style={styles.emergencyIconBox}>
+            <Ionicons name="alert" size={20} color="#DC2626" />
           </View>
-          <View style={styles.emergencyInfo}>
-            <Text style={styles.emergencyTitle}>🚨 Emergency / Bite Report</Text>
-            <Text style={styles.emergencyDesc}>
-              Immediate fast-track incident reporting & medical advisory
-            </Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.emergencyBannerTitle}>🚨 Emergency Dog Bite Incident Desk</Text>
+            <Text style={styles.emergencyBannerSub}>Report urgent animal attacks or bites with medical triage.</Text>
           </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.status.red} />
+          <Ionicons name="chevron-forward" size={18} color="#DC2626" />
         </TouchableOpacity>
 
-        {/* Quick Statistics Counter */}
-        <Text style={styles.sectionHeader}>Community Impact</Text>
-        <View style={styles.statsGrid}>
-          <View style={styles.statBox}>
-            <Text style={styles.statValue}>{stats.reportsSubmitted}</Text>
-            <Text style={styles.statLabel}>Reports Filed</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.status.green }]}>
-              {stats.dogsRescued}
-            </Text>
-            <Text style={styles.statLabel}>Dogs Rescued</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.status.blue }]}>
-              {stats.dogsAdopted}
-            </Text>
-            <Text style={styles.statLabel}>Dogs Adopted</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.primary }]}>
-              {stats.vaccinatedDogs}
-            </Text>
-            <Text style={styles.statLabel}>Vaccinated</Text>
-          </View>
-        </View>
-
-        {/* Map Preview Banner */}
-        <TouchableOpacity
-          activeOpacity={0.9}
-          style={styles.mapPreviewCard}
-          onPress={() => router.push('/(citizen)/map')}
-        >
-          <View style={styles.mapPreviewHeader}>
-            <View style={styles.mapPreviewTitleRow}>
-              <Ionicons name="map" size={18} color={colors.primary} />
-              <Text style={styles.mapPreviewTitle}>Interactive Community Map</Text>
+        {/* 4 QUICK ACTIONS */}
+        <Text style={styles.sectionHeading}>Quick Actions</Text>
+        <View style={styles.quickActionsGrid}>
+          {/* 1. Report Dog */}
+          <TouchableOpacity
+            style={[styles.actionCard, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}
+            onPress={() => router.push('/report')}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.actionIconBox, { backgroundColor: colors.primaryMuted }]}>
+              <Ionicons name="paw" size={24} color={colors.primary} />
             </View>
-            <Text style={styles.mapViewLink}>Open Full Map</Text>
-          </View>
-          <Text style={styles.mapPreviewSubtitle}>
-            View live sightings, vaccinated dogs, and reported rescue cases in your vicinity.
-          </Text>
-        </TouchableOpacity>
+            <Text style={styles.actionTitle}>Report Dog</Text>
+            <Text style={styles.actionSub}>AI injury screening & GPS location</Text>
+          </TouchableOpacity>
 
-        {/* Nearby Dogs Feed */}
-        <View style={styles.nearbyHeaderRow}>
-          <Text style={styles.sectionHeader}>Nearby Dogs</Text>
-          <TouchableOpacity onPress={() => router.push('/adoption')}>
-            <Text style={styles.seeAllText}>View All</Text>
+          {/* 2. Rescue Request */}
+          <TouchableOpacity
+            style={[styles.actionCard, { backgroundColor: '#FEF2F2', borderColor: '#FECACA' }]}
+            onPress={() => router.push('/emergency/bite-report')}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.actionIconBox, { backgroundColor: '#FEE2E2' }]}>
+              <Ionicons name="shield-outline" size={24} color="#DC2626" />
+            </View>
+            <Text style={styles.actionTitle}>Rescue Request</Text>
+            <Text style={styles.actionSub}>Fast-track alert to verified NGOs</Text>
+          </TouchableOpacity>
+
+          {/* 3. Scan QR */}
+          <TouchableOpacity
+            style={[styles.actionCard, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}
+            onPress={() => router.push('/qr-scanner')}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.actionIconBox, { backgroundColor: '#DBEAFE' }]}>
+              <Ionicons name="qr-code-outline" size={24} color="#2563EB" />
+            </View>
+            <Text style={styles.actionTitle}>Scan QR Code</Text>
+            <Text style={styles.actionSub}>Instant digital medical passport</Text>
+          </TouchableOpacity>
+
+          {/* 4. Find Nearby Help */}
+          <TouchableOpacity
+            style={[styles.actionCard, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}
+            onPress={() => router.push('/safety')}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.actionIconBox, { backgroundColor: '#FEF3C7' }]}>
+              <Ionicons name="help-buoy-outline" size={24} color="#D97706" />
+            </View>
+            <Text style={styles.actionTitle}>Find Nearby Help</Text>
+            <Text style={styles.actionSub}>Safety Center & 24/7 Helplines</Text>
           </TouchableOpacity>
         </View>
 
-        {nearbyDogs.map((dog) => (
+        {/* DOG STATUS BREAKDOWN */}
+        <Text style={styles.sectionHeading}>Community Dog Status</Text>
+        <ScrollView
+          horizontal={true}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.statusCardsScroll}
+        >
+          {/* Vaccinated */}
+          <View style={[styles.statusSummaryCard, { borderColor: '#BBF7D0' }]}>
+            <View style={styles.statusCardHeader}>
+              <Ionicons name="shield-checkmark" size={18} color={colors.status.green} />
+              <Text style={[styles.statusCount, { color: colors.status.green }]}>{vaccinatedCount}</Text>
+            </View>
+            <Text style={styles.statusLabel}>Vaccinated</Text>
+            <Text style={styles.statusSub}>Verified rabies tags</Text>
+          </View>
+
+          {/* Not Vaccinated */}
+          <View style={[styles.statusSummaryCard, { borderColor: '#FECACA' }]}>
+            <View style={styles.statusCardHeader}>
+              <Ionicons name="alert-circle" size={18} color="#DC2626" />
+              <Text style={[styles.statusCount, { color: '#DC2626' }]}>{notVaccinatedCount}</Text>
+            </View>
+            <Text style={styles.statusLabel}>Not Vaccinated</Text>
+            <Text style={styles.statusSub}>Requires ARV drive</Text>
+          </View>
+
+          {/* Vaccination Unknown */}
+          <View style={[styles.statusSummaryCard, { borderColor: '#FDE68A' }]}>
+            <View style={styles.statusCardHeader}>
+              <Ionicons name="help-circle" size={18} color="#D97706" />
+              <Text style={[styles.statusCount, { color: '#D97706' }]}>{unknownVaccineCount}</Text>
+            </View>
+            <Text style={styles.statusLabel}>Status Unknown</Text>
+            <Text style={styles.statusSub}>Unchecked strays</Text>
+          </View>
+
+          {/* Sterilized */}
+          <View style={[styles.statusSummaryCard, { borderColor: '#DDD6FE' }]}>
+            <View style={styles.statusCardHeader}>
+              <Ionicons name="checkmark-done" size={18} color="#7C3AED" />
+              <Text style={[styles.statusCount, { color: '#7C3AED' }]}>{sterilizedCount}</Text>
+            </View>
+            <Text style={styles.statusLabel}>Sterilized (ABC)</Text>
+            <Text style={styles.statusSub}>Birth control registered</Text>
+          </View>
+
+          {/* Adoption Available */}
+          <View style={[styles.statusSummaryCard, { borderColor: '#BAE6FD' }]}>
+            <View style={styles.statusCardHeader}>
+              <Ionicons name="heart" size={18} color="#0284C7" />
+              <Text style={[styles.statusCount, { color: '#0284C7' }]}>{adoptableCount}</Text>
+            </View>
+            <Text style={styles.statusLabel}>Adoption Ready</Text>
+            <Text style={styles.statusSub}>Waiting for loving homes</Text>
+          </View>
+        </ScrollView>
+
+        {/* NEARBY MAP CARD */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeading}>Nearby Radar & Hotspots</Text>
+          <TouchableOpacity onPress={() => router.push('/(citizen)/map')}>
+            <Text style={styles.seeAllText}>Open Full Map →</Text>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity
+          style={styles.mapBannerCard}
+          onPress={() => router.push('/(citizen)/map')}
+          activeOpacity={0.88}
+        >
+          <View style={styles.mapBannerContent}>
+            <View style={styles.mapIconCircle}>
+              <Ionicons name="map" size={26} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.mapBannerTitle}>Live Community GIS Telemetry</Text>
+              <Text style={styles.mapBannerSub}>
+                Explore {dogs.length} dog locations, active rescue dispatches, nearby NGOs, and bite risk zones in your vicinity.
+              </Text>
+            </View>
+          </View>
+          <View style={styles.mapPinsRow}>
+            <Text style={styles.pinTag}>📍 Reported Dogs</Text>
+            <Text style={styles.pinTag}>🏥 Vet Clinics</Text>
+            <Text style={styles.pinTag}>🐾 NGOs</Text>
+            <Text style={styles.pinTag}>⚠️ Bite Hotspots</Text>
+          </View>
+        </TouchableOpacity>
+
+        {/* RECENT REPORTS */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeading}>Recent Reports & Statuses</Text>
+          <TouchableOpacity onPress={() => router.push('/(citizen)/reports')}>
+            <Text style={styles.seeAllText}>View All →</Text>
+          </TouchableOpacity>
+        </View>
+
+        {recentReports.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyText}>No reports filed recently.</Text>
+          </View>
+        ) : (
+          recentReports.map((report) => (
+            <ReportCard
+              key={report.reportId}
+              report={report}
+              onPress={() => router.push(`/(citizen)/reports/${report.reportId}` as any)}
+            />
+          ))
+        )}
+
+        {/* RECENT DOG LISTINGS */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeading}>Community Dogs</Text>
+          <TouchableOpacity onPress={() => router.push('/(citizen)/adopt')}>
+            <Text style={styles.seeAllText}>Adoption Portal →</Text>
+          </TouchableOpacity>
+        </View>
+
+        {dogs.slice(0, 3).map((dog) => (
           <DogCard
             key={dog.dogId}
             dog={dog}
-            onPress={() => router.push(`/dog/${dog.dogId}`)}
+            onPress={() => router.push(`/dog/${dog.dogId}` as any)}
           />
         ))}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: '#FFFFFF',
   },
   topBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing.base,
-    paddingTop: 48,
-    paddingBottom: spacing.md,
-    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-  },
-  userInfo: {
-    flex: 1,
-  },
-  greetingText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  communityText: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    marginTop: 1,
-  },
-  topBarActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 12,
   },
-  iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.surfaceSubtle,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  notificationDot: {
-    position: 'absolute',
-    top: 8,
-    right: 9,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.status.red,
-    borderWidth: 1.5,
-    borderColor: colors.surface,
-  },
-  profileBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+  avatarBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     overflow: 'hidden',
   },
   avatar: {
@@ -321,216 +350,229 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  scrollContent: {
-    padding: spacing.base,
-    paddingBottom: 24,
+  userInfo: {
+    flex: 1,
   },
-  heroCta: {
-    backgroundColor: colors.primary,
-    borderRadius: borderRadius.xl,
-    padding: spacing.lg,
-    overflow: 'hidden',
-    marginBottom: spacing.lg,
-    position: 'relative',
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 4,
-  },
-  heroContent: {
-    position: 'relative',
-    zIndex: 2,
-  },
-  heroBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: borderRadius.sm,
-    marginBottom: 8,
-  },
-  heroBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-  },
-  heroTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    marginBottom: 6,
-  },
-  heroSubtitle: {
-    fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.9)',
-    lineHeight: 18,
-    marginBottom: spacing.md,
-    maxWidth: '85%',
-  },
-  heroActionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  heroActionText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  heroDecorativeIcon: {
-    position: 'absolute',
-    right: -10,
-    bottom: -15,
-    zIndex: 1,
-  },
-  sectionHeader: {
+  greetingText: {
     fontSize: 17,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
-  },
-  featureCardsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: spacing.md,
-  },
-  featureCard: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
-    padding: spacing.md,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  featureIconBox: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  featureTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    textAlign: 'center',
-    marginBottom: 2,
-  },
-  featureDesc: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 14,
-  },
-  emergencyCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.status.redLight,
-    borderWidth: 1.5,
-    borderColor: colors.status.red,
-    borderRadius: borderRadius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-    gap: 12,
-  },
-  emergencyIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.status.red,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emergencyInfo: {
-    flex: 1,
-  },
-  emergencyTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.status.redText,
-  },
-  emergencyDesc: {
-    fontSize: 12,
-    color: colors.status.redText,
-    marginTop: 2,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: spacing.lg,
-  },
-  statBox: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  statValue: {
-    fontSize: 18,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: colors.text,
   },
-  statLabel: {
-    fontSize: 10,
+  communitySub: {
+    fontSize: 12,
     color: colors.textSecondary,
-    marginTop: 2,
-    textAlign: 'center',
+    marginTop: 1,
   },
-  mapPreviewCard: {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  searchBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.surfaceAlt,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  notificationBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.surfaceAlt,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  notificationDot: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: colors.status.red,
+  },
+  scrollContent: {
     padding: spacing.md,
+    gap: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    height: 44,
     borderWidth: 1,
     borderColor: colors.border,
-    marginBottom: spacing.lg,
   },
-  mapPreviewHeader: {
+  searchBarPlaceholder: {
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  emergencyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    gap: 10,
+  },
+  emergencyIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FEE2E2',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emergencyBannerTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#991B1B',
+  },
+  emergencyBannerSub: {
+    fontSize: 11,
+    color: '#7F1D1D',
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  sectionHeading: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.text,
+    letterSpacing: -0.2,
+  },
+  sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
-  },
-  mapPreviewTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  mapPreviewTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  mapViewLink: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  mapPreviewSubtitle: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    lineHeight: 16,
-  },
-  nearbyHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
+    marginTop: spacing.xs,
   },
   seeAllText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.primary,
+  },
+  quickActionsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  actionCard: {
+    width: '48%',
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    padding: spacing.md,
+  },
+  actionIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  actionTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  actionSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  statusCardsScroll: {
+    gap: spacing.sm,
+    paddingVertical: 4,
+  },
+  statusSummaryCard: {
+    width: 130,
+    backgroundColor: '#FFFFFF',
+    borderRadius: borderRadius.md,
+    borderWidth: 1.5,
+    padding: spacing.md,
+  },
+  statusCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  statusCount: {
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  statusLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  statusSub: {
+    fontSize: 10,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  mapBannerCard: {
+    backgroundColor: '#F0FDF4',
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    padding: spacing.md,
+  },
+  mapBannerContent: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  mapIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primaryMuted,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  mapBannerTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.primaryDark,
+  },
+  mapBannerSub: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 3,
+    lineHeight: 17,
+  },
+  mapPinsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: spacing.md,
+  },
+  pinTag: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.primaryDark,
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  emptyCard: {
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontSize: 13,
+    color: colors.textSecondary,
   },
 });

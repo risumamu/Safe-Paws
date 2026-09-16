@@ -105,6 +105,8 @@ export async function getAllReports(): Promise<Report[]> {
   return await getLocalReports();
 }
 
+export const getReports = getAllReports;
+
 export async function getUserReports(userId: string): Promise<Report[]> {
   const allReports = await getAllReports();
   // If demo user or matching reporter, return user's reports or all demo reports
