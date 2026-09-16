@@ -1,10 +1,12 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
+import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+// @ts-ignore
+import { initializeAuth, getReactNativePersistence, getAuth, Auth } from 'firebase/auth';
+import { getFirestore, Firestore } from 'firebase/firestore';
+import { getStorage, FirebaseStorage } from 'firebase/storage';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // SafePaws Firebase Configuration
-// Values can be set directly here or provided via environment variables.
+// Real credentials can be provided via environment variables (e.g. EXPO_PUBLIC_FIREBASE_API_KEY)
 export const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || 'AIzaSyDemoKeySafePawsCSEProject2026',
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || 'safepaws-ai-cse.firebaseapp.com',
@@ -21,11 +23,42 @@ export const isFirebaseConfigured = Boolean(
   !process.env.EXPO_PUBLIC_FIREBASE_API_KEY.includes('DemoKey')
 );
 
-// Initialize Firebase App
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+// Safely initialize Firebase App with React Native AsyncStorage persistence
+let app: FirebaseApp;
+let auth: Auth;
+let db: Firestore;
+let storage: FirebaseStorage;
 
-export const auth = getAuth(app);
-export const db = getFirestore(app);
-export const storage = getStorage(app);
+try {
+  app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+} catch (e) {
+  console.warn('Firebase initializeApp notice:', e);
+  app = {} as FirebaseApp;
+}
 
+try {
+  auth = initializeAuth(app, {
+    persistence: getReactNativePersistence(AsyncStorage),
+  });
+} catch (e) {
+  try {
+    auth = getAuth(app);
+  } catch {
+    auth = {} as Auth;
+  }
+}
+
+try {
+  db = getFirestore(app);
+} catch {
+  db = {} as Firestore;
+}
+
+try {
+  storage = getStorage(app);
+} catch {
+  storage = {} as FirebaseStorage;
+}
+
+export { app, auth, db, storage };
 export default app;
