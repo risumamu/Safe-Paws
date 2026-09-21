@@ -59,7 +59,7 @@ export default function CitizenHomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="light-content" backgroundColor={colors.background} />
 
       {/* Top Bar */}
       <View style={styles.topBar}>
@@ -78,7 +78,7 @@ export default function CitizenHomeScreen() {
 
         <View style={styles.userInfo}>
           <Text style={styles.greetingText}>Hello, {user?.name || 'Citizen'} 👋</Text>
-          <Text style={styles.communitySub}>SafePaws Community Guardian</Text>
+          <Text style={styles.communitySub}>🌴 SafePaws Vice City Guardian</Text>
         </View>
 
         <View style={styles.topActions}>
@@ -121,13 +121,13 @@ export default function CitizenHomeScreen() {
           activeOpacity={0.88}
         >
           <View style={styles.emergencyIconBox}>
-            <Ionicons name="alert" size={20} color="#DC2626" />
+            <Ionicons name="alert" size={20} color="#FF0055" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.emergencyBannerTitle}>🚨 Emergency Dog Bite Incident Desk</Text>
             <Text style={styles.emergencyBannerSub}>Report urgent animal attacks or bites with medical triage.</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#DC2626" />
+          <Ionicons name="chevron-forward" size={18} color="#FF0055" />
         </TouchableOpacity>
 
         {/* 4 QUICK ACTIONS */}
@@ -135,11 +135,11 @@ export default function CitizenHomeScreen() {
         <View style={styles.quickActionsGrid}>
           {/* 1. Report Dog */}
           <TouchableOpacity
-            style={[styles.actionCard, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}
+            style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: 'rgba(255, 42, 133, 0.4)' }]}
             onPress={() => router.push('/report')}
             activeOpacity={0.85}
           >
-            <View style={[styles.actionIconBox, { backgroundColor: colors.primaryMuted }]}>
+            <View style={[styles.actionIconBox, { backgroundColor: 'rgba(255, 42, 133, 0.18)' }]}>
               <Ionicons name="paw" size={24} color={colors.primary} />
             </View>
             <Text style={styles.actionTitle}>Report Dog</Text>
@@ -148,12 +148,12 @@ export default function CitizenHomeScreen() {
 
           {/* 2. Rescue Request */}
           <TouchableOpacity
-            style={[styles.actionCard, { backgroundColor: '#FEF2F2', borderColor: '#FECACA' }]}
+            style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: 'rgba(255, 0, 85, 0.4)' }]}
             onPress={() => router.push('/emergency/bite-report')}
             activeOpacity={0.85}
           >
-            <View style={[styles.actionIconBox, { backgroundColor: '#FEE2E2' }]}>
-              <Ionicons name="shield-outline" size={24} color="#DC2626" />
+            <View style={[styles.actionIconBox, { backgroundColor: 'rgba(255, 0, 85, 0.18)' }]}>
+              <Ionicons name="shield-outline" size={24} color="#FF0055" />
             </View>
             <Text style={styles.actionTitle}>Rescue Request</Text>
             <Text style={styles.actionSub}>Fast-track alert to verified NGOs</Text>
@@ -161,12 +161,12 @@ export default function CitizenHomeScreen() {
 
           {/* 3. Scan QR */}
           <TouchableOpacity
-            style={[styles.actionCard, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}
+            style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: 'rgba(0, 240, 255, 0.4)' }]}
             onPress={() => router.push('/qr-scanner')}
             activeOpacity={0.85}
           >
-            <View style={[styles.actionIconBox, { backgroundColor: '#DBEAFE' }]}>
-              <Ionicons name="qr-code-outline" size={24} color="#2563EB" />
+            <View style={[styles.actionIconBox, { backgroundColor: 'rgba(0, 240, 255, 0.18)' }]}>
+              <Ionicons name="qr-code-outline" size={24} color={colors.secondary} />
             </View>
             <Text style={styles.actionTitle}>Scan QR Code</Text>
             <Text style={styles.actionSub}>Instant digital medical passport</Text>
@@ -174,12 +174,12 @@ export default function CitizenHomeScreen() {
 
           {/* 4. Find Nearby Help */}
           <TouchableOpacity
-            style={[styles.actionCard, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}
+            style={[styles.actionCard, { backgroundColor: colors.surface, borderColor: 'rgba(255, 158, 0, 0.4)' }]}
             onPress={() => router.push('/safety')}
             activeOpacity={0.85}
           >
-            <View style={[styles.actionIconBox, { backgroundColor: '#FEF3C7' }]}>
-              <Ionicons name="help-buoy-outline" size={24} color="#D97706" />
+            <View style={[styles.actionIconBox, { backgroundColor: 'rgba(255, 158, 0, 0.18)' }]}>
+              <Ionicons name="help-buoy-outline" size={24} color={colors.accentSunset} />
             </View>
             <Text style={styles.actionTitle}>Find Nearby Help</Text>
             <Text style={styles.actionSub}>Safety Center & 24/7 Helplines</Text>
@@ -194,50 +194,50 @@ export default function CitizenHomeScreen() {
           contentContainerStyle={styles.statusCardsScroll}
         >
           {/* Vaccinated */}
-          <View style={[styles.statusSummaryCard, { borderColor: '#BBF7D0' }]}>
+          <View style={[styles.statusSummaryCard, { borderColor: '#00F0FF' }]}>
             <View style={styles.statusCardHeader}>
-              <Ionicons name="shield-checkmark" size={18} color={colors.status.green} />
-              <Text style={[styles.statusCount, { color: colors.status.green }]}>{vaccinatedCount}</Text>
+              <Ionicons name="shield-checkmark" size={18} color="#00F0FF" />
+              <Text style={[styles.statusCount, { color: '#00F0FF' }]}>{vaccinatedCount}</Text>
             </View>
             <Text style={styles.statusLabel}>Vaccinated</Text>
             <Text style={styles.statusSub}>Verified rabies tags</Text>
           </View>
 
           {/* Not Vaccinated */}
-          <View style={[styles.statusSummaryCard, { borderColor: '#FECACA' }]}>
+          <View style={[styles.statusSummaryCard, { borderColor: '#FF0055' }]}>
             <View style={styles.statusCardHeader}>
-              <Ionicons name="alert-circle" size={18} color="#DC2626" />
-              <Text style={[styles.statusCount, { color: '#DC2626' }]}>{notVaccinatedCount}</Text>
+              <Ionicons name="alert-circle" size={18} color="#FF0055" />
+              <Text style={[styles.statusCount, { color: '#FF0055' }]}>{notVaccinatedCount}</Text>
             </View>
             <Text style={styles.statusLabel}>Not Vaccinated</Text>
             <Text style={styles.statusSub}>Requires ARV drive</Text>
           </View>
 
           {/* Vaccination Unknown */}
-          <View style={[styles.statusSummaryCard, { borderColor: '#FDE68A' }]}>
+          <View style={[styles.statusSummaryCard, { borderColor: '#FF9E00' }]}>
             <View style={styles.statusCardHeader}>
-              <Ionicons name="help-circle" size={18} color="#D97706" />
-              <Text style={[styles.statusCount, { color: '#D97706' }]}>{unknownVaccineCount}</Text>
+              <Ionicons name="help-circle" size={18} color="#FF9E00" />
+              <Text style={[styles.statusCount, { color: '#FF9E00' }]}>{unknownVaccineCount}</Text>
             </View>
             <Text style={styles.statusLabel}>Status Unknown</Text>
             <Text style={styles.statusSub}>Unchecked strays</Text>
           </View>
 
           {/* Sterilized */}
-          <View style={[styles.statusSummaryCard, { borderColor: '#DDD6FE' }]}>
+          <View style={[styles.statusSummaryCard, { borderColor: '#C77DFF' }]}>
             <View style={styles.statusCardHeader}>
-              <Ionicons name="checkmark-done" size={18} color="#7C3AED" />
-              <Text style={[styles.statusCount, { color: '#7C3AED' }]}>{sterilizedCount}</Text>
+              <Ionicons name="checkmark-done" size={18} color="#C77DFF" />
+              <Text style={[styles.statusCount, { color: '#C77DFF' }]}>{sterilizedCount}</Text>
             </View>
             <Text style={styles.statusLabel}>Sterilized (ABC)</Text>
             <Text style={styles.statusSub}>Birth control registered</Text>
           </View>
 
           {/* Adoption Available */}
-          <View style={[styles.statusSummaryCard, { borderColor: '#BAE6FD' }]}>
+          <View style={[styles.statusSummaryCard, { borderColor: '#FF2A85' }]}>
             <View style={styles.statusCardHeader}>
-              <Ionicons name="heart" size={18} color="#0284C7" />
-              <Text style={[styles.statusCount, { color: '#0284C7' }]}>{adoptableCount}</Text>
+              <Ionicons name="heart" size={18} color="#FF2A85" />
+              <Text style={[styles.statusCount, { color: '#FF2A85' }]}>{adoptableCount}</Text>
             </View>
             <Text style={styles.statusLabel}>Adoption Ready</Text>
             <Text style={styles.statusSub}>Waiting for loving homes</Text>
@@ -415,29 +415,34 @@ const styles = StyleSheet.create({
   emergencyBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
+    backgroundColor: 'rgba(255, 0, 85, 0.15)',
+    borderWidth: 1.5,
+    borderColor: '#FF0055',
     borderRadius: borderRadius.md,
     padding: spacing.md,
     gap: 10,
+    shadowColor: '#FF0055',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 3,
   },
   emergencyIconBox: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#FEE2E2',
+    backgroundColor: 'rgba(255, 0, 85, 0.25)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   emergencyBannerTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#991B1B',
+    color: '#FFFFFF',
   },
   emergencyBannerSub: {
     fontSize: 11,
-    color: '#7F1D1D',
+    color: '#FF70A6',
     marginTop: 2,
     lineHeight: 15,
   },
@@ -466,7 +471,7 @@ const styles = StyleSheet.create({
   actionCard: {
     width: '48%',
     borderRadius: borderRadius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     padding: spacing.md,
   },
   actionIconBox: {
@@ -494,7 +499,7 @@ const styles = StyleSheet.create({
   },
   statusSummaryCard: {
     width: 130,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: borderRadius.md,
     borderWidth: 1.5,
     padding: spacing.md,
@@ -520,11 +525,16 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   mapBannerCard: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderWidth: 1.5,
+    borderColor: 'rgba(0, 240, 255, 0.4)',
     padding: spacing.md,
+    shadowColor: colors.secondary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 3,
   },
   mapBannerContent: {
     flexDirection: 'row',
@@ -535,14 +545,14 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.primaryMuted,
+    backgroundColor: 'rgba(0, 240, 255, 0.18)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   mapBannerTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: colors.primaryDark,
+    color: colors.primary,
   },
   mapBannerSub: {
     fontSize: 12,
@@ -559,8 +569,10 @@ const styles = StyleSheet.create({
   pinTag: {
     fontSize: 10,
     fontWeight: '700',
-    color: colors.primaryDark,
-    backgroundColor: '#DCFCE7',
+    color: '#00F0FF',
+    backgroundColor: 'rgba(0, 240, 255, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 240, 255, 0.3)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,

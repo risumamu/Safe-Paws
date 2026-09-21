@@ -137,6 +137,29 @@ export default function CitizenProfileScreen() {
           </View>
         </View>
 
+        {/* Vice City Theme Badge */}
+        <View style={styles.themeShowcaseCard}>
+          <View style={styles.themeShowcaseHeader}>
+            <View style={styles.themeTitleRow}>
+              <Text style={styles.themePalm}>🌴</Text>
+              <View>
+                <Text style={styles.themeTitle}>GTA VICE CITY 1986 NEON</Text>
+                <Text style={styles.themeSub}>Active Synthwave Design System</Text>
+              </View>
+            </View>
+            <View style={styles.themeActivePill}>
+              <Text style={styles.themeActiveText}>ACTIVE</Text>
+            </View>
+          </View>
+          <View style={styles.paletteDotsRow}>
+            <View style={[styles.paletteDot, { backgroundColor: '#FF2A85' }]} />
+            <View style={[styles.paletteDot, { backgroundColor: '#00F0FF' }]} />
+            <View style={[styles.paletteDot, { backgroundColor: '#FF9E00' }]} />
+            <View style={[styles.paletteDot, { backgroundColor: '#7209B7' }]} />
+            <Text style={styles.paletteText}>Magenta • Cyan • Amber • Purple</Text>
+          </View>
+        </View>
+
         {/* Settings Options */}
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Preferences & Account</Text>
@@ -382,5 +405,74 @@ const styles = StyleSheet.create({
   },
   logoutBtn: {
     marginTop: spacing.sm,
+  },
+  themeShowcaseCard: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
+    padding: spacing.base,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 42, 133, 0.4)',
+    marginBottom: spacing.base,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  themeShowcaseHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  themeTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  themePalm: {
+    fontSize: 24,
+  },
+  themeTitle: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: colors.primary,
+    letterSpacing: 0.8,
+  },
+  themeSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 1,
+  },
+  themeActivePill: {
+    backgroundColor: 'rgba(0, 240, 255, 0.15)',
+    borderWidth: 1,
+    borderColor: '#00F0FF',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  themeActiveText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#00F0FF',
+    letterSpacing: 0.5,
+  },
+  paletteDotsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+  },
+  paletteDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+  },
+  paletteText: {
+    fontSize: 11,
+    color: colors.textMuted,
+    marginLeft: 6,
+    fontWeight: '600',
   },
 });

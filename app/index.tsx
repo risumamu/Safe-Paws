@@ -98,19 +98,24 @@ export default function SplashScreen() {
         ]}
       >
         <View style={styles.iconCircle}>
-          <Ionicons name="paw" size={64} color={colors.primary} />
+          <Ionicons name="paw" size={68} color={colors.primary} />
+          <View style={styles.palmPill}>
+            <Text style={styles.palmEmoji}>🌴</Text>
+          </View>
         </View>
 
         <Text style={styles.title}>SafePaws</Text>
-        <Text style={styles.tagline}>Safer Communities. Healthier Paws.</Text>
+        <Text style={styles.viceCitySubtitle}>VICE CITY 1986</Text>
+        <Text style={styles.tagline}>Safer Streets • Neon Paws • Smart Rescue</Text>
 
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>AI-Powered Street Dog Welfare</Text>
+          <Ionicons name="flash" size={14} color={colors.secondary} style={{ marginRight: 6 }} />
+          <Text style={styles.badgeText}>AI-Powered Animal Welfare Platform</Text>
         </View>
       </Animated.View>
 
       <View style={styles.footer}>
-        <Text style={styles.footerText}>Final Year Project CSE 2026</Text>
+        <Text style={styles.footerText}>Final Year CSE Project 2026 • Vice City Edition</Text>
       </View>
     </View>
   );
@@ -119,7 +124,7 @@ export default function SplashScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.xl,
@@ -128,51 +133,94 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   iconCircle: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: '#FFFFFF',
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 24,
+    elevation: 10,
     marginBottom: spacing.lg,
+    position: 'relative',
+  },
+  palmPill: {
+    position: 'absolute',
+    bottom: -6,
+    right: -6,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1.5,
+    borderColor: colors.secondary,
+    borderRadius: 14,
+    width: 32,
+    height: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  palmEmoji: {
+    fontSize: 16,
   },
   title: {
-    fontSize: 34,
-    fontWeight: '800',
-    color: colors.primaryDark,
-    letterSpacing: -0.5,
+    fontSize: 40,
+    fontWeight: '900',
+    color: colors.primary,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    textShadowColor: 'rgba(255, 42, 133, 0.6)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 15,
+  },
+  viceCitySubtitle: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: colors.secondary,
+    letterSpacing: 4,
+    marginTop: 2,
     marginBottom: spacing.xs,
+    textShadowColor: 'rgba(0, 240, 255, 0.5)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 10,
   },
   tagline: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '500',
     color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.lg,
   },
   badge: {
-    backgroundColor: colors.primaryMuted,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 42, 133, 0.15)',
+    borderWidth: 1,
+    borderColor: colors.primary,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: 7,
     borderRadius: 20,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
   },
   badgeText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.primaryDark,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    letterSpacing: 0.3,
   },
   footer: {
     position: 'absolute',
     bottom: 30,
   },
   footerText: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.textMuted,
-    letterSpacing: 0.3,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
   },
 });

@@ -13,13 +13,20 @@ export default function CitizenTabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          height: 60,
+          borderTopWidth: 1.5,
+          height: 62,
           paddingBottom: 8,
           paddingTop: 6,
+          shadowColor: colors.primary,
+          shadowOffset: { width: 0, height: -3 },
+          shadowOpacity: 0.25,
+          shadowRadius: 8,
+          elevation: 8,
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: '600',
+          fontWeight: '700',
+          letterSpacing: 0.2,
         },
       }}
     >

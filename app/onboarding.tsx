@@ -29,7 +29,7 @@ const SLIDES: Slide[] = [
   {
     id: '1',
     icon: 'shield-checkmark',
-    badge: 'AI Incident Triage',
+    badge: '🌴 AI Incident Triage',
     title: 'Report. Protect. Rescue.',
     description:
       'Report injured, aggressive, or vulnerable street dogs in seconds. Real-time GPS pinpointing and smart triage alert local rescue teams immediately.',
@@ -38,20 +38,20 @@ const SLIDES: Slide[] = [
   {
     id: '2',
     icon: 'qr-code-outline',
-    badge: 'Digital Identity & Passports',
-    title: 'Track Every Paw',
+    badge: '⚡ Digital Identity & Passports',
+    title: 'Track Every Paw in the City',
     description:
       'Every community dog gets a secure QR digital passport. Citizens, veterinarians, and NGOs can check rabies vaccinations, sterilization, and health history on-demand.',
-    accentColor: '#2563EB', // Blue
+    accentColor: colors.secondary,
   },
   {
     id: '3',
     icon: 'people',
-    badge: 'Integrated Smart Community',
-    title: 'Build a Safer Community',
+    badge: '🌆 Smart Connected Community',
+    title: 'Build a Safer Vice City',
     description:
       'Connect citizens with verified NGOs, licensed veterinarians, and municipal health officers. Collaborate seamlessly to prevent conflicts and ensure ethical welfare.',
-    accentColor: '#059669', // Emerald
+    accentColor: colors.accentSunset,
   },
 ];
 
@@ -85,13 +85,13 @@ export default function OnboardingScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="light-content" backgroundColor={colors.background} />
 
       {/* Top Header with Skip */}
       <View style={styles.topBar}>
         <View style={styles.brandRow}>
           <Ionicons name="paw" size={24} color={colors.primary} />
-          <Text style={styles.brandName}>SafePaws</Text>
+          <Text style={styles.brandName}>SafePaws 🌴</Text>
         </View>
 
         {currentIndex < SLIDES.length - 1 ? (
@@ -106,14 +106,29 @@ export default function OnboardingScreen() {
       {/* Main Slide Content */}
       <Animated.View style={[styles.slideContainer, { opacity: fadeAnim }]}>
         {/* Large Illustration Icon */}
-        <View style={[styles.iconCircle, { backgroundColor: `${currentSlide.accentColor}14` }]}>
-          <View style={[styles.iconInner, { backgroundColor: `${currentSlide.accentColor}25` }]}>
-            <Ionicons name={currentSlide.icon} size={76} color={currentSlide.accentColor} />
+        <View
+          style={[
+            styles.iconCircle,
+            {
+              borderColor: currentSlide.accentColor,
+              shadowColor: currentSlide.accentColor,
+            },
+          ]}
+        >
+          <View style={styles.iconInner}>
+            <Ionicons name={currentSlide.icon} size={72} color={currentSlide.accentColor} />
           </View>
         </View>
 
         {/* Feature Badge */}
-        <View style={[styles.badge, { backgroundColor: `${currentSlide.accentColor}18` }]}>
+        <View
+          style={[
+            styles.badge,
+            {
+              borderColor: currentSlide.accentColor,
+            },
+          ]}
+        >
           <Text style={[styles.badgeText, { color: currentSlide.accentColor }]}>
             {currentSlide.badge}
           </Text>
@@ -135,7 +150,15 @@ export default function OnboardingScreen() {
               key={index}
               style={[
                 styles.dot,
-                index === currentIndex ? [styles.activeDot, { backgroundColor: currentSlide.accentColor }] : null,
+                index === currentIndex
+                  ? [
+                      styles.activeDot,
+                      {
+                        backgroundColor: currentSlide.accentColor,
+                        shadowColor: currentSlide.accentColor,
+                      },
+                    ]
+                  : null,
               ]}
             />
           ))}
@@ -143,12 +166,18 @@ export default function OnboardingScreen() {
 
         {/* Action Button */}
         <TouchableOpacity
-          style={[styles.primaryButton, { backgroundColor: currentSlide.accentColor }]}
+          style={[
+            styles.primaryButton,
+            {
+              backgroundColor: currentSlide.accentColor,
+              shadowColor: currentSlide.accentColor,
+            },
+          ]}
           onPress={handleNext}
           activeOpacity={0.88}
         >
           <Text style={styles.buttonText}>
-            {currentIndex === SLIDES.length - 1 ? 'Get Started' : 'Next'}
+            {currentIndex === SLIDES.length - 1 ? 'Enter Vice City' : 'Next'}
           </Text>
           <Ionicons
             name={currentIndex === SLIDES.length - 1 ? 'arrow-forward' : 'chevron-forward'}
@@ -165,7 +194,7 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
   topBar: {
     flexDirection: 'row',
@@ -180,16 +209,18 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   brandName: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: colors.primaryDark,
+    fontSize: 20,
+    fontWeight: '900',
+    color: colors.primary,
     letterSpacing: -0.3,
   },
   skipButton: {
     paddingVertical: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     borderRadius: 16,
     backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   skipText: {
     fontSize: 13,
@@ -206,36 +237,45 @@ const styles = StyleSheet.create({
     width: 170,
     height: 170,
     borderRadius: 85,
+    backgroundColor: colors.surface,
+    borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: spacing.xl,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 24,
+    elevation: 8,
   },
   iconInner: {
     width: 126,
     height: 126,
     borderRadius: 63,
+    backgroundColor: colors.surfaceAlt,
     justifyContent: 'center',
     alignItems: 'center',
   },
   badge: {
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 20,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
     marginBottom: spacing.md,
   },
   badgeText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
   title: {
     fontSize: 28,
-    fontWeight: '800',
+    fontWeight: '900',
     color: colors.text,
     textAlign: 'center',
     marginBottom: spacing.md,
-    letterSpacing: -0.5,
+    letterSpacing: -0.3,
   },
   description: {
     fontSize: 15,
@@ -265,6 +305,10 @@ const styles = StyleSheet.create({
     width: 24,
     height: 8,
     borderRadius: 4,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 8,
+    elevation: 4,
   },
   primaryButton: {
     flexDirection: 'row',
@@ -272,15 +316,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     height: 52,
     borderRadius: borderRadius.md,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 16,
+    elevation: 6,
   },
   buttonText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
+    letterSpacing: 0.3,
   },
 });

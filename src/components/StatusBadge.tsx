@@ -39,7 +39,13 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   const c = getColors();
 
   return (
-    <View style={[styles.container, { backgroundColor: c.bg }, size === 'small' ? styles.small : styles.medium]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: c.bg, borderColor: c.dot, borderWidth: 1 },
+        size === 'small' ? styles.small : styles.medium,
+      ]}
+    >
       {iconName ? (
         <Ionicons name={iconName} size={size === 'small' ? 12 : 14} color={c.text} style={styles.icon} />
       ) : (
