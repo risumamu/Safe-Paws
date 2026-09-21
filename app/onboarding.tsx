@@ -29,29 +29,29 @@ const SLIDES: Slide[] = [
   {
     id: '1',
     icon: 'shield-checkmark',
-    badge: '🌴 AI Incident Triage',
-    title: 'Report. Protect. Rescue.',
+    badge: '🐾 Gentle Guardian Triage',
+    title: 'Protect Every Street Dog',
     description:
-      'Report injured, aggressive, or vulnerable street dogs in seconds. Real-time GPS pinpointing and smart triage alert local rescue teams immediately.',
+      'Report injured, hungry, or vulnerable street dogs in seconds. Smart AI screening and real-time GPS alert verified nearby rescue squads immediately.',
     accentColor: colors.primary,
   },
   {
     id: '2',
     icon: 'qr-code-outline',
-    badge: '⚡ Digital Identity & Passports',
-    title: 'Track Every Paw in the City',
+    badge: '🏷️ Digital Collar & QR Passport',
+    title: 'Care for Every Community Paw',
     description:
-      'Every community dog gets a secure QR digital passport. Citizens, veterinarians, and NGOs can check rabies vaccinations, sterilization, and health history on-demand.',
+      'Every street dog receives a digital QR passport. Instantly check rabies vaccination tags, sterilization (ABC), and medical treatments with one quick scan.',
     accentColor: colors.secondary,
   },
   {
     id: '3',
-    icon: 'people',
-    badge: '🌆 Smart Connected Community',
-    title: 'Build a Safer Vice City',
+    icon: 'heart',
+    badge: '🏡 Safe Streets & Loving Homes',
+    title: 'Build a Compassionate City',
     description:
-      'Connect citizens with verified NGOs, licensed veterinarians, and municipal health officers. Collaborate seamlessly to prevent conflicts and ensure ethical welfare.',
-    accentColor: colors.accentSunset,
+      'Connect citizens with verified animal shelters, caring veterinarians, and municipal officers. Foster, adopt, or sponsor street dogs in your neighborhood.',
+    accentColor: colors.accentSky,
   },
 ];
 
@@ -85,13 +85,13 @@ export default function OnboardingScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.background} />
+      <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
 
       {/* Top Header with Skip */}
       <View style={styles.topBar}>
         <View style={styles.brandRow}>
           <Ionicons name="paw" size={24} color={colors.primary} />
-          <Text style={styles.brandName}>SafePaws 🌴</Text>
+          <Text style={styles.brandName}>SafePaws 🐾</Text>
         </View>
 
         {currentIndex < SLIDES.length - 1 ? (
@@ -116,7 +116,7 @@ export default function OnboardingScreen() {
           ]}
         >
           <View style={styles.iconInner}>
-            <Ionicons name={currentSlide.icon} size={72} color={currentSlide.accentColor} />
+            <Ionicons name={currentSlide.icon} size={68} color={currentSlide.accentColor} />
           </View>
         </View>
 
@@ -177,7 +177,7 @@ export default function OnboardingScreen() {
           activeOpacity={0.88}
         >
           <Text style={styles.buttonText}>
-            {currentIndex === SLIDES.length - 1 ? 'Enter Vice City' : 'Next'}
+            {currentIndex === SLIDES.length - 1 ? 'Start Journey 🐾' : 'Next'}
           </Text>
           <Ionicons
             name={currentIndex === SLIDES.length - 1 ? 'arrow-forward' : 'chevron-forward'}
@@ -211,14 +211,14 @@ const styles = StyleSheet.create({
   brandName: {
     fontSize: 20,
     fontWeight: '900',
-    color: colors.primary,
+    color: colors.primaryDark,
     letterSpacing: -0.3,
   },
   skipButton: {
     paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 16,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surfaceSubtle,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -234,24 +234,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   iconCircle: {
-    width: 170,
-    height: 170,
-    borderRadius: 85,
+    width: 160,
+    height: 160,
+    borderRadius: 80,
     backgroundColor: colors.surface,
-    borderWidth: 2,
+    borderWidth: 2.5,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: spacing.xl,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 24,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 16,
+    elevation: 4,
   },
   iconInner: {
-    width: 126,
-    height: 126,
-    borderRadius: 63,
-    backgroundColor: colors.surfaceAlt,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: colors.surfaceSubtle,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -262,17 +262,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     marginBottom: spacing.md,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
   },
   badgeText: {
     fontSize: 12,
     fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    letterSpacing: 0.3,
   },
   title: {
     fontSize: 28,
     fontWeight: '900',
-    color: colors.text,
+    color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: spacing.md,
     letterSpacing: -0.3,
@@ -305,10 +308,10 @@ const styles = StyleSheet.create({
     width: 24,
     height: 8,
     borderRadius: 4,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 2,
   },
   primaryButton: {
     flexDirection: 'row',
@@ -316,10 +319,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     height: 52,
     borderRadius: borderRadius.md,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 16,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 3,
   },
   buttonText: {
     color: '#FFFFFF',

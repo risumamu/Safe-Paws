@@ -98,24 +98,23 @@ export default function SplashScreen() {
         ]}
       >
         <View style={styles.iconCircle}>
-          <Ionicons name="paw" size={68} color={colors.primary} />
-          <View style={styles.palmPill}>
-            <Text style={styles.palmEmoji}>🌴</Text>
+          <Ionicons name="paw" size={64} color={colors.primary} />
+          <View style={styles.dogBadge}>
+            <Text style={styles.dogEmoji}>🐶</Text>
           </View>
         </View>
 
         <Text style={styles.title}>SafePaws</Text>
-        <Text style={styles.viceCitySubtitle}>VICE CITY 1986</Text>
-        <Text style={styles.tagline}>Safer Streets • Neon Paws • Smart Rescue</Text>
+        <Text style={styles.tagline}>Every Bark Deserves a Safe Tomorrow</Text>
 
         <View style={styles.badge}>
-          <Ionicons name="flash" size={14} color={colors.secondary} style={{ marginRight: 6 }} />
-          <Text style={styles.badgeText}>AI-Powered Animal Welfare Platform</Text>
+          <Ionicons name="shield-checkmark" size={15} color={colors.primaryDark} style={{ marginRight: 6 }} />
+          <Text style={styles.badgeText}>AI-Powered Street Dog Welfare & Safety</Text>
         </View>
       </Animated.View>
 
       <View style={styles.footer}>
-        <Text style={styles.footerText}>Final Year CSE Project 2026 • Vice City Edition</Text>
+        <Text style={styles.footerText}>CSE Final Year Project 2026 • Dog Welfare Edition</Text>
       </View>
     </View>
   );
@@ -137,58 +136,49 @@ const styles = StyleSheet.create({
     height: 130,
     borderRadius: 65,
     backgroundColor: colors.surface,
-    borderWidth: 2,
+    borderWidth: 2.5,
     borderColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 24,
-    elevation: 10,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    elevation: 8,
     marginBottom: spacing.lg,
     position: 'relative',
   },
-  palmPill: {
+  dogBadge: {
     position: 'absolute',
-    bottom: -6,
-    right: -6,
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1.5,
-    borderColor: colors.secondary,
-    borderRadius: 14,
-    width: 32,
-    height: 32,
+    bottom: -4,
+    right: -4,
+    backgroundColor: colors.primaryMuted,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    borderRadius: 18,
+    width: 36,
+    height: 36,
     justifyContent: 'center',
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  palmEmoji: {
-    fontSize: 16,
+  dogEmoji: {
+    fontSize: 18,
   },
   title: {
-    fontSize: 40,
+    fontSize: 38,
     fontWeight: '900',
-    color: colors.primary,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    textShadowColor: 'rgba(255, 42, 133, 0.6)',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 15,
-  },
-  viceCitySubtitle: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: colors.secondary,
-    letterSpacing: 4,
-    marginTop: 2,
-    marginBottom: spacing.xs,
-    textShadowColor: 'rgba(0, 240, 255, 0.5)',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
+    color: colors.textPrimary,
+    letterSpacing: -0.5,
+    marginBottom: 4,
   },
   tagline: {
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 15,
+    fontWeight: '600',
     color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.lg,
@@ -196,31 +186,31 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 42, 133, 0.15)',
+    backgroundColor: colors.primaryMuted,
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: '#FDE68A',
     paddingHorizontal: spacing.md,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: 20,
     shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
   },
   badgeText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
-    color: '#FFFFFF',
-    letterSpacing: 0.3,
+    color: colors.primaryDark,
+    letterSpacing: 0.2,
   },
   footer: {
     position: 'absolute',
     bottom: 30,
   },
   footerText: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textMuted,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+    fontWeight: '600',
   },
 });

@@ -94,10 +94,10 @@ const styles = StyleSheet.create({
   dogId: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryDark,
     backgroundColor: colors.primaryMuted,
     borderWidth: 1,
-    borderColor: 'rgba(255, 42, 133, 0.4)',
+    borderColor: '#FDE68A',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: borderRadius.sm,

@@ -106,9 +106,9 @@ export default function LoginScreen() {
           <View style={styles.iconCircle}>
             <Ionicons name="paw" size={40} color={colors.primary} />
           </View>
-          <Text style={styles.brandTitle}>SafePaws</Text>
-          <Text style={styles.welcomeTitle}>Welcome Back 👋</Text>
-          <Text style={styles.subtitle}>Sign in to manage and protect community street dogs</Text>
+          <Text style={styles.brandTitle}>SafePaws 🐾</Text>
+          <Text style={styles.welcomeTitle}>Welcome Back, Dog Guardian! 🐶</Text>
+          <Text style={styles.subtitle}>Sign in to protect, rescue, and care for community dogs</Text>
         </View>
 
         {/* Error Banner */}
@@ -266,8 +266,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('citizen_approved')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(0, 240, 255, 0.15)', borderColor: '#00F0FF', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#00F0FF' }]}>CITIZEN (APPROVED)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: '#FEF3C7', borderColor: '#FDE68A', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#B45309' }]}>CITIZEN (APPROVED)</Text>
                 </View>
                 <Text style={styles.personaName}>Arjun Kumar (Citizen)</Text>
                 <Text style={styles.personaDesc}>Can report dogs, view nearby map, scan QR, apply for adoptions</Text>
@@ -278,8 +278,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('ngo_pending')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(255, 158, 0, 0.15)', borderColor: '#FF9E00', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#FF9E00' }]}>NGO (PENDING REVIEW)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#B45309' }]}>NGO (PENDING REVIEW)</Text>
                 </View>
                 <Text style={styles.personaName}>Paws & Hope Animal Sanctuary</Text>
                 <Text style={styles.personaDesc}>Tests the Verification Pending screen & document review timeline</Text>
@@ -290,8 +290,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('ngo_approved')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(0, 240, 255, 0.15)', borderColor: '#00F0FF', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#00F0FF' }]}>NGO (APPROVED)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#065F46' }]}>NGO (APPROVED)</Text>
                 </View>
                 <Text style={styles.personaName}>Blue Cross Society</Text>
                 <Text style={styles.personaDesc}>Full access to accept rescue requests, manage dogs, and adoptions</Text>
@@ -302,8 +302,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('vet_pending')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(255, 158, 0, 0.15)', borderColor: '#FF9E00', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#FF9E00' }]}>VET (PENDING REVIEW)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#B45309' }]}>VET (PENDING REVIEW)</Text>
                 </View>
                 <Text style={styles.personaName}>Dr. Anand Ramanathan (CarePaws Clinic)</Text>
                 <Text style={styles.personaDesc}>Tests privileged clinical gating before license verification</Text>
@@ -314,8 +314,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('vet_approved')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(255, 42, 133, 0.15)', borderColor: '#FF2A85', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#FF2A85' }]}>VET (APPROVED)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: '#E0F2FE', borderColor: '#BAE6FD', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#0369A1' }]}>VET (APPROVED)</Text>
                 </View>
                 <Text style={styles.personaName}>Dr. Priya Ramesh (M.V.Sc)</Text>
                 <Text style={styles.personaDesc}>Can record vaccinations, surgeries, medical cases & issue QR passports</Text>
@@ -326,8 +326,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('gov_pending')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(255, 158, 0, 0.15)', borderColor: '#FF9E00', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#FF9E00' }]}>GOV (PENDING REVIEW)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#B45309' }]}>GOV (PENDING REVIEW)</Text>
                 </View>
                 <Text style={styles.personaName}>K. Meenakshi Sundaram (Health Officer)</Text>
                 <Text style={styles.personaDesc}>Tests municipal authorization gate before telemetry access</Text>
@@ -338,8 +338,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('gov_approved')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(114, 9, 183, 0.25)', borderColor: '#C77DFF', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#C77DFF' }]}>GOV / MUNICIPAL (APPROVED)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: '#F3E8FF', borderColor: '#DDD6FE', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#6D28D9' }]}>GOV / MUNICIPAL (APPROVED)</Text>
                 </View>
                 <Text style={styles.personaName}>R. Senthil Nathan (Senior Zonal Officer)</Text>
                 <Text style={styles.personaDesc}>Monitors bite hotspots, GIS map, dog population data & verifies NGOs</Text>
@@ -350,8 +350,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('account_rejected')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(255, 0, 85, 0.15)', borderColor: '#FF0055', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#FF0055' }]}>APPLICATION REJECTED</Text>
+                <View style={[styles.personaBadge, { backgroundColor: '#FEE2E2', borderColor: '#FECACA', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#991B1B' }]}>APPLICATION REJECTED</Text>
                 </View>
                 <Text style={styles.personaName}>Urban Animal Helpers (Rejected NGO)</Text>
                 <Text style={styles.personaDesc}>Tests rejection feedback screen and reapplication appeal flow</Text>
@@ -362,8 +362,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('account_suspended')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(255, 0, 85, 0.15)', borderColor: '#FF0055', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#FF0055' }]}>ACCOUNT SUSPENDED</Text>
+                <View style={[styles.personaBadge, { backgroundColor: '#FEE2E2', borderColor: '#FECACA', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#991B1B' }]}>ACCOUNT SUSPENDED</Text>
                 </View>
                 <Text style={styles.personaName}>Dr. R. K. Varma (Suspended Vet)</Text>
                 <Text style={styles.personaDesc}>Tests strict regulatory compliance suspension and blocking</Text>
@@ -543,10 +543,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceSubtle,
     borderRadius: borderRadius.md,
     borderWidth: 1,
-    borderColor: colors.borderDark,
+    borderColor: colors.border,
     padding: spacing.md,
   },
   demoButtonLeft: {
@@ -557,7 +557,7 @@ const styles = StyleSheet.create({
   demoButtonTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: colors.primary,
+    color: colors.primaryDark,
   },
   demoButtonSub: {
     fontSize: 12,
@@ -566,7 +566,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(13, 2, 33, 0.8)',
+    backgroundColor: 'rgba(45, 31, 23, 0.45)',
     justifyContent: 'flex-end',
   },
   modalCard: {
