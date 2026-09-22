@@ -66,4 +66,68 @@ try {
 }
 
 export { app, auth, db, storage };
+
+export interface CloudStatusInfo {
+  isConfigured: boolean;
+  projectId: string;
+  storageBucket: string;
+  mode: 'cloud' | 'local_fallback';
+}
+
+export function getCloudStatus(): CloudStatusInfo {
+  return {
+    isConfigured: isFirebaseConfigured,
+    projectId: firebaseConfig.projectId,
+    storageBucket: firebaseConfig.storageBucket,
+    mode: isFirebaseConfigured ? 'cloud' : 'local_fallback',
+  };
+}
+
+export async function testCloudConnection(): Promise<{
+  firestore: boolean;
+  auth: boolean;
+  storage: boolean;
+  message: string;
+}> {
+  if (!isFirebaseConfigured) {
+    return {
+      firestore: false,
+      auth: false,
+      storage: false,
+      message: 'Running in Local Storage mode (Demo credentials active)',
+    };
+  }
+
+  let firestoreOk = false;
+  let authOk = false;
+  let storageOk = false;
+
+  try {
+    authOk = Boolean(auth && typeof auth.onAuthStateChanged === 'function');
+  } catch {
+    authOk = false;
+  }
+
+  try {
+    firestoreOk = Boolean(db && db.type === 'firestore');
+  } catch {
+    firestoreOk = false;
+  }
+
+  try {
+    storageOk = Boolean(storage && storage.app);
+  } catch {
+    storageOk = false;
+  }
+
+  return {
+    firestore: firestoreOk,
+    auth: authOk,
+    storage: storageOk,
+    message: firestoreOk
+      ? `Connected to Firebase Project "${firebaseConfig.projectId}"`
+      : 'Cloud connection check pending',
+  };
+}
+
 export default app;

@@ -12,6 +12,7 @@ import { auth, db, isFirebaseConfigured } from '../config/firebase';
 import { UserProfile, UserRole, VerificationStatus } from '../types';
 import { initializeLocalData } from '../services/storage/localStore';
 import { submitVerificationRequest } from '../services/verification/verificationService';
+import { syncCloudToLocal } from '../services/cloud/cloudSyncService';
 
 export interface DemoProfileOption {
   key: string;
@@ -255,6 +256,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (stored) {
           setUser(JSON.parse(stored));
         }
+        // Trigger background cloud sync if connected
+        syncCloudToLocal().catch(() => {});
       } catch (err) {
         console.warn('Error loading auth session:', err);
       } finally {
@@ -274,12 +277,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           const userCred = await signInWithEmailAndPassword(auth, normalizedEmail, pass);
           const uDoc = await getDoc(doc(db, 'users', userCred.user.uid));
-          if (uDoc.exists()) {
-            const profile = uDoc.data() as UserProfile;
-            setUser(profile);
-            await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(profile));
-            return profile;
-          }
+            if (uDoc.exists()) {
+              const profile = uDoc.data() as UserProfile;
+              setUser(profile);
+              await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(profile));
+              return profile;
+            } else {
+              // Auto-provision cloud profile document if missing
+              const profile: UserProfile = {
+                uid: userCred.user.uid,
+                name: userCred.user.displayName || email.split('@')[0],
+                email: normalizedEmail,
+                role: 'citizen',
+                verificationStatus: 'approved',
+                isVerified: true,
+                isApproved: true,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              };
+              await setDoc(doc(db, 'users', userCred.user.uid), profile);
+              setUser(profile);
+              await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(profile));
+              return profile;
+            }
         } catch (fbErr: any) {
           // Normalize Firebase errors to user-friendly messages
           if (fbErr.code === 'auth/user-not-found' || fbErr.code === 'auth/invalid-credential' || fbErr.code === 'auth/wrong-password') {

@@ -5,6 +5,7 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  onSnapshot,
   query,
   where,
 } from 'firebase/firestore';
@@ -15,12 +16,46 @@ import { getLocalDogs, saveLocalDogs } from '../storage/localStore';
 
 const COLLECTION = 'dogs';
 
+/**
+ * Subscribes to real-time updates for community dogs from Cloud Firestore.
+ */
+export function subscribeToDogs(callback: (dogs: Dog[]) => void): () => void {
+  if (isFirebaseConfigured && db && db.type === 'firestore') {
+    try {
+      const unsubscribe = onSnapshot(
+        collection(db, COLLECTION),
+        (snapshot) => {
+          if (!snapshot.empty) {
+            const cloudDogs = snapshot.docs.map((d) => ({ ...d.data() } as Dog));
+            saveLocalDogs(cloudDogs);
+            callback(cloudDogs);
+          } else {
+            getLocalDogs().then(callback);
+          }
+        },
+        (error) => {
+          console.warn('Firestore onSnapshot dogs error:', error);
+          getLocalDogs().then(callback);
+        }
+      );
+      return unsubscribe;
+    } catch (e) {
+      console.warn('subscribeToDogs setup error:', e);
+    }
+  }
+
+  getLocalDogs().then(callback);
+  return () => {};
+}
+
 export async function getAllDogs(): Promise<Dog[]> {
-  if (isFirebaseConfigured) {
+  if (isFirebaseConfigured && db && db.type === 'firestore') {
     try {
       const snap = await getDocs(collection(db, COLLECTION));
       if (!snap.empty) {
-        return snap.docs.map((d) => ({ ...d.data() } as Dog));
+        const cloudDogs = snap.docs.map((d) => ({ ...d.data() } as Dog));
+        await saveLocalDogs(cloudDogs);
+        return cloudDogs;
       }
     } catch (e) {
       console.warn('Firestore getAllDogs error, using local fallback:', e);

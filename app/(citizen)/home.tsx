@@ -13,8 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
-import { getDogs } from '../../src/services/dogs/dogService';
-import { getReports } from '../../src/services/reports/reportService';
+import { getDogs, subscribeToDogs } from '../../src/services/dogs/dogService';
+import { getReports, subscribeToReports } from '../../src/services/reports/reportService';
 import { Dog, Report } from '../../src/types';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
 import { DogCard } from '../../src/components/DogCard';
@@ -42,6 +42,20 @@ export default function CitizenHomeScreen() {
 
   useEffect(() => {
     loadDashboardData();
+
+    // Subscribe to live cloud updates so new reports and dogs appear instantly
+    const unsubReports = subscribeToReports((reportList) => {
+      setRecentReports(reportList.slice(0, 3));
+    });
+
+    const unsubDogs = subscribeToDogs((dogList) => {
+      setDogs(dogList);
+    });
+
+    return () => {
+      unsubReports();
+      unsubDogs();
+    };
   }, []);
 
   const onRefresh = async () => {

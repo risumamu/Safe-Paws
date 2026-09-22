@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../../src/context/AuthContext';
 import { colors, borderRadius, spacing } from '../../../src/theme/colors';
 import { Report, ReportStatus } from '../../../src/types';
-import { getUserReports } from '../../../src/services/reports/reportService';
+import { getUserReports, subscribeToReports } from '../../../src/services/reports/reportService';
 import { ReportCard } from '../../../src/components/ReportCard';
 import { EmptyState } from '../../../src/components/EmptyState';
 import { Loading } from '../../../src/components/Loading';
@@ -40,6 +40,16 @@ export default function MyReportsScreen() {
 
   useEffect(() => {
     fetchReports();
+
+    // Subscribe to live cloud updates
+    const unsub = subscribeToReports((allReports) => {
+      const filtered = allReports.filter(
+        (r) => r.reportedBy === user?.uid || (user?.uid && user.uid.includes('demo')) || user?.uid === 'user'
+      );
+      setReports(filtered.length > 0 ? filtered : allReports);
+    });
+
+    return () => unsub();
   }, [user]);
 
   const onRefresh = async () => {

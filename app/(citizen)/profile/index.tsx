@@ -14,6 +14,7 @@ import { useAuth } from '../../../src/context/AuthContext';
 import { colors, borderRadius, spacing } from '../../../src/theme/colors';
 import { UserRole } from '../../../src/types';
 import { Button } from '../../../src/components/Button';
+import { CloudStatusBadge } from '../../../src/components/CloudStatusBadge';
 
 export default function CitizenProfileScreen() {
   const router = useRouter();
@@ -155,11 +156,13 @@ export default function CitizenProfileScreen() {
             <View style={[styles.paletteDot, { backgroundColor: '#6366F1' }]} />
             <View style={[styles.paletteDot, { backgroundColor: '#10B981' }]} />
             <View style={[styles.paletteDot, { backgroundColor: '#38BDF8' }]} />
-            <View style={[styles.paletteDot, { backgroundColor: '#F43F5E' }]} />
             <View style={[styles.paletteDot, { backgroundColor: '#F59E0B' }]} />
             <Text style={styles.paletteText}>Cyber Indigo • Emerald • Sapphire • Ruby</Text>
           </View>
         </View>
+
+        {/* Cloud Storage & Database Status */}
+        <CloudStatusBadge />
 
         {/* Settings Options */}
         <View style={styles.sectionCard}>

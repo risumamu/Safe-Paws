@@ -5,6 +5,9 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  onSnapshot,
+  query,
+  orderBy,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../../config/firebase';
 import { Report, ReportStatus, UserRole, StatusTimelineEvent } from '../../types';
@@ -80,7 +83,7 @@ export async function createReport(
   await saveLocalReports(existingReports);
 
   // Save to Firebase Firestore if configured
-  if (isFirebaseConfigured) {
+  if (isFirebaseConfigured && db && db.type === 'firestore') {
     try {
       await setDoc(doc(db, COLLECTION, reportId), newReport);
     } catch (e) {
@@ -91,12 +94,53 @@ export async function createReport(
   return newReport;
 }
 
-export async function getAllReports(): Promise<Report[]> {
-  if (isFirebaseConfigured) {
+/**
+ * Subscribes to real-time reports updates from Cloud Firestore.
+ * When any user files or updates a report, all active users receive the update instantly.
+ */
+export function subscribeToReports(
+  callback: (reports: Report[]) => void
+): () => void {
+  if (isFirebaseConfigured && db && db.type === 'firestore') {
     try {
-      const snap = await getDocs(collection(db, COLLECTION));
+      const q = query(collection(db, COLLECTION), orderBy('createdAt', 'desc'));
+      const unsubscribe = onSnapshot(
+        q,
+        (snapshot) => {
+          if (!snapshot.empty) {
+            const cloudReports = snapshot.docs.map((d) => ({ ...d.data() } as Report));
+            saveLocalReports(cloudReports);
+            callback(cloudReports);
+          } else {
+            getLocalReports().then(callback);
+          }
+        },
+        (error) => {
+          console.warn('Firestore onSnapshot reports error, falling back to local:', error);
+          getLocalReports().then(callback);
+        }
+      );
+      return unsubscribe;
+    } catch (e) {
+      console.warn('subscribeToReports setup error:', e);
+    }
+  }
+
+  // Fallback for local storage
+  getLocalReports().then(callback);
+  return () => {};
+}
+
+export async function getAllReports(): Promise<Report[]> {
+  if (isFirebaseConfigured && db && db.type === 'firestore') {
+    try {
+      const q = query(collection(db, COLLECTION), orderBy('createdAt', 'desc'));
+      const snap = await getDocs(q);
       if (!snap.empty) {
-        return snap.docs.map((d) => ({ ...d.data() } as Report));
+        const cloudReports = snap.docs.map((d) => ({ ...d.data() } as Report));
+        // Cache cloud reports to local store for instant offline display
+        await saveLocalReports(cloudReports);
+        return cloudReports;
       }
     } catch (e) {
       console.warn('Firestore getAllReports error, using local fallback:', e);
