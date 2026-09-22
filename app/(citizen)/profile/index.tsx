@@ -70,7 +70,7 @@ export default function CitizenProfileScreen() {
               <Image source={{ uri: user.profileImage }} style={styles.avatar} />
             ) : (
               <View style={styles.avatarPlaceholder}>
-                <Ionicons name="person" size={36} color={colors.primary} />
+                <Ionicons name="person" size={36} color={colors.primaryLight} />
               </View>
             )}
             <View style={styles.verifiedDot}>
@@ -137,14 +137,14 @@ export default function CitizenProfileScreen() {
           </View>
         </View>
 
-        {/* Canine Dog Theme Badge */}
+        {/* Elite Glassmorphism & Jewel Theme Badge */}
         <View style={styles.themeShowcaseCard}>
           <View style={styles.themeShowcaseHeader}>
             <View style={styles.themeTitleRow}>
-              <Text style={styles.themePalm}>🐶</Text>
+              <Text style={styles.themePalm}>💎</Text>
               <View>
-                <Text style={styles.themeTitle}>GOLDEN PAWS & BISCUIT</Text>
-                <Text style={styles.themeSub}>Canine-Centered Welfare Design System</Text>
+                <Text style={styles.themeTitle}>ELITE GLASS & LUXURY JEWEL</Text>
+                <Text style={styles.themeSub}>Frosted Crystal & Obsidian Design System</Text>
               </View>
             </View>
             <View style={styles.themeActivePill}>
@@ -152,11 +152,12 @@ export default function CitizenProfileScreen() {
             </View>
           </View>
           <View style={styles.paletteDotsRow}>
-            <View style={[styles.paletteDot, { backgroundColor: '#D97706' }]} />
-            <View style={[styles.paletteDot, { backgroundColor: '#FBBF24' }]} />
-            <View style={[styles.paletteDot, { backgroundColor: '#059669' }]} />
-            <View style={[styles.paletteDot, { backgroundColor: '#FF6B8B' }]} />
-            <Text style={styles.paletteText}>Honey • Biscuit • Park Green • Puppy Nose</Text>
+            <View style={[styles.paletteDot, { backgroundColor: '#6366F1' }]} />
+            <View style={[styles.paletteDot, { backgroundColor: '#10B981' }]} />
+            <View style={[styles.paletteDot, { backgroundColor: '#38BDF8' }]} />
+            <View style={[styles.paletteDot, { backgroundColor: '#F43F5E' }]} />
+            <View style={[styles.paletteDot, { backgroundColor: '#F59E0B' }]} />
+            <Text style={styles.paletteText}>Cyber Indigo • Emerald • Sapphire • Ruby</Text>
           </View>
         </View>
 
@@ -252,8 +253,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.base,
     paddingTop: 48,
     paddingBottom: spacing.md,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
+    backgroundColor: 'rgba(11, 15, 25, 0.92)',
+    borderBottomWidth: 1.2,
     borderBottomColor: colors.border,
     alignItems: 'center',
   },
@@ -271,9 +272,14 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.xl,
     padding: spacing.lg,
     alignItems: 'center',
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: colors.border,
     marginBottom: spacing.base,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 4,
   },
   avatarContainer: {
     position: 'relative',
@@ -288,7 +294,9 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: colors.primaryMuted,
+    backgroundColor: 'rgba(99, 102, 241, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(99, 102, 241, 0.35)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -301,7 +309,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.status.green,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: '#080B14',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -322,25 +330,32 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   roleBadge: {
-    backgroundColor: colors.primaryMuted,
+    backgroundColor: 'rgba(99, 102, 241, 0.16)',
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: borderRadius.full,
+    borderWidth: 1,
+    borderColor: 'rgba(99, 102, 241, 0.4)',
     marginTop: 4,
   },
   roleBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: colors.primaryDark,
+    color: colors.primaryLight,
     letterSpacing: 0.8,
   },
   sectionCard: {
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
     padding: spacing.base,
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: colors.border,
     marginBottom: spacing.base,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 3,
   },
   sectionTitle: {
     fontSize: 14,
@@ -362,8 +377,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceSubtle,
-    borderWidth: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1.2,
     borderColor: colors.border,
     paddingVertical: 8,
     borderRadius: borderRadius.md,
@@ -371,7 +386,7 @@ const styles = StyleSheet.create({
   },
   roleSwitchActive: {
     backgroundColor: colors.primary,
-    borderColor: colors.primaryDark,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
   },
   roleSwitchText: {
     fontSize: 11,
@@ -386,14 +401,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
     gap: 12,
   },
   settingIconBox: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: colors.surfaceSubtle,
+    backgroundColor: 'rgba(99, 102, 241, 0.14)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -410,14 +425,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
     padding: spacing.base,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderWidth: 1.2,
+    borderColor: 'rgba(99, 102, 241, 0.4)',
     marginBottom: spacing.base,
     shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 4,
   },
   themeShowcaseHeader: {
     flexDirection: 'row',
@@ -436,7 +451,7 @@ const styles = StyleSheet.create({
   themeTitle: {
     fontSize: 13,
     fontWeight: '900',
-    color: colors.primaryDark,
+    color: colors.primaryLight,
     letterSpacing: 0.8,
   },
   themeSub: {
@@ -445,9 +460,9 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   themeActivePill: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: 'rgba(16, 185, 129, 0.4)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
@@ -455,7 +470,7 @@ const styles = StyleSheet.create({
   themeActiveText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#B45309',
+    color: '#34D399',
     letterSpacing: 0.5,
   },
   paletteDotsRow: {

@@ -36,30 +36,61 @@ export const Button: React.FC<ButtonProps> = ({
   const getContainerStyle = (): ViewStyle => {
     switch (variant) {
       case 'secondary':
-        return { backgroundColor: colors.secondary, borderColor: colors.secondary };
+        return {
+          backgroundColor: colors.secondary,
+          borderWidth: 1,
+          borderColor: 'rgba(255, 255, 255, 0.2)',
+          shadowColor: colors.secondary,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.35,
+          shadowRadius: 10,
+          elevation: 4,
+        };
       case 'outline':
-        return { backgroundColor: 'transparent', borderColor: colors.primary, borderWidth: 1.5 };
+        return {
+          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+          borderColor: colors.borderDark,
+          borderWidth: 1.2,
+        };
       case 'danger':
-        return { backgroundColor: colors.status.red, borderColor: colors.status.red };
+        return {
+          backgroundColor: colors.status.red,
+          borderWidth: 1,
+          borderColor: 'rgba(255, 255, 255, 0.25)',
+          shadowColor: colors.status.red,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.35,
+          shadowRadius: 10,
+          elevation: 4,
+        };
       case 'ghost':
         return { backgroundColor: 'transparent', borderColor: 'transparent' };
       case 'primary':
       default:
-        return { backgroundColor: colors.primary, borderColor: colors.primary };
+        return {
+          backgroundColor: colors.primary,
+          borderWidth: 1,
+          borderColor: 'rgba(255, 255, 255, 0.25)',
+          shadowColor: colors.primary,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.4,
+          shadowRadius: 12,
+          elevation: 5,
+        };
     }
   };
 
   const getTextColor = (): string => {
     switch (variant) {
       case 'outline':
-        return colors.primary;
+        return colors.primaryLight;
       case 'ghost':
-        return colors.primary;
+        return colors.primaryLight;
       case 'primary':
       case 'secondary':
       case 'danger':
       default:
-        return colors.textInverse;
+        return '#FFFFFF';
     }
   };
 

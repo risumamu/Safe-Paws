@@ -42,7 +42,15 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
     <View
       style={[
         styles.container,
-        { backgroundColor: c.bg, borderColor: c.dot, borderWidth: 1 },
+        {
+          backgroundColor: c.bg,
+          borderColor: c.dot,
+          borderWidth: 1,
+          shadowColor: c.dot,
+          shadowOffset: { width: 0, height: 1 },
+          shadowOpacity: 0.25,
+          shadowRadius: 4,
+        },
         size === 'small' ? styles.small : styles.medium,
       ]}
     >

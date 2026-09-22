@@ -85,7 +85,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <ReportDraftProvider>
-          <StatusBar style="dark" />
+          <StatusBar style="light" />
           <RouteGuard>
             <Stack
               screenOptions={{

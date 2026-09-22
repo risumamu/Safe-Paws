@@ -266,8 +266,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('citizen_approved')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: '#FEF3C7', borderColor: '#FDE68A', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#B45309' }]}>CITIZEN (APPROVED)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: 'rgba(99, 102, 241, 0.16)', borderColor: 'rgba(99, 102, 241, 0.4)', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#818CF8' }]}>CITIZEN (APPROVED)</Text>
                 </View>
                 <Text style={styles.personaName}>Arjun Kumar (Citizen)</Text>
                 <Text style={styles.personaDesc}>Can report dogs, view nearby map, scan QR, apply for adoptions</Text>
@@ -278,8 +278,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('ngo_pending')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#B45309' }]}>NGO (PENDING REVIEW)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: 'rgba(245, 158, 11, 0.14)', borderColor: 'rgba(245, 158, 11, 0.4)', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#FBBF24' }]}>NGO (PENDING REVIEW)</Text>
                 </View>
                 <Text style={styles.personaName}>Paws & Hope Animal Sanctuary</Text>
                 <Text style={styles.personaDesc}>Tests the Verification Pending screen & document review timeline</Text>
@@ -290,8 +290,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('ngo_approved')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#065F46' }]}>NGO (APPROVED)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: 'rgba(16, 185, 129, 0.14)', borderColor: 'rgba(16, 185, 129, 0.4)', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#34D399' }]}>NGO (APPROVED)</Text>
                 </View>
                 <Text style={styles.personaName}>Blue Cross Society</Text>
                 <Text style={styles.personaDesc}>Full access to accept rescue requests, manage dogs, and adoptions</Text>
@@ -302,8 +302,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('vet_pending')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#B45309' }]}>VET (PENDING REVIEW)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: 'rgba(245, 158, 11, 0.14)', borderColor: 'rgba(245, 158, 11, 0.4)', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#FBBF24' }]}>VET (PENDING REVIEW)</Text>
                 </View>
                 <Text style={styles.personaName}>Dr. Anand Ramanathan (CarePaws Clinic)</Text>
                 <Text style={styles.personaDesc}>Tests privileged clinical gating before license verification</Text>
@@ -314,8 +314,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('vet_approved')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: '#E0F2FE', borderColor: '#BAE6FD', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#0369A1' }]}>VET (APPROVED)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: 'rgba(56, 189, 248, 0.14)', borderColor: 'rgba(56, 189, 248, 0.4)', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#38BDF8' }]}>VET (APPROVED)</Text>
                 </View>
                 <Text style={styles.personaName}>Dr. Priya Ramesh (M.V.Sc)</Text>
                 <Text style={styles.personaDesc}>Can record vaccinations, surgeries, medical cases & issue QR passports</Text>
@@ -326,8 +326,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('gov_pending')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#B45309' }]}>GOV (PENDING REVIEW)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: 'rgba(245, 158, 11, 0.14)', borderColor: 'rgba(245, 158, 11, 0.4)', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#FBBF24' }]}>GOV (PENDING REVIEW)</Text>
                 </View>
                 <Text style={styles.personaName}>K. Meenakshi Sundaram (Health Officer)</Text>
                 <Text style={styles.personaDesc}>Tests municipal authorization gate before telemetry access</Text>
@@ -338,8 +338,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('gov_approved')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: '#F3E8FF', borderColor: '#DDD6FE', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#6D28D9' }]}>GOV / MUNICIPAL (APPROVED)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: 'rgba(168, 85, 247, 0.14)', borderColor: 'rgba(168, 85, 247, 0.4)', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#C084FC' }]}>GOV / MUNICIPAL (APPROVED)</Text>
                 </View>
                 <Text style={styles.personaName}>R. Senthil Nathan (Senior Zonal Officer)</Text>
                 <Text style={styles.personaDesc}>Monitors bite hotspots, GIS map, dog population data & verifies NGOs</Text>
@@ -350,8 +350,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('account_rejected')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: '#FEE2E2', borderColor: '#FECACA', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#991B1B' }]}>APPLICATION REJECTED</Text>
+                <View style={[styles.personaBadge, { backgroundColor: 'rgba(244, 63, 94, 0.16)', borderColor: 'rgba(244, 63, 94, 0.4)', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#FB7185' }]}>APPLICATION REJECTED</Text>
                 </View>
                 <Text style={styles.personaName}>Urban Animal Helpers (Rejected NGO)</Text>
                 <Text style={styles.personaDesc}>Tests rejection feedback screen and reapplication appeal flow</Text>
@@ -362,8 +362,8 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('account_suspended')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: '#FEE2E2', borderColor: '#FECACA', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#991B1B' }]}>ACCOUNT SUSPENDED</Text>
+                <View style={[styles.personaBadge, { backgroundColor: 'rgba(244, 63, 94, 0.16)', borderColor: 'rgba(244, 63, 94, 0.4)', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#FB7185' }]}>ACCOUNT SUSPENDED</Text>
                 </View>
                 <Text style={styles.personaName}>Dr. R. K. Varma (Suspended Vet)</Text>
                 <Text style={styles.personaDesc}>Tests strict regulatory compliance suspension and blocking</Text>
@@ -379,7 +379,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
   scrollContent: {
     paddingHorizontal: spacing.lg,
@@ -394,21 +394,28 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: colors.primaryMuted,
+    backgroundColor: 'rgba(18, 24, 38, 0.85)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: spacing.md,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    elevation: 6,
   },
   brandTitle: {
     fontSize: 26,
     fontWeight: '800',
-    color: colors.primaryDark,
+    color: colors.primaryLight,
     letterSpacing: -0.5,
   },
   welcomeTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: colors.text,
+    color: colors.textPrimary,
     marginTop: 4,
   },
   subtitle: {
@@ -420,9 +427,9 @@ const styles = StyleSheet.create({
   errorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
+    backgroundColor: 'rgba(244, 63, 94, 0.12)',
+    borderWidth: 1.2,
+    borderColor: 'rgba(244, 63, 94, 0.35)',
     borderRadius: borderRadius.md,
     padding: spacing.md,
     marginBottom: spacing.md,
@@ -431,7 +438,7 @@ const styles = StyleSheet.create({
   errorText: {
     flex: 1,
     fontSize: 13,
-    color: colors.status.red,
+    color: '#FB7185',
     lineHeight: 18,
   },
   inputGroup: {
@@ -440,14 +447,14 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.text,
+    color: colors.textPrimary,
     marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1.2,
     borderColor: colors.border,
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.md,
@@ -459,7 +466,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 15,
-    color: colors.text,
+    color: colors.textPrimary,
   },
   eyeIcon: {
     padding: 4,
@@ -482,21 +489,23 @@ const styles = StyleSheet.create({
   forgotText: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.primary,
+    color: colors.primaryLight,
   },
   loginButton: {
     flexDirection: 'row',
     backgroundColor: colors.primary,
     height: 52,
     borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: spacing.md,
     shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOpacity: 0.45,
+    shadowRadius: 14,
+    elevation: 4,
   },
   loginButtonText: {
     color: '#FFFFFF',
@@ -517,7 +526,7 @@ const styles = StyleSheet.create({
   registerLink: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryLight,
   },
   evaluatorSection: {
     marginTop: spacing.xl,
@@ -543,9 +552,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.surfaceSubtle,
+    backgroundColor: 'rgba(18, 24, 38, 0.78)',
     borderRadius: borderRadius.md,
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: colors.border,
     padding: spacing.md,
   },
@@ -557,7 +566,7 @@ const styles = StyleSheet.create({
   demoButtonTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: colors.primaryDark,
+    color: colors.primaryLight,
   },
   demoButtonSub: {
     fontSize: 12,
@@ -566,17 +575,19 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(45, 31, 23, 0.45)',
+    backgroundColor: 'rgba(0, 0, 0, 0.75)',
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: '#0C111D',
     borderTopLeftRadius: borderRadius.xl,
     borderTopRightRadius: borderRadius.xl,
     padding: spacing.lg,
     maxHeight: '80%',
     borderTopWidth: 2,
     borderTopColor: colors.primary,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -590,7 +601,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: colors.text,
+    color: colors.textPrimary,
   },
   modalSubtitle: {
     fontSize: 12,
@@ -601,11 +612,11 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
   },
   personaCard: {
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: borderRadius.md,
     padding: spacing.md,
     marginVertical: 6,
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: colors.border,
   },
   personaBadge: {
@@ -623,7 +634,7 @@ const styles = StyleSheet.create({
   personaName: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.text,
+    color: colors.textPrimary,
   },
   personaDesc: {
     fontSize: 12,

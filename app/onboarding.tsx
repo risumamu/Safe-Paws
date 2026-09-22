@@ -51,7 +51,7 @@ const SLIDES: Slide[] = [
     title: 'Build a Compassionate City',
     description:
       'Connect citizens with verified animal shelters, caring veterinarians, and municipal officers. Foster, adopt, or sponsor street dogs in your neighborhood.',
-    accentColor: colors.accentSky,
+    accentColor: colors.accentSapphire,
   },
 ];
 
@@ -85,7 +85,7 @@ export default function OnboardingScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
+      <StatusBar barStyle="light-content" backgroundColor={colors.background} />
 
       {/* Top Header with Skip */}
       <View style={styles.topBar}>
@@ -211,16 +211,16 @@ const styles = StyleSheet.create({
   brandName: {
     fontSize: 20,
     fontWeight: '900',
-    color: colors.primaryDark,
+    color: colors.primaryLight,
     letterSpacing: -0.3,
   },
   skipButton: {
     paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 16,
-    backgroundColor: colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderWidth: 1.2,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   skipText: {
     fontSize: 13,
@@ -237,21 +237,23 @@ const styles = StyleSheet.create({
     width: 160,
     height: 160,
     borderRadius: 80,
-    backgroundColor: colors.surface,
-    borderWidth: 2.5,
+    backgroundColor: 'rgba(18, 24, 38, 0.82)',
+    borderWidth: 1.5,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: spacing.xl,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 20,
+    elevation: 6,
   },
   iconInner: {
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: colors.surfaceSubtle,
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -259,13 +261,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
+    backgroundColor: 'rgba(18, 24, 38, 0.85)',
+    borderWidth: 1.2,
     marginBottom: spacing.md,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
   },
   badgeText: {
     fontSize: 12,
@@ -302,16 +304,16 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.borderDark,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
   },
   activeDot: {
     width: 24,
     height: 8,
     borderRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.4,
+    shadowRadius: 6,
+    elevation: 3,
   },
   primaryButton: {
     flexDirection: 'row',
@@ -319,10 +321,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     height: 52,
     borderRadius: borderRadius.md,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 4,
   },
   buttonText: {
     color: '#FFFFFF',

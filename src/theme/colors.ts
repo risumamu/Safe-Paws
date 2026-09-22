@@ -1,77 +1,88 @@
 /**
  * SafePaws AI — Design System & Color Tokens
- * Theme: Golden Paws & Biscuit (Canine Welfare & Dog-Centric Design)
+ * Theme: Elite Glassmorphism & Luxury Jewel
+ * (Frosted crystal surfaces, specular glowing borders, deep obsidian depth, and luminous jewel accents)
  */
 
-export const dogTheme = {
-  primary: '#D97706', // Warm Golden Honey / Retriever Coat
-  primaryDark: '#B45309', // Warm Chestnut Brown
-  primaryLight: '#FBBF24', // Sunlit Golden Fur
-  primaryMuted: '#FEF3C7', // Soft Biscuit Cream
+export const glassmorphicTheme = {
+  // Primary Jewel: Royal Cyber Indigo & Electric Iris
+  primary: '#6366F1',
+  primaryDark: '#4F46E5',
+  primaryLight: '#818CF8',
+  primaryMuted: 'rgba(99, 102, 241, 0.16)',
 
-  secondary: '#059669', // Fresh Park Green / Grass
-  secondaryLight: '#D1FAE5',
+  // Secondary Jewel: Luminous Cyber Emerald
+  secondary: '#10B981',
+  secondaryDark: '#059669',
+  secondaryLight: 'rgba(16, 185, 129, 0.16)',
 
-  background: '#FDFBF7', // Cozy Oat Milk / Warm Parchment
-  surface: '#FFFFFF', // Pure White Card Surface
-  surfaceSubtle: '#F7F4EE', // Warm Biscuit Surface
-  surfaceAlt: '#F1EDE4', // Warm Oat Container
-  border: '#EBE5D8', // Soft Sand Border
-  borderSubtle: '#F5EFE6',
-  borderDark: '#D6CDC0',
+  // Deep Canvas & Glass Surfaces
+  background: '#080B14', // Deep Luxury Obsidian Canvas
+  surface: 'rgba(18, 24, 38, 0.78)', // Frosted Dark Crystal Glass
+  surfaceSubtle: 'rgba(255, 255, 255, 0.04)', // Ultra-subtle glass tint
+  surfaceAlt: 'rgba(255, 255, 255, 0.08)', // Elevated frosted glass container
+  surfaceGlass: 'rgba(255, 255, 255, 0.06)',
+  surfaceHighlight: 'rgba(255, 255, 255, 0.12)',
 
-  text: '#2D1F17', // Deep Warm Espresso Fur
-  textPrimary: '#2D1F17',
-  textSecondary: '#6B5E55', // Warm Bark Gray
-  textMuted: '#A3968C', // Warm Sandstone
-  textLight: '#FDFBF7',
-  textInverse: '#FFFFFF',
+  // Specular Borders & Frosted Reflections
+  border: 'rgba(255, 255, 255, 0.12)', // Crisp specular frosted border
+  borderSubtle: 'rgba(255, 255, 255, 0.06)', // Soft translucent edge
+  borderDark: 'rgba(255, 255, 255, 0.22)', // Specular highlight rim
+  borderGlow: 'rgba(99, 102, 241, 0.35)', // Ambient jewel edge glow
 
-  // Canine-Inspired Special Accents
-  accentDogNose: '#FF6B8B', // Soft Puppy Nose Pink
-  accentGolden: '#F59E0B', // Golden Retriever Amber
-  accentParkGreen: '#059669', // Park Stroll Green
-  accentSky: '#0284C7', // Blue Collar Ribbon
-  accentWarmBrown: '#78350F', // Chocolate Lab Fur
+  // Crystalline Typography (High-contrast WCAG AA)
+  text: '#F8FAFC', // Pure Ice White
+  textPrimary: '#F8FAFC',
+  textSecondary: '#94A3B8', // Frosted Platinum Slate
+  textMuted: '#64748B', // Cool Titanium Gray
+  textLight: '#FFFFFF',
+  textInverse: '#080B14', // Obsidian Inverse
 
-  // Status visual language (Warm, high-visibility caring badges)
+  // Elite Jewel Accents
+  accentSapphire: '#38BDF8', // Celestial Ice Sapphire
+  accentGold: '#F59E0B', // Champagne Amber
+  accentRose: '#F43F5E', // Imperial Ruby Rose
+  accentAmethyst: '#A855F7', // Royal Amethyst
+  accentTeal: '#14B8A6', // Cyber Neon Teal
+
+  // Status visual language (Frosted glass pills with glowing jewel edges)
   status: {
-    green: '#059669', // Verified / Vaccinated
-    greenLight: '#ECFDF5',
-    greenText: '#065F46',
+    green: '#10B981', // Verified / Safe
+    greenLight: 'rgba(16, 185, 129, 0.14)',
+    greenText: '#34D399',
 
-    orange: '#D97706', // In-Review / Needs Booster
-    orangeLight: '#FEF3C7',
-    orangeText: '#92400E',
+    orange: '#F59E0B', // In-Review / Pending
+    orangeLight: 'rgba(245, 158, 11, 0.14)',
+    orangeText: '#FBBF24',
 
-    red: '#DC2626', // Urgent / Bite Alert
-    redLight: '#FEE2E2',
-    redText: '#991B1B',
+    red: '#F43F5E', // Urgent / Bite Alert
+    redLight: 'rgba(244, 63, 94, 0.16)',
+    redText: '#FB7185',
 
-    blue: '#0284C7', // Adoption / Medical Check
-    blueLight: '#E0F2FE',
-    blueText: '#0369A1',
+    blue: '#38BDF8', // Adoption / Medical Check
+    blueLight: 'rgba(56, 189, 248, 0.14)',
+    blueText: '#38BDF8',
 
-    purple: '#7C3AED', // Official Verification
-    purpleLight: '#F3E8FF',
-    purpleText: '#5B21B6',
+    purple: '#A855F7', // Official Verification
+    purpleLight: 'rgba(168, 85, 247, 0.14)',
+    purpleText: '#C084FC',
 
-    gray: '#64748B',
-    grayLight: '#F1F5F9',
-    grayText: '#334155',
+    gray: '#94A3B8',
+    grayLight: 'rgba(148, 163, 184, 0.10)',
+    grayText: '#CBD5E1',
   },
 
-  // Priority mapping (Warm Caring Visuals)
+  // Priority mapping (Luminous Frosted Glass Cards)
   priority: {
-    low: { bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46', dot: '#059669' },
-    medium: { bg: '#FEF3C7', border: '#FDE68A', text: '#92400E', dot: '#D97706' },
-    high: { bg: '#FEE2E2', border: '#FECACA', text: '#991B1B', dot: '#DC2626' },
-    emergency: { bg: '#7F1D1D', border: '#991B1B', text: '#FFFFFF', dot: '#EF4444' },
+    low: { bg: 'rgba(16, 185, 129, 0.12)', border: 'rgba(16, 185, 129, 0.35)', text: '#34D399', dot: '#10B981' },
+    medium: { bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.35)', text: '#FBBF24', dot: '#F59E0B' },
+    high: { bg: 'rgba(244, 63, 94, 0.15)', border: 'rgba(244, 63, 94, 0.40)', text: '#FB7185', dot: '#F43F5E' },
+    emergency: { bg: 'rgba(244, 63, 94, 0.25)', border: 'rgba(244, 63, 94, 0.60)', text: '#FFFFFF', dot: '#F43F5E' },
   },
 };
 
-// Active theme default is Golden Paws & Biscuit
-export const colors = dogTheme;
+// Active theme default is Elite Glassmorphism & Jewel
+export const colors = glassmorphicTheme;
 
 export const spacing = {
   xs: 4,
