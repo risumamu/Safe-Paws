@@ -22,6 +22,7 @@ import {
   getPriorityLabel,
   getReportTypeLabel,
 } from '../../src/utils/formatters';
+import { isRawCoordinates } from '../../src/services/location/locationService';
 
 export default function ReportReviewStep() {
   const router = useRouter();
@@ -45,6 +46,11 @@ export default function ReportReviewStep() {
       }
 
       // 2. Persist to Firestore / Local store
+      const finalAddress =
+        draft.address && !isRawCoordinates(draft.address)
+          ? draft.address
+          : `Live GPS Incident Zone (${draft.latitude.toFixed(4)}° N, ${draft.longitude.toFixed(4)}° E)`;
+
       const newReport = await createReport({
         reportedBy: user?.uid || 'anonymous-citizen',
         reporterName: user?.name || 'Community Citizen',
@@ -52,7 +58,7 @@ export default function ReportReviewStep() {
         photoUrl,
         latitude: draft.latitude,
         longitude: draft.longitude,
-        address: draft.address,
+        address: finalAddress,
         reportType: draft.reportType,
         priority: draft.priority,
         dogDetails: draft.dogDetails,
@@ -143,7 +149,11 @@ export default function ReportReviewStep() {
               <Text style={styles.editText}>Edit</Text>
             </TouchableOpacity>
           </View>
-          <Text style={styles.sectionValue}>{draft.address}</Text>
+          <Text style={styles.sectionValue}>
+            {draft.address && !isRawCoordinates(draft.address)
+              ? draft.address
+              : `Live GPS Incident Zone (${draft.latitude.toFixed(4)}° N, ${draft.longitude.toFixed(4)}° E)`}
+          </Text>
           <Text style={styles.gpsCoordsText}>
             GPS: {draft.latitude.toFixed(4)}° N, {draft.longitude.toFixed(4)}° E
           </Text>

@@ -10,6 +10,7 @@ import {
   getReportTypeLabel,
   getStatusLabel,
 } from '../utils/formatters';
+import { isRawCoordinates } from '../services/location/locationService';
 
 interface ReportCardProps {
   report: Report;
@@ -73,7 +74,9 @@ export const ReportCard: React.FC<ReportCardProps> = ({ report, onPress }) => {
           <View style={styles.locationRow}>
             <Ionicons name="location-outline" size={13} color={colors.textMuted} />
             <Text style={styles.address} numberOfLines={1}>
-              {report.address || 'Location registered via GPS'}
+              {report.address && !isRawCoordinates(report.address)
+                ? report.address
+                : `GPS Zone (${report.latitude.toFixed(3)}°, ${report.longitude.toFixed(3)}°)`}
             </Text>
           </View>
 

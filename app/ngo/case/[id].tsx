@@ -21,6 +21,7 @@ import { colors, borderRadius, spacing } from '../../../src/theme/colors';
 import { StatusBadge } from '../../../src/components/StatusBadge';
 import { Button } from '../../../src/components/Button';
 import { formatDate, getPriorityLabel, getReportTypeLabel, getStatusLabel } from '../../../src/utils/formatters';
+import { isRawCoordinates } from '../../../src/services/location/locationService';
 
 export default function NgoCaseDetailsScreen() {
   const router = useRouter();
@@ -193,7 +194,11 @@ export default function NgoCaseDetailsScreen() {
           <Text style={styles.cardTitle}>Dispatch Target Location</Text>
           <View style={styles.locRow}>
             <Ionicons name="location" size={18} color={colors.primary} />
-            <Text style={styles.locAddress}>{report.address}</Text>
+            <Text style={styles.locAddress}>
+              {report.address && !isRawCoordinates(report.address)
+                ? report.address
+                : `Live GPS Incident Zone (${report.latitude.toFixed(4)}° N, ${report.longitude.toFixed(4)}° E)`}
+            </Text>
           </View>
           <Text style={styles.gpsCoords}>
             GPS: {report.latitude.toFixed(5)}° N, {report.longitude.toFixed(5)}° E

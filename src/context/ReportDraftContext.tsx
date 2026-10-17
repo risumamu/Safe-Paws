@@ -29,7 +29,7 @@ const DEFAULT_DRAFT: ReportDraft = {
   photoUri: '',
   latitude: 13.0827,
   longitude: 80.2707,
-  address: 'Anna Nagar, Chennai, Tamil Nadu',
+  address: '',
   reportType: 'stray_sighting',
   priority: 'low',
   dogDetails: {

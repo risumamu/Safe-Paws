@@ -16,6 +16,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
 import { Button } from '../../src/components/Button';
 import { reportBiteIncident } from '../../src/services/incidents/incidentService';
+import { getCurrentLiveLocation } from '../../src/services/location/locationService';
 
 export default function EmergencyBiteReportScreen() {
   const router = useRouter();
@@ -24,11 +25,28 @@ export default function EmergencyBiteReportScreen() {
   const [reporterName, setReporterName] = useState(user?.name || '');
   const [reporterPhone, setReporterPhone] = useState(user?.phone || '');
   const [locationAddress, setLocationAddress] = useState('Anna Nagar East, Chennai');
+  const [latitude, setLatitude] = useState(13.0827);
+  const [longitude, setLongitude] = useState(80.2707);
+  const [locatingGps, setLocatingGps] = useState(false);
   const [numberOfDogs, setNumberOfDogs] = useState(1);
   const [injurySeverity, setInjurySeverity] = useState<'minor' | 'moderate' | 'severe' | 'critical'>('moderate');
   const [medicalAttentionSought, setMedicalAttentionSought] = useState(true);
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const handleFetchGpsAddress = async () => {
+    setLocatingGps(true);
+    try {
+      const loc = await getCurrentLiveLocation();
+      setLocationAddress(loc.address);
+      setLatitude(loc.latitude);
+      setLongitude(loc.longitude);
+    } catch (e: any) {
+      Alert.alert('GPS Location', 'Could not detect live address. Please enter location manually.');
+    } finally {
+      setLocatingGps(false);
+    }
+  };
 
   const handleSubmit = async () => {
     if (!reporterPhone.trim()) {
@@ -48,8 +66,8 @@ export default function EmergencyBiteReportScreen() {
         reporterPhone: reporterPhone.trim(),
         incidentDate: new Date().toISOString(),
         locationAddress: locationAddress.trim(),
-        latitude: 13.0827,
-        longitude: 80.2707,
+        latitude,
+        longitude,
         numberOfDogs,
         injurySeverity,
         medicalAttentionSought,
@@ -103,7 +121,19 @@ export default function EmergencyBiteReportScreen() {
         <Text style={styles.sectionHeader}>Incident Information</Text>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.label}>Location / Street Address *</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+            <Text style={styles.label}>Location / Street Address *</Text>
+            <TouchableOpacity
+              onPress={handleFetchGpsAddress}
+              disabled={locatingGps}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(239, 68, 68, 0.2)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}
+            >
+              <Ionicons name="navigate-outline" size={13} color="#FECACA" />
+              <Text style={{ fontSize: 11, fontWeight: '700', color: '#FECACA' }}>
+                {locatingGps ? 'Locating...' : 'Use Live GPS'}
+              </Text>
+            </TouchableOpacity>
+          </View>
           <View style={styles.inputWrapper}>
             <Ionicons name="location-outline" size={18} color={colors.textMuted} style={styles.inputIcon} />
             <TextInput

@@ -21,6 +21,7 @@ import {
   getReportTypeLabel,
   getStatusLabel,
 } from '../../../src/utils/formatters';
+import { isRawCoordinates } from '../../../src/services/location/locationService';
 
 export default function ReportDetailsScreen() {
   const router = useRouter();
@@ -204,7 +205,11 @@ export default function ReportDetailsScreen() {
           <Text style={styles.cardHeader}>Incident Location</Text>
           <View style={styles.locationRow}>
             <Ionicons name="location" size={18} color={colors.primary} />
-            <Text style={styles.locationAddress}>{report.address}</Text>
+            <Text style={styles.locationAddress}>
+              {report.address && !isRawCoordinates(report.address)
+                ? report.address
+                : `Live GPS Incident Zone (${report.latitude.toFixed(4)}° N, ${report.longitude.toFixed(4)}° E)`}
+            </Text>
           </View>
           <Text style={styles.gpsText}>
             GPS: {report.latitude.toFixed(5)}° N, {report.longitude.toFixed(5)}° E
