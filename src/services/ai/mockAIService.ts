@@ -1,6 +1,6 @@
 import { AIAnalysisResult } from '../../types';
-import { IAIService, AI_DISCLAIMER_TEXT } from './aiService';
-export { AI_DISCLAIMER_TEXT };
+import { IAIService, AI_DISCLAIMER_TEXT } from './aiTypes';
+export { AI_DISCLAIMER_TEXT, IAIService };
 
 /**
  * Mock AI Service for SafePaws final-year project demonstration.

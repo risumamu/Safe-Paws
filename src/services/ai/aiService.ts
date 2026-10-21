@@ -1,18 +1,9 @@
 import { Platform } from 'react-native';
 import { AIAnalysisResult } from '../../types';
+import { IAIService, AI_DISCLAIMER_TEXT } from './aiTypes';
 import { mockAiService } from './mockAIService';
 
-export interface IAIService {
-  analyzeDogImage(
-    imageUri: string,
-    context?: { description?: string; reportType?: string }
-  ): Promise<AIAnalysisResult>;
-}
-
-export const AI_DISCLAIMER_TEXT =
-  'Preliminary AI visual screening for triage assistance only. ' +
-  'Does not constitute a veterinary diagnosis or confirm temperament. ' +
-  'Rabies and aggression cannot and must never be diagnosed from an image.';
+export { IAIService, AI_DISCLAIMER_TEXT };
 
 /**
  * Returns the configured FastAPI service URL.
