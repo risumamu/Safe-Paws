@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  TouchableOpacity,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,7 +14,7 @@ import { StepperHeader } from '../../src/components/StepperHeader';
 import { Button } from '../../src/components/Button';
 import { useReportDraft } from '../../src/context/ReportDraftContext';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
-import { aiService, AI_DISCLAIMER_TEXT } from '../../src/services/ai/mockAIService';
+import { aiService, AI_DISCLAIMER_TEXT } from '../../src/services/ai/aiService';
 import { AIAnalysisResult } from '../../src/types';
 
 export default function ReportAIAnalysisStep() {
@@ -25,10 +26,20 @@ export default function ReportAIAnalysisStep() {
     draft.aiAnalysis || null
   );
 
+  // Editable attributes allowing citizen confirmation
+  const [confirmedBreed, setConfirmedBreed] = useState<string>('');
+  const [confirmedAge, setConfirmedAge] = useState<string>('');
+  const [confirmedColor, setConfirmedColor] = useState<string>('');
+  const [confirmedInjury, setConfirmedInjury] = useState<boolean>(false);
+
   useEffect(() => {
     async function runAnalysis() {
       if (draft.aiAnalysis) {
         setAnalyzing(false);
+        setConfirmedBreed(draft.aiAnalysis.breed?.label || 'Indian Pariah Dog / mixed breed');
+        setConfirmedAge(draft.aiAnalysis.age_group?.label || 'Adult');
+        setConfirmedColor(draft.aiAnalysis.coat_colour?.label || 'Brown and white');
+        setConfirmedInjury(draft.aiAnalysis.possibleInjury);
         return;
       }
 
@@ -39,9 +50,22 @@ export default function ReportAIAnalysisStep() {
           reportType: draft.reportType,
         });
         setAnalysisResult(result);
-        updateDraft({ aiAnalysis: result });
+        setConfirmedBreed(result.breed?.label || 'Indian Pariah Dog / mixed breed');
+        setConfirmedAge(result.age_group?.label || 'Adult');
+        setConfirmedColor(result.coat_colour?.label || 'Brown and white');
+        setConfirmedInjury(result.possibleInjury);
+
+        updateDraft({
+          aiAnalysis: result,
+          dogDetails: {
+            ...draft.dogDetails,
+            color: result.coat_colour?.label || draft.dogDetails.color,
+            approximateAge: result.age_group?.label || draft.dogDetails.approximateAge,
+            visibleInjury: result.possibleInjury,
+          },
+        });
       } catch (err) {
-        console.warn('AI analysis error:', err);
+        console.warn('AI analysis execution error:', err);
       } finally {
         setAnalyzing(false);
       }
@@ -51,42 +75,45 @@ export default function ReportAIAnalysisStep() {
   }, []);
 
   const handleContinue = () => {
+    // Sync confirmed user edits back to draft details
+    updateDraft({
+      dogDetails: {
+        ...draft.dogDetails,
+        color: confirmedColor,
+        approximateAge: confirmedAge,
+        visibleInjury: confirmedInjury,
+      },
+    });
     router.push('/report/review');
   };
-
-  const getRiskColor = (level?: string) => {
-    switch (level) {
-      case 'high':
-        return { text: colors.status.redText, bg: colors.status.redLight };
-      case 'medium':
-        return { text: colors.status.orangeText, bg: colors.status.orangeLight };
-      case 'low':
-      default:
-        return { text: colors.status.greenText, bg: colors.status.greenLight };
-    }
-  };
-
-  const riskColors = getRiskColor(analysisResult?.riskLevel);
 
   return (
     <View style={styles.container}>
       <StepperHeader
         currentStep={6}
-        title="AI Analysis"
+        title="AI Vision Screening"
         onBack={() => router.back()}
       />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        {/* Experimental AI Badge */}
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {/* Model Pipeline Banner */}
         <View style={styles.experimentalBanner}>
-          <View style={styles.experimentalHeader}>
-            <Ionicons name="hardware-chip-outline" size={20} color={colors.primary} />
-            <Text style={styles.experimentalTitle}>AI Analysis – Experimental</Text>
+          <View style={styles.bannerTopRow}>
+            <View style={styles.bannerTitleRow}>
+              <Ionicons name="hardware-chip-outline" size={18} color={colors.primaryLight} />
+              <Text style={styles.experimentalTitle}>AI Computer Vision Screening</Text>
+            </View>
+            <View style={[styles.modelBadge, analysisResult?.isMock ? styles.mockBadge : styles.liveBadge]}>
+              <View style={[styles.badgeDot, analysisResult?.isMock ? styles.dotOrange : styles.dotGreen]} />
+              <Text style={styles.modelBadgeText}>
+                {analysisResult?.isMock ? 'Development Model' : 'FastAPI CV Engine'}
+              </Text>
+            </View>
           </View>
           <Text style={styles.disclaimerText}>{AI_DISCLAIMER_TEXT}</Text>
         </View>
 
-        {/* Thumbnail Preview */}
+        {/* Thumbnail Preview with Scanner HUD */}
         <View style={styles.imagePreviewWrapper}>
           {draft.photoUri ? (
             <Image source={{ uri: draft.photoUri }} style={styles.dogThumb} resizeMode="cover" />
@@ -107,109 +134,199 @@ export default function ReportAIAnalysisStep() {
         {analyzing ? (
           <View style={styles.loadingBox}>
             <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={styles.loadingTitle}>Processing Image & Context...</Text>
+            <Text style={styles.loadingTitle}>Processing Image & Extracting Traits...</Text>
             <Text style={styles.loadingSubtitle}>
-              Executing visual object classification, wound detection heuristics, and risk weighting.
+              Executing phenotypic breed estimation, coat color histogram extraction, and visible wound triage.
             </Text>
           </View>
         ) : analysisResult ? (
-          <View style={styles.resultsCard}>
-            <Text style={styles.resultsHeader}>Classification Metrics</Text>
-
-            {/* Row 1: Dog Detected */}
-            <View style={styles.metricRow}>
-              <View style={styles.metricLabelRow}>
-                <Ionicons name="paw" size={16} color={colors.primary} />
-                <Text style={styles.metricLabel}>Dog Detected</Text>
+          <View style={styles.resultsContainer}>
+            {/* Section 1: Estimated Breed */}
+            <View style={styles.attributeCard}>
+              <View style={styles.attributeHeader}>
+                <View style={styles.attributeTitleRow}>
+                  <Ionicons name="paw" size={17} color={colors.primaryLight} />
+                  <Text style={styles.attributeName}>Likely Breed / Type Estimate</Text>
+                </View>
+                <View style={styles.confidencePill}>
+                  <Text style={styles.confidenceText}>
+                    {Math.round((analysisResult.breed?.confidence || 0.8) * 100)}% Match
+                  </Text>
+                </View>
               </View>
-              <View style={[styles.statusPill, { backgroundColor: colors.status.greenLight }]}>
-                <Ionicons name="checkmark" size={14} color={colors.status.green} />
-                <Text style={[styles.statusPillText, { color: colors.status.greenText }]}>
-                  {analysisResult.dogDetected ? 'Yes' : 'No'}
-                </Text>
+
+              <Text style={styles.predictedValue}>{analysisResult.breed?.label}</Text>
+              {analysisResult.breed?.notes ? (
+                <Text style={styles.notesText}>{analysisResult.breed.notes}</Text>
+              ) : null}
+
+              <Text style={styles.chipSelectionLabel}>Confirm or Select Type:</Text>
+              <View style={styles.chipsRow}>
+                {['Indian Pariah Dog / mixed breed', 'Indie Cross', 'Hound Mix', 'Unknown'].map((opt) => (
+                  <TouchableOpacity
+                    key={opt}
+                    onPress={() => setConfirmedBreed(opt)}
+                    style={[styles.chip, confirmedBreed === opt && styles.chipActive]}
+                  >
+                    <Text style={[styles.chipText, confirmedBreed === opt && styles.chipTextActive]}>
+                      {opt}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
               </View>
             </View>
 
-            {/* Row 2: Possible Injury */}
-            <View style={styles.metricRow}>
-              <View style={styles.metricLabelRow}>
-                <Ionicons name="medkit-outline" size={16} color={colors.status.orange} />
-                <Text style={styles.metricLabel}>Possible Injury</Text>
+            {/* Section 2: Estimated Life Stage */}
+            <View style={styles.attributeCard}>
+              <View style={styles.attributeHeader}>
+                <View style={styles.attributeTitleRow}>
+                  <Ionicons name="hourglass-outline" size={17} color={colors.accentSapphire} />
+                  <Text style={styles.attributeName}>Age Group Estimation</Text>
+                </View>
+                <View style={styles.confidencePill}>
+                  <Text style={styles.confidenceText}>
+                    {Math.round((analysisResult.age_group?.confidence || 0.75) * 100)}% Match
+                  </Text>
+                </View>
               </View>
-              <View
-                style={[
-                  styles.statusPill,
-                  {
-                    backgroundColor: analysisResult.possibleInjury
-                      ? colors.status.redLight
-                      : colors.status.greenLight,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={analysisResult.possibleInjury ? 'alert-circle' : 'checkmark'}
-                  size={14}
-                  color={analysisResult.possibleInjury ? colors.status.red : colors.status.green}
-                />
-                <Text
+
+              <Text style={styles.predictedValue}>{analysisResult.age_group?.label}</Text>
+              {analysisResult.age_group?.notes ? (
+                <Text style={styles.notesText}>{analysisResult.age_group.notes}</Text>
+              ) : null}
+
+              <Text style={styles.chipSelectionLabel}>Confirm Life Stage:</Text>
+              <View style={styles.chipsRow}>
+                {['Puppy', 'Young', 'Adult', 'Senior', 'Unknown'].map((opt) => (
+                  <TouchableOpacity
+                    key={opt}
+                    onPress={() => setConfirmedAge(opt)}
+                    style={[styles.chip, confirmedAge === opt && styles.chipActive]}
+                  >
+                    <Text style={[styles.chipText, confirmedAge === opt && styles.chipTextActive]}>
+                      {opt}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            {/* Section 3: Coat Color */}
+            <View style={styles.attributeCard}>
+              <View style={styles.attributeHeader}>
+                <View style={styles.attributeTitleRow}>
+                  <Ionicons name="color-palette-outline" size={17} color={colors.accentGold} />
+                  <Text style={styles.attributeName}>Coat Color Classification</Text>
+                </View>
+                <View style={styles.confidencePill}>
+                  <Text style={styles.confidenceText}>
+                    {Math.round((analysisResult.coat_colour?.confidence || 0.9) * 100)}% Match
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={styles.predictedValue}>{analysisResult.coat_colour?.label}</Text>
+              {analysisResult.coat_colour?.notes ? (
+                <Text style={styles.notesText}>{analysisResult.coat_colour.notes}</Text>
+              ) : null}
+
+              <Text style={styles.chipSelectionLabel}>Confirm Dominant Color:</Text>
+              <View style={styles.chipsRow}>
+                {['Brown and white', 'Black', 'White', 'Golden', 'Grey', 'Mixed', 'Other'].map((opt) => (
+                  <TouchableOpacity
+                    key={opt}
+                    onPress={() => setConfirmedColor(opt)}
+                    style={[styles.chip, confirmedColor === opt && styles.chipActive]}
+                  >
+                    <Text style={[styles.chipText, confirmedColor === opt && styles.chipTextActive]}>
+                      {opt}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            {/* Section 4: Visible Trauma Triage */}
+            <View style={styles.attributeCard}>
+              <View style={styles.attributeHeader}>
+                <View style={styles.attributeTitleRow}>
+                  <Ionicons
+                    name="medkit-outline"
+                    size={17}
+                    color={analysisResult.possibleInjury ? colors.status.red : colors.status.green}
+                  />
+                  <Text style={styles.attributeName}>Visible Trauma Screening</Text>
+                </View>
+                <View
                   style={[
-                    styles.statusPillText,
+                    styles.statusBadgePill,
                     {
-                      color: analysisResult.possibleInjury
-                        ? colors.status.redText
-                        : colors.status.greenText,
+                      backgroundColor: analysisResult.possibleInjury
+                        ? colors.status.redLight
+                        : colors.status.greenLight,
                     },
                   ]}
                 >
-                  {analysisResult.possibleInjury ? 'Likely Trauma' : 'No Visible Trauma'}
+                  <Text
+                    style={[
+                      styles.statusBadgeText,
+                      {
+                        color: analysisResult.possibleInjury
+                          ? colors.status.redText
+                          : colors.status.greenText,
+                      },
+                    ]}
+                  >
+                    {analysisResult.visible_injury?.label || (analysisResult.possibleInjury ? 'Needs manual review' : 'No obvious trauma')}
+                  </Text>
+                </View>
+              </View>
+
+              {analysisResult.visible_injury?.notes ? (
+                <Text style={styles.notesText}>{analysisResult.visible_injury.notes}</Text>
+              ) : null}
+
+              <TouchableOpacity
+                onPress={() => setConfirmedInjury(!confirmedInjury)}
+                style={[styles.injuryConfirmRow, confirmedInjury && styles.injuryConfirmRowActive]}
+              >
+                <Ionicons
+                  name={confirmedInjury ? 'checkbox' : 'square-outline'}
+                  size={20}
+                  color={confirmedInjury ? colors.status.red : colors.textMuted}
+                />
+                <Text style={styles.injuryConfirmText}>
+                  Reporter confirms visible injury or trauma requiring rescue attention
                 </Text>
-              </View>
+              </TouchableOpacity>
             </View>
 
-            {/* Row 3: Risk Level */}
-            <View style={styles.metricRow}>
-              <View style={styles.metricLabelRow}>
-                <Ionicons name="speedometer-outline" size={16} color={colors.textSecondary} />
-                <Text style={styles.metricLabel}>Risk Level</Text>
-              </View>
-              <View style={[styles.statusPill, { backgroundColor: riskColors.bg }]}>
-                <Text
-                  style={[
-                    styles.statusPillText,
-                    { color: riskColors.text, textTransform: 'capitalize' },
-                  ]}
-                >
-                  {analysisResult.riskLevel}
-                </Text>
-              </View>
-            </View>
-
-            {/* Row 4: Confidence */}
-            <View style={styles.metricRow}>
-              <View style={styles.metricLabelRow}>
-                <Ionicons name="analytics-outline" size={16} color={colors.primary} />
-                <Text style={styles.metricLabel}>Model Confidence</Text>
-              </View>
-              <Text style={styles.confidenceValue}>
-                {(analysisResult.confidence * 100).toFixed(0)}%
-              </Text>
-            </View>
-
-            {/* Row 5: Duplicate Check */}
-            <View style={[styles.metricRow, { borderBottomWidth: 0 }]}>
-              <View style={styles.metricLabelRow}>
-                <Ionicons name="copy-outline" size={16} color={colors.textSecondary} />
-                <Text style={styles.metricLabel}>Duplicate Report</Text>
-              </View>
-              <Text style={styles.noDuplicateText}>Unlikely (Unique Sighting)</Text>
-            </View>
-
-            {analysisResult.injuryDescription ? (
-              <View style={styles.injuryDetailsBox}>
-                <Ionicons name="information-circle" size={16} color={colors.status.orangeText} />
-                <Text style={styles.injuryDetailsText}>
-                  {analysisResult.injuryDescription}
-                </Text>
+            {/* Section 5: Image Quality Report */}
+            {analysisResult.image_quality ? (
+              <View style={styles.qualityCard}>
+                <View style={styles.qualityHeader}>
+                  <Ionicons name="sparkles-outline" size={16} color={colors.primaryLight} />
+                  <Text style={styles.qualityTitle}>Image Quality Telemetry</Text>
+                </View>
+                <View style={styles.qualityRow}>
+                  <Text style={styles.qualityItem}>
+                    Lighting:{' '}
+                    <Text style={{ fontWeight: '700', color: colors.textPrimary, textTransform: 'capitalize' }}>
+                      {analysisResult.image_quality.lighting}
+                    </Text>
+                  </Text>
+                  <Text style={styles.qualityItem}>
+                    Clarity:{' '}
+                    <Text style={{ fontWeight: '700', color: colors.textPrimary }}>
+                      {analysisResult.image_quality.is_acceptable ? 'Sufficient' : 'Sub-optimal'}
+                    </Text>
+                  </Text>
+                </View>
+                {analysisResult.image_quality.warnings.map((w, idx) => (
+                  <Text key={idx} style={styles.warningText}>
+                    ⚠️ {w}
+                  </Text>
+                ))}
               </View>
             ) : null}
           </View>
@@ -219,7 +336,7 @@ export default function ReportAIAnalysisStep() {
       {/* Footer CTA */}
       <View style={styles.footer}>
         <Button
-          title="Review & Confirm Report"
+          title="Confirm Traits & Proceed to Review"
           onPress={handleContinue}
           size="large"
           disabled={analyzing}
@@ -236,41 +353,77 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: spacing.base,
-    paddingBottom: 80,
+    paddingBottom: 95,
   },
   experimentalBanner: {
-    backgroundColor: colors.primaryMuted,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    backgroundColor: colors.surface,
+    borderWidth: 1.2,
+    borderColor: colors.borderGlow,
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     marginBottom: spacing.base,
   },
-  experimentalHeader: {
+  bannerTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  bannerTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginBottom: 4,
+    gap: 6,
   },
   experimentalTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
-    color: colors.primaryDark,
+    color: colors.textPrimary,
+  },
+  modelBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: borderRadius.full,
+    gap: 5,
+    borderWidth: 1,
+  },
+  liveBadge: {
+    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    borderColor: 'rgba(16, 185, 129, 0.35)',
+  },
+  mockBadge: {
+    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+  },
+  badgeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  dotGreen: {
+    backgroundColor: colors.status.green,
+  },
+  dotOrange: {
+    backgroundColor: colors.status.orange,
+  },
+  modelBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.textPrimary,
   },
   disclaimerText: {
-    fontSize: 12,
-    color: colors.primaryDark,
+    fontSize: 11,
+    color: colors.textSecondary,
     lineHeight: 16,
-    fontStyle: 'italic',
   },
   imagePreviewWrapper: {
-    height: 180,
+    height: 190,
     borderRadius: borderRadius.lg,
     overflow: 'hidden',
-    marginBottom: spacing.base,
     position: 'relative',
-    backgroundColor: colors.surfaceSubtle,
-    borderWidth: 1,
+    marginBottom: spacing.base,
+    borderWidth: 1.2,
     borderColor: colors.border,
   },
   dogThumb: {
@@ -278,53 +431,56 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   emptyThumb: {
+    backgroundColor: colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
   },
   scanTargetOverlay: {
-    ...StyleSheet.absoluteFill,
-    margin: 16,
-    pointerEvents: 'none',
+    position: 'absolute',
+    top: 15,
+    left: 15,
+    right: 15,
+    bottom: 15,
   },
   scanCornerTL: {
     position: 'absolute',
     top: 0,
     left: 0,
-    width: 24,
-    height: 24,
-    borderTopWidth: 3,
-    borderLeftWidth: 3,
-    borderColor: colors.primary,
+    width: 20,
+    height: 20,
+    borderTopWidth: 2,
+    borderLeftWidth: 2,
+    borderColor: colors.primaryLight,
   },
   scanCornerTR: {
     position: 'absolute',
     top: 0,
     right: 0,
-    width: 24,
-    height: 24,
-    borderTopWidth: 3,
-    borderRightWidth: 3,
-    borderColor: colors.primary,
+    width: 20,
+    height: 20,
+    borderTopWidth: 2,
+    borderRightWidth: 2,
+    borderColor: colors.primaryLight,
   },
   scanCornerBL: {
     position: 'absolute',
     bottom: 0,
     left: 0,
-    width: 24,
-    height: 24,
-    borderBottomWidth: 3,
-    borderLeftWidth: 3,
-    borderColor: colors.primary,
+    width: 20,
+    height: 20,
+    borderBottomWidth: 2,
+    borderLeftWidth: 2,
+    borderColor: colors.primaryLight,
   },
   scanCornerBR: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    width: 24,
-    height: 24,
-    borderBottomWidth: 3,
-    borderRightWidth: 3,
-    borderColor: colors.primary,
+    width: 20,
+    height: 20,
+    borderBottomWidth: 2,
+    borderRightWidth: 2,
+    borderColor: colors.primaryLight,
   },
   loadingBox: {
     backgroundColor: colors.surface,
@@ -339,81 +495,162 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.textPrimary,
     marginTop: spacing.md,
+    marginBottom: 4,
   },
   loadingSubtitle: {
     fontSize: 12,
     color: colors.textSecondary,
     textAlign: 'center',
-    marginTop: 4,
-    lineHeight: 16,
+    lineHeight: 18,
   },
-  resultsCard: {
+  resultsContainer: {
+    gap: 12,
+  },
+  attributeCard: {
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
-    padding: spacing.base,
-    borderWidth: 1,
+    padding: spacing.md,
+    borderWidth: 1.2,
     borderColor: colors.border,
   },
-  resultsHeader: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
-  },
-  metricRow: {
+  attributeHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
+    marginBottom: 6,
   },
-  metricLabelRow: {
+  attributeTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
-  metricLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  statusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: borderRadius.full,
-  },
-  statusPillText: {
+  attributeName: {
     fontSize: 12,
     fontWeight: '700',
-  },
-  confidenceValue: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  noDuplicateText: {
-    fontSize: 12,
-    fontWeight: '600',
     color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
-  injuryDetailsBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: colors.status.orangeLight,
-    padding: spacing.sm,
+  confidencePill: {
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: borderRadius.sm,
-    gap: 8,
-    marginTop: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  injuryDetailsText: {
+  confidenceText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primaryLight,
+  },
+  predictedValue: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    marginBottom: 3,
+  },
+  notesText: {
+    fontSize: 11,
+    color: colors.textMuted,
+    lineHeight: 15,
+    marginBottom: 8,
+  },
+  chipSelectionLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    marginBottom: 6,
+    marginTop: 4,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  chip: {
+    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chipActive: {
+    backgroundColor: colors.primaryMuted,
+    borderColor: colors.primary,
+  },
+  chipText: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  chipTextActive: {
+    color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  statusBadgePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: borderRadius.sm,
+  },
+  statusBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  injuryConfirmRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 8,
+    backgroundColor: colors.surfaceAlt,
+    padding: spacing.sm,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  injuryConfirmRowActive: {
+    borderColor: colors.status.red,
+    backgroundColor: 'rgba(244, 63, 94, 0.1)',
+  },
+  injuryConfirmText: {
+    fontSize: 12,
+    color: colors.textPrimary,
     flex: 1,
+    fontWeight: '500',
+  },
+  qualityCard: {
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  qualityHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  qualityTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primaryLight,
+    textTransform: 'uppercase',
+  },
+  qualityRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 2,
+  },
+  qualityItem: {
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+  warningText: {
     fontSize: 11,
     color: colors.status.orangeText,
-    lineHeight: 15,
+    marginTop: 4,
   },
   footer: {
     position: 'absolute',

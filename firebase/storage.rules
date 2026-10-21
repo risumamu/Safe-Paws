@@ -1,17 +1,53 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+
+    function isDocumentOrImage() {
+      return request.resource.contentType.matches('image/.*') ||
+             request.resource.contentType == 'application/pdf';
+    }
+
+    // Reports Media: Citizen dog incident photographs
     match /reports/{allPaths=**} {
       allow read: if true;
-      allow write: if request.auth != null && request.resource.size < 10 * 1024 * 1024;
+      allow write: if isAuthenticated() &&
+                   isImage() &&
+                   request.resource.size < 10 * 1024 * 1024; // 10MB limit
     }
+
+    // Dogs Registry Media: Community dog identification portraits
     match /dogs/{allPaths=**} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if isAuthenticated() &&
+                   isImage() &&
+                   request.resource.size < 10 * 1024 * 1024;
     }
+
+    // User Profile Images: Avatar portraits
     match /users/{userId}/{allPaths=**} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if isAuthenticated() &&
+                   request.auth.uid == userId &&
+                   isImage() &&
+                   request.resource.size < 5 * 1024 * 1024; // 5MB limit
+    }
+
+    // Practitioner Verification Documents: NGO Deeds, Vet Licenses, ID Cards
+    match /verifications/{userId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() &&
+                   request.auth.uid == userId &&
+                   isDocumentOrImage() &&
+                   request.resource.size < 15 * 1024 * 1024; // 15MB limit
     }
   }
 }

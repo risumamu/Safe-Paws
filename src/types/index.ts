@@ -128,7 +128,31 @@ export interface StatusTimelineEvent {
   actorName?: string;
 }
 
+export interface AIPredictionItem {
+  label: string;
+  confidence: number;
+  notes?: string;
+}
+
+export interface AIImageQualityReport {
+  is_acceptable: boolean;
+  sharpness_score: number;
+  brightness_score: number;
+  lighting: string;
+  warnings: string[];
+}
+
 export interface AIAnalysisResult {
+  // Structured predictions per SafePaws AI specification
+  breed: AIPredictionItem;
+  age_group: AIPredictionItem;
+  coat_colour: AIPredictionItem;
+  visible_injury: AIPredictionItem;
+  model_version: string;
+  needs_review: boolean;
+  image_quality?: AIImageQualityReport;
+
+  // Compatibility & triage telemetry
   dogDetected: boolean;
   possibleInjury: boolean;
   injuryDescription?: string;

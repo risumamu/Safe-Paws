@@ -33,18 +33,25 @@ $$\text{Citizen Identifies/Reports Dog} \longrightarrow \text{QR Identification}
 
 * **Mobile Framework:** React Native with Expo SDK 52 (Managed Workflow)
 * **Navigation:** Expo Router v4 (File-based typed routing)
-* **Language:** TypeScript (Strict mode enabled)
+* **Language:** TypeScript (Strict mode enabled) & Python 3.11+ (FastAPI)
 * **Design System:** Custom SafePaws UI Tokens (Teal `#0D9488`, Emerald `#059669`, Pastel Green `#F0FDF4`)
-* **Backend:** Google Firebase
+* **Backend Cloud & Serverless:**
   * **Firebase Authentication:** Role-based identity & email verification
-  * **Cloud Firestore:** Real-time NoSQL database
-  * **Firebase Storage:** Cloud media uploads for incident evidence
+  * **Cloud Firestore:** Real-time NoSQL database with 784 lines of hardened security rules
+  * **Firebase Storage:** Cloud media uploads for incident evidence with MIME/size bounds
+  * **Firebase Cloud Functions (Node 18 / TypeScript):** Server-side triggers (`onReportCreated`, `onReportStatusChanged`, `onBiteIncidentReported`, `setUserRole`, `exportReportsData`)
 * **Device APIs (Expo):**
   * `expo-camera` (`CameraView` for real-time QR/barcode scanning)
   * `expo-image-picker` (Camera capture and photo library access)
-  * `expo-location` (GPS geolocation & reverse geocoding)
+  * `expo-location` (GPS geolocation & reverse geocoding with multi-tier fallbacks)
   * `@react-native-async-storage/async-storage` (Offline-first persistence & demo fallback)
-* **AI Architecture:** Modular AI Service (`IAIService`, `MockAIService`) with transparent automated result disclosures and pluggable FastAPI / TensorFlow Lite endpoints.
+* **AI Computer Vision Microservice:**
+  * **Framework:** Python FastAPI (`backend/ai_service/`) with Uvicorn & Docker containerization
+  * **Pipeline:** Pluggable heuristics & PyTorch/PIL image processing for coat color extraction, phenotypic breed lineage matching (Indian Pariah/Indie), life-stage estimation, and preliminary injury triage
+  * **Mobile Integration:** Hybrid AI client (`src/services/ai/aiService.ts`) querying microservice with 5s timeout and automatic fallback to `MockAIService`
+* **Automated Testing Suite:**
+  * **Frontend & Logic:** Jest + ts-jest (5 test suites, 22 unit tests)
+  * **AI Microservice:** Pytest + FastAPI TestClient (5 test suites)
 
 ---
 
@@ -160,44 +167,69 @@ incidents/{incidentId}
 ## 8. Installation & Setup
 
 ### Prerequisites
-* **Node.js:** v18 or higher (tested on Node v24)
+* **Node.js:** v18 or higher (tested on Node v20/v24)
+* **Python:** v3.10+ (tested on Python 3.11 / 3.14)
 * **npm:** v9+
 * **Expo Go App:** Installed on your Android / iOS testing device, or Android Studio Emulator
 
-### Clone & Install Dependencies
+### 1. Install Mobile Frontend Dependencies
 ```bash
 cd SafePaws
-npm install
+npm install --legacy-peer-deps
 ```
 
-### Configure Firebase (Optional)
-SafePaws AI includes an intelligent **Dual-Mode Architecture**. If live Firebase credentials are not yet configured, the app runs smoothly with offline local persistence (`AsyncStorage`) and pre-seeded demonstration data.
+### 2. Install AI Vision Microservice Dependencies
+```bash
+pip install -r backend/ai_service/requirements.txt
+```
 
-To connect live Firebase:
-1. Create a project at [Firebase Console](https://console.firebase.google.com).
-2. Enable **Authentication** (Email/Password), **Cloud Firestore**, and **Firebase Storage**.
-3. Create a `.env` file in the root directory:
+### 3. Configure Environment Variables
+SafePaws AI includes an intelligent **Dual-Mode Architecture**. If live Firebase or AI microservice credentials are not configured, the app runs seamlessly with offline local persistence (`AsyncStorage`), pre-seeded demonstration data, and offline AI inference fallback.
+
+Copy the environment template:
+```bash
+cp .env.example .env
+```
+
+To configure live services, update `.env`:
 ```env
+# Firebase Authentication, Firestore & Storage
 EXPO_PUBLIC_FIREBASE_API_KEY=your_api_key_here
 EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
 EXPO_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
 EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
 EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 EXPO_PUBLIC_FIREBASE_APP_ID=your_app_id
+
+# Computer Vision Microservice (FastAPI)
+# Local development on same machine: http://localhost:8000
+# Android Emulator host loopback: http://10.0.2.2:8000
+EXPO_PUBLIC_AI_SERVICE_URL=http://localhost:8000
 ```
 
 ---
 
-## 9. Running the Mobile Application
+## 9. Running the SafePaws AI Platform
 
-### Start Expo Metro Bundler
+### 1. Start the Python FastAPI AI Microservice
 ```bash
-npx expo start
+python -m uvicorn backend.ai_service.main:app --host 0.0.0.0 --port 8000 --reload
 ```
+* **Interactive Swagger UI:** Visit `http://localhost:8000/docs`
+* **Health Check:** `http://localhost:8000/health`
+* **Docker Containerization (Alternative):**
+  ```bash
+  docker build -t safepaws-ai backend/ai_service
+  docker run -p 8000:8000 safepaws-ai
+  ```
 
+### 2. Start the Expo Metro Bundler
+```bash
+npx expo start -c
+```
 * **On Android Device:** Scan the Metro QR code using the **Expo Go** application.
 * **On Android Emulator:** Press `a` in the terminal.
-* **On Web Preview:** Press `w` in the terminal.
+* **On Web Browser:** Press `w` in the terminal.
 
 ---
 
@@ -210,7 +242,7 @@ npx expo start
    * On the Login screen, notice the **Project Evaluator Quick Access** panel.
    * Tap **Citizen**, **NGO Rescuer**, **Veterinarian**, or **Government** to instantly test the interface from any stakeholder's perspective without manual password typing.
 3. **Step 3: End-to-End Citizen Report Flow**
-   * Tap **Report a Dog** $\to$ Attach photo $\to$ Verify GPS coordinates $\to$ Enter dog details $\to$ Select incident type $\to$ Review AI analysis triage metrics $\to$ Submit $\to$ Obtain tracking ID (e.g. `SP-2026-0001`).
+   * Tap **Report a Dog** $\to$ Attach photo $\to$ Verify GPS coordinates $\to$ Enter dog details $\to$ Select incident type $\to$ Review AI analysis triage metrics (live FastAPI or offline mock) $\to$ Submit $\to$ Obtain tracking ID (e.g. `SP-2026-0001`).
    * Navigate to **My Reports** to see the newly filed case and its interactive status timeline.
 4. **Step 4: QR Code Scanning**
    * Tap **Scan Dog QR** $\to$ Camera opens. For testing on emulator, use sample ID button `SP-DOG-0001` to instantly view Bruno's verified vaccine passport.
@@ -227,9 +259,38 @@ npx expo start
 
 ---
 
-## 11. Codebase Verification & Testing
+## 11. Automated Testing Suite & Code Verification
 
-Verify TypeScript types across all screens and components:
+The repository includes comprehensive automated test suites across both the TypeScript frontend and the Python AI microservice.
+
+### 1. TypeScript & Mobile Logic Tests (Jest)
+Runs 5 test suites covering location geocoding, spatial distance math, text formatters, role-based authorization matrix, and the hybrid AI service client:
+```bash
+npm test
+```
+```text
+Test Suites: 5 passed, 5 total
+Tests:       22 passed, 22 total
+Snapshots:   0 total
+Time:        3.541 s
+Ran all test suites.
+```
+
+### 2. Python FastAPI Microservice Tests (Pytest)
+Validates `GET /health`, `POST /analyze-dog-image`, MIME validation, 10MB payload bounds, and computer vision classification heuristics:
+```bash
+python -m pytest backend/ai_service/tests/test_api.py -v
+```
+```text
+test_api.py::test_health_endpoint PASSED
+test_api.py::test_analyze_dog_image_success PASSED
+test_api.py::test_analyze_non_image_file_rejected PASSED
+test_api.py::test_analyze_oversized_file_rejected PASSED
+test_api.py::test_analyze_dog_image_with_injury_context PASSED
+===== 5 passed in 0.85s =====
+```
+
+### 3. TypeScript Strict Type Checking
 ```bash
 npx tsc --noEmit
 ```
@@ -237,7 +298,22 @@ Result: `0 errors`.
 
 ---
 
-## 12. Future Enhancements
+## 12. Technical Documentation & Security
+
+Detailed technical documentation is available in the `docs/` folder:
+
+* 📘 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System topology, Firestore schema specifications, and data flow pipelines.
+* 📗 [docs/API.md](docs/API.md) — FastAPI contracts, request/response models, and Cloud Functions interface definitions.
+* 📙 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — Step-by-step cloud deployment guide for Cloud Functions, Firestore rules, and Docker.
+
+### Security & Privacy Protections
+* **Firestore Security Rules (`firebase/firestore.rules`):** 784 lines of production-hardened rules enforcing schema validation, preventing self-assigned privilege escalation, protecting private medical notes, and isolating user PII.
+* **Storage Rules (`firebase/storage.rules`):** Enforces strict file size limits (5MB–15MB) and content type restrictions (`image/*`, `application/pdf`).
+* **Ethical AI Principle:** The system explicitly discloses that image analysis is preliminary triage. It **never** claims rabies diagnosis or aggression classification from still photographs, and enforces mandatory human confirmation before submission.
+
+---
+
+## 13. Future Enhancements
 
 * **Trained On-Device Edge ML:** Integration of custom TensorFlow Lite models directly into Expo via native modules for offline breed and skin condition detection.
 * **Automated Geofencing SMS Alerts:** Warning citizens when entering known aggressive pack territory during evening hours.

@@ -4,18 +4,16 @@ export { AI_DISCLAIMER_TEXT };
 
 /**
  * Mock AI Service for SafePaws final-year project demonstration.
- * 
- * NOTE: This service produces simulated, experimental analysis results for prototyping
- * and UI/UX validation. In production, this can be swapped with a real FastAPI backend,
- * TensorFlow Lite model, or Google Cloud Vision endpoint without touching any UI code.
+ * Produces structured, realistic computer vision predictions matching the
+ * SafePaws AI specification when the FastAPI microservice is offline.
  */
 export class MockAIService implements IAIService {
   async analyzeDogImage(
     imageUri: string,
     context?: { description?: string; reportType?: string }
   ): Promise<AIAnalysisResult> {
-    // Simulate realistic model inference latency (1.2s - 1.8s)
-    await new Promise((resolve) => setTimeout(resolve, 1400));
+    // Simulate realistic inference latency (1.0s - 1.5s)
+    await new Promise((resolve) => setTimeout(resolve, 1200));
 
     const desc = (context?.description || '').toLowerCase();
     const type = (context?.reportType || '').toLowerCase();
@@ -44,17 +42,69 @@ export class MockAIService implements IAIService {
       riskLevel = 'medium';
     }
 
-    // Confidence score between 0.82 and 0.94
-    const confidence = parseFloat((0.82 + Math.random() * 0.12).toFixed(2));
+    // Determine estimated life stage
+    let ageGroupLabel = 'Adult';
+    if (desc.includes('puppy') || desc.includes('pup') || type.includes('pup')) {
+      ageGroupLabel = 'Puppy';
+    } else if (desc.includes('senior') || desc.includes('old') || desc.includes('aged')) {
+      ageGroupLabel = 'Senior';
+    } else if (desc.includes('young') || desc.includes('adolescent')) {
+      ageGroupLabel = 'Young';
+    }
+
+    // Determine estimated coat color
+    let coatColourLabel = 'Brown and white';
+    if (desc.includes('black')) {
+      coatColourLabel = 'Black';
+    } else if (desc.includes('white')) {
+      coatColourLabel = 'White';
+    } else if (desc.includes('golden') || desc.includes('tan')) {
+      coatColourLabel = 'Golden';
+    } else if (desc.includes('grey') || desc.includes('gray')) {
+      coatColourLabel = 'Grey';
+    }
+
+    const overallConfidence = parseFloat((0.82 + Math.random() * 0.10).toFixed(2));
 
     return {
+      breed: {
+        label: 'Indian Pariah Dog / mixed breed',
+        confidence: 0.84,
+        notes: 'Phenotypic match for indigenous Desi / Pariah crossbreed.',
+      },
+      age_group: {
+        label: ageGroupLabel,
+        confidence: 0.78,
+        notes: `Estimated ${ageGroupLabel.toLowerCase()} life stage.`,
+      },
+      coat_colour: {
+        label: coatColourLabel,
+        confidence: 0.92,
+        notes: `Dominant pigmentation identified as ${coatColourLabel}.`,
+      },
+      visible_injury: {
+        label: mentionsInjury ? 'Needs manual review' : 'No obvious trauma detected',
+        confidence: mentionsInjury ? 0.68 : 0.84,
+        notes: mentionsInjury
+          ? 'Preliminary visual sweep flagged potential abrasion or reporter noted injury.'
+          : 'External coat appears intact in current frame.',
+      },
+      model_version: 'development-model-v1.2',
+      needs_review: mentionsInjury,
+      image_quality: {
+        is_acceptable: true,
+        sharpness_score: 0.82,
+        brightness_score: 0.65,
+        lighting: 'normal',
+        warnings: [],
+      },
       dogDetected: true,
       possibleInjury: mentionsInjury,
       injuryDescription: mentionsInjury
         ? 'Possible visible abrasion or trauma detected in preliminary visual sweep'
         : undefined,
       riskLevel,
-      confidence,
+      confidence: overallConfidence,
       duplicateReportSuspected: false,
       analyzedAt: new Date().toISOString(),
       disclaimer: AI_DISCLAIMER_TEXT,
@@ -63,4 +113,4 @@ export class MockAIService implements IAIService {
   }
 }
 
-export const aiService: IAIService = new MockAIService();
+export const mockAiService: IAIService = new MockAIService();

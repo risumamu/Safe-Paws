@@ -144,6 +144,35 @@ export const INITIAL_REPORTS: Report[] = [
       behavior: 'Limping on right front leg, seeking shade under bus stop shelter',
     },
     aiAnalysis: {
+      breed: {
+        label: 'Indian Pariah Dog / mixed breed',
+        confidence: 0.86,
+        notes: 'Phenotypic match for indigenous Desi / Pariah crossbreed.',
+      },
+      age_group: {
+        label: 'Adult',
+        confidence: 0.78,
+        notes: 'Adult life stage estimated.',
+      },
+      coat_colour: {
+        label: 'Black and tan',
+        confidence: 0.94,
+        notes: 'Dominant black coat with tan points.',
+      },
+      visible_injury: {
+        label: 'Needs manual review',
+        confidence: 0.72,
+        notes: 'Possible limb injury detected; mobility compromised.',
+      },
+      model_version: 'safepaws-cv-pipeline-v1',
+      needs_review: true,
+      image_quality: {
+        is_acceptable: true,
+        sharpness_score: 0.81,
+        brightness_score: 0.60,
+        lighting: 'normal',
+        warnings: [],
+      },
       dogDetected: true,
       possibleInjury: true,
       injuryDescription: 'Possible limb injury detected; mobility compromised',
