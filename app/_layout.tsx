@@ -108,6 +108,7 @@ export default function RootLayout() {
               <Stack.Screen name="adoption" options={{ headerShown: false }} />
               <Stack.Screen name="vaccination" options={{ headerShown: false }} />
               <Stack.Screen name="report" options={{ headerShown: false }} />
+              <Stack.Screen name="ai-dog-analysis" options={{ headerShown: false }} />
               <Stack.Screen name="emergency/bite-report" options={{ headerShown: false }} />
               <Stack.Screen name="safety/index" options={{ headerShown: false }} />
               <Stack.Screen name="search/index" options={{ headerShown: false }} />

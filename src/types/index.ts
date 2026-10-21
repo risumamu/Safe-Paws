@@ -132,6 +132,7 @@ export interface AIPredictionItem {
   label: string;
   confidence: number;
   notes?: string;
+  is_uncertain?: boolean;
 }
 
 export interface AIImageQualityReport {
@@ -150,6 +151,7 @@ export interface AIAnalysisResult {
   visible_injury: AIPredictionItem;
   model_version: string;
   needs_review: boolean;
+  uncertainty_warning?: string;
   image_quality?: AIImageQualityReport;
 
   // Compatibility & triage telemetry
@@ -162,6 +164,44 @@ export interface AIAnalysisResult {
   analyzedAt: string;
   disclaimer: string;
   isMock: boolean;
+}
+
+export interface ConfirmedDogAttributes {
+  breed: string;
+  ageGroup: string;
+  coatColour: string;
+  markings?: string;
+}
+
+export interface AttributeCorrectionIndicators {
+  breedCorrected: boolean;
+  ageGroupCorrected: boolean;
+  coatColourCorrected: boolean;
+}
+
+export interface DogAnalysisReport {
+  reportId: string;
+  userId: string;
+  imageUri?: string;
+  imageUrl?: string;
+  originalPredictions: {
+    breed: AIPredictionItem;
+    age_group: AIPredictionItem;
+    coat_colour: AIPredictionItem;
+    visible_injury?: AIPredictionItem;
+  };
+  confirmedAttributes: ConfirmedDogAttributes;
+  corrections: AttributeCorrectionIndicators;
+  notes?: string;
+  location?: {
+    latitude?: number;
+    longitude?: number;
+    address?: string;
+  };
+  modelVersion: string;
+  status: 'confirmed' | 'draft' | 'submitted';
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Report {

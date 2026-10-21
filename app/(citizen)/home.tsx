@@ -128,6 +128,29 @@ export default function CitizenHomeScreen() {
           <Text style={styles.searchBarPlaceholder}>Search stray dog name, tag ID, collar QR, or report #...</Text>
         </TouchableOpacity>
 
+        {/* AI Dog Image Analysis Feature Banner */}
+        <TouchableOpacity
+          style={styles.aiFeatureBanner}
+          onPress={() => router.push('/ai-dog-analysis')}
+          activeOpacity={0.88}
+        >
+          <View style={styles.aiFeatureIconBox}>
+            <Ionicons name="hardware-chip-outline" size={22} color={colors.primaryLight} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Text style={styles.aiFeatureTitle}>AI Dog Image Analysis</Text>
+              <View style={styles.aiNewPill}>
+                <Text style={styles.aiNewPillText}>VISION AI</Text>
+              </View>
+            </View>
+            <Text style={styles.aiFeatureSub}>
+              Estimate breed/type, age group & coat color with confidence scores & verification.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.primaryLight} />
+        </TouchableOpacity>
+
         {/* Emergency Fast Banner */}
         <TouchableOpacity
           style={styles.emergencyBanner}
@@ -425,6 +448,54 @@ const styles = StyleSheet.create({
   searchBarPlaceholder: {
     fontSize: 13,
     color: colors.textMuted,
+  },
+  aiFeatureBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    padding: spacing.md,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1.5,
+    borderColor: 'rgba(20, 184, 166, 0.45)',
+    gap: 12,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  aiFeatureIconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.primaryMuted,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  aiFeatureTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  aiNewPill: {
+    backgroundColor: colors.primaryMuted,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  aiNewPillText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: colors.primaryLight,
+    letterSpacing: 0.5,
+  },
+  aiFeatureSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 15,
   },
   emergencyBanner: {
     flexDirection: 'row',

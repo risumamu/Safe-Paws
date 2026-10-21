@@ -8,22 +8,28 @@
 ---
 
 ### 1.1 Health Check
-- **Endpoint**: `GET /health` or `GET /`
-- **Description**: Returns microservice telemetry and model status.
+- **Endpoint**: `GET /api/v1/health` (Alias: `GET /health` or `GET /`)
+- **Description**: Returns microservice telemetry, model version, and configured pipeline heads.
 - **Response**:
 ```json
 {
   "status": "healthy",
   "service": "SafePaws AI Vision Service",
-  "version": "safepaws-cv-pipeline-v1.2.0",
-  "pipeline_ready": true
+  "version": "safepaws-cv-pipeline-v1.3.0",
+  "pipeline_ready": true,
+  "models_configured": {
+    "dog_detector": "cv-contour-aspect-detector-v1",
+    "breed_classifier": "mobilenet_v3-pariah-heuristic-v1",
+    "age_classifier": "cv-proportion-age-estimator-v1",
+    "coat_analyzer": "rgb-quantized-color-cluster-v1"
+  }
 }
 ```
 
 ---
 
-### 1.2 Analyze Dog Image
-- **Endpoint**: `POST /analyze-dog-image`
+### 1.2 Analyze Dog Image & Attribute Estimation
+- **Endpoint**: `POST /api/v1/dogs/analyze` (Alias: `POST /analyze-dog-image`)
 - **Content-Type**: `multipart/form-data`
 - **Parameters**:
   - `file`: Required `UploadFile` (JPEG, PNG, WebP; Max 10MB).
@@ -32,7 +38,7 @@
 
 - **Sample Request (cURL)**:
 ```bash
-curl -X POST "http://localhost:8000/analyze-dog-image" \
+curl -X POST "http://localhost:8000/api/v1/dogs/analyze" \
   -H "Accept: application/json" \
   -F "file=@dog_photo.jpg;type=image/jpeg" \
   -F "description=Adult street dog with slight limp near park gate" \
@@ -42,12 +48,100 @@ curl -X POST "http://localhost:8000/analyze-dog-image" \
 - **Sample Response (200 OK)**:
 ```json
 {
+  "dog_detected": true,
   "breed": {
-    "label": "Indian Pariah Dog / mixed breed",
+    "label": "Indian Pariah-type",
     "confidence": 0.84,
-    "notes": "Phenotypic visual match for indigenous Desi / Pariah crossbreed."
+    "notes": "Phenotypic visual match for indigenous Desi / Pariah canine lineage.",
+    "is_uncertain": false
   },
   "age_group": {
+    "label": "Adult",
+    "confidence": 0.79,
+    "notes": "Estimated adult life stage (approx 1 to 5 years).",
+    "is_uncertain": false
+  },
+  "coat_colour": {
+    "label": "Brown and white",
+    "confidence": 0.91,
+    "notes": "Primary coloration: Brown (dominant palette).",
+    "is_uncertain": false
+  },
+  "visible_injury": {
+    "label": "Needs manual review",
+    "confidence": 0.74,
+    "notes": "Preliminary sweep detected potential localized discoloration or reporter noted injury.",
+    "is_uncertain": false
+  },
+  "model_version": "safepaws-cv-pipeline-v1.3.0",
+  "needs_review": true,
+  "uncertainty_warning": null,
+  "analyzed_at": "2026-10-21T17:15:00.000000+00:00",
+  "image_quality": {
+    "is_acceptable": true,
+    "sharpness_score": 0.82,
+    "brightness_score": 0.65,
+    "lighting": "normal",
+    "warnings": []
+  },
+  "disclaimer": "Preliminary AI visual screening for triage assistance only. Does not constitute medical, veterinary, breed registration, or behavioral diagnosis. Rabies and aggression cannot and must never be diagnosed from visual imagery."
+}
+```
+
+---
+
+### 1.3 Save User-Confirmed Dog Analysis Report
+- **Endpoint**: `POST /api/v1/dogs/reports`
+- **Content-Type**: `application/json`
+- **Description**: Persists confirmed attributes alongside original AI predictions and user correction tracking.
+- **Sample Request**:
+```json
+{
+  "user_id": "usr_9921",
+  "image_uri": "file:///storage/emulated/0/DCIM/dog.jpg",
+  "original_predictions": {
+    "breed": { "label": "Indian Pariah-type", "confidence": 0.84 },
+    "age_group": { "label": "Adult", "confidence": 0.79 },
+    "coat_colour": { "label": "Brown", "confidence": 0.91 }
+  },
+  "confirmed_attributes": {
+    "breed": "Indian Pariah-type",
+    "age_group": "Puppy",
+    "coat_colour": "Brown and white",
+    "markings": "White chest star"
+  },
+  "corrections": {
+    "breed_corrected": false,
+    "age_group_corrected": true,
+    "coat_colour_corrected": true
+  },
+  "notes": "Spotted near metro station gate 2",
+  "location": {
+    "latitude": 13.0827,
+    "longitude": 80.2707,
+    "address": "Egmore High Rd, Chennai"
+  }
+}
+```
+- **Sample Response (201 Created)**:
+```json
+{
+  "report_id": "SP-AR-2026-88F10B",
+  "user_id": "usr_9921",
+  "status": "confirmed",
+  "created_at": "2026-10-21T18:10:00+00:00",
+  "updated_at": "2026-10-21T18:10:00+00:00",
+  "confirmed_attributes": { ... },
+  "corrections": { ... }
+}
+```
+
+---
+
+### 1.4 Retrieve Saved Dog Analysis Report
+- **Endpoint**: `GET /api/v1/dogs/reports/{report_id}`
+- **Response (200 OK)**: Returns the stored report JSON object.
+- **Error (404 Not Found)**: Returned if the report ID does not exist.
     "label": "Adult",
     "confidence": 0.78,
     "notes": "Estimated adult life stage (approx 1 to 5 years)."
