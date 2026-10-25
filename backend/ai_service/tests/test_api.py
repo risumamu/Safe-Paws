@@ -159,5 +159,25 @@ def test_reject_non_dog_keyboard_image():
     assert data["dog_detected"] is False
     assert "No dog detected" in data["uncertainty_warning"]
     assert data["breed"]["label"] == "Uncertain"
+
+
+def test_reject_non_dog_stairs_image():
+    # Helper to test real indoor stairs with wooden baluster/handrail
+    import os
+    stairs_path = "backend/ai_service/test_stairs_crop.jpg"
+    if os.path.exists(stairs_path):
+        with open(stairs_path, "rb") as f:
+            img_bytes = f.read()
+        response = client.post(
+            "/api/v1/dogs/analyze",
+            files={"file": ("indoor_stairs.jpg", img_bytes, "image/jpeg")},
+            data={"description": "Photo taken indoors near stairs", "report_type": "stray_sighting"},
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["dog_detected"] is False
+        assert "No dog detected" in data["uncertainty_warning"]
+        assert data["breed"]["label"] == "Uncertain"
+
     assert data["needs_review"] is True
 

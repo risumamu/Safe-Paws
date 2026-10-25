@@ -49,10 +49,13 @@ export default function ReportPhotoStep() {
 
       // Validate canine presence
       if (!result.dogDetected) {
-        setNoDogWarning('No dog detected. Please upload or capture a clear dog photograph.');
+        const warning = result.uncertainty_warning || 'No dog detected. Please upload or capture a clear dog photograph.';
+        setNoDogWarning(warning);
         updateDraft({
           photoUri: uri,
           aiAnalysis: result,
+          originalAiPredictions: undefined,
+          confirmedAttributes: undefined,
         });
         return;
       }
@@ -433,21 +436,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: colors.status.orangeLight,
+    backgroundColor: 'rgba(244, 63, 94, 0.12)',
     padding: spacing.md,
     borderRadius: borderRadius.md,
     marginBottom: spacing.md,
     borderWidth: 1.2,
-    borderColor: colors.status.orange,
+    borderColor: colors.status.red,
   },
   noDogAlertTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: colors.status.orangeText,
+    color: colors.status.red,
   },
   noDogAlertSub: {
     fontSize: 12,
-    color: colors.status.orangeText,
+    color: colors.textPrimary,
     marginTop: 2,
     lineHeight: 16,
   },

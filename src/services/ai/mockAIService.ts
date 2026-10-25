@@ -23,6 +23,51 @@ export class MockAIService implements IAIService {
 
     const desc = (context?.description || '').toLowerCase();
     const type = (context?.reportType || '').toLowerCase();
+    const imageUriLower = (imageUri || '').toLowerCase();
+
+    // Canine presence screening: reject stairs, balusters, furniture, rooms, keyboards, vehicles
+    const nonDogKeywords = [
+      'stair', 'step', 'railing', 'baluster', 'keyboard', 'laptop', 'cat', 'feline',
+      'car', 'vehicle', 'human', 'person', 'document', 'room', 'wall', 'ceiling',
+      'chair', 'table', 'desk', 'furniture', 'building', 'indoor'
+    ];
+    const hasNonDogCue = nonDogKeywords.some(k => desc.includes(k) || type.includes(k) || imageUriLower.includes(k));
+
+    if (hasNonDogCue) {
+      return {
+        breed: {
+          label: 'Uncertain',
+          confidence: 0.12,
+          notes: 'Canine subject could not be identified in the uploaded image.',
+        },
+        age_group: {
+          label: 'Uncertain',
+          confidence: 0.0,
+          notes: 'Age group estimation requires a validated canine subject.',
+        },
+        coat_colour: {
+          label: 'Other / uncertain',
+          confidence: 0.0,
+          notes: 'No canine coat pattern detected.',
+        },
+        visible_injury: {
+          label: 'Uncertain',
+          confidence: 0.0,
+          notes: 'Cannot evaluate trauma without canine subject.',
+        },
+        model_version: 'safepaws-mock-v1.4.0',
+        needs_review: true,
+        uncertainty_warning: 'No dog detected. Please upload or capture a clear dog photograph.',
+        dogDetected: false,
+        possibleInjury: false,
+        riskLevel: 'low',
+        confidence: 0.12,
+        duplicateReportSuspected: false,
+        analyzedAt: new Date().toISOString(),
+        disclaimer: AI_DISCLAIMER_TEXT,
+        isMock: true,
+      };
+    }
 
     const mentionsInjury =
       type.includes('injur') ||
