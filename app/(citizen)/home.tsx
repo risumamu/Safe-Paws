@@ -128,10 +128,10 @@ export default function CitizenHomeScreen() {
           <Text style={styles.searchBarPlaceholder}>Search stray dog name, tag ID, collar QR, or report #...</Text>
         </TouchableOpacity>
 
-        {/* AI Dog Image Analysis Feature Banner */}
+        {/* AI Dog Image Analysis Feature Banner -> Integrated into Report a Dog */}
         <TouchableOpacity
           style={styles.aiFeatureBanner}
-          onPress={() => router.push('/ai-dog-analysis')}
+          onPress={() => router.push('/report')}
           activeOpacity={0.88}
         >
           <View style={styles.aiFeatureIconBox}>
@@ -139,13 +139,13 @@ export default function CitizenHomeScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={styles.aiFeatureTitle}>AI Dog Image Analysis</Text>
+              <Text style={styles.aiFeatureTitle}>Report Dog with Vision AI</Text>
               <View style={styles.aiNewPill}>
-                <Text style={styles.aiNewPillText}>VISION AI</Text>
+                <Text style={styles.aiNewPillText}>INTEGRATED AI</Text>
               </View>
             </View>
             <Text style={styles.aiFeatureSub}>
-              Estimate breed/type, age group & coat color with confidence scores & verification.
+              Camera capture or photo upload automatically predicts breed, age & coat color into your report.
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.primaryLight} />

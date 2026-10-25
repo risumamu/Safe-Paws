@@ -106,6 +106,7 @@ export type ReportStatus =
 
 export interface DogReportDetails {
   nickname?: string;
+  breed?: string;
   approximateAge?: string;
   gender?: DogGender;
   size?: DogSize;
@@ -218,6 +219,13 @@ export interface Report {
   dogId?: string;
   dogDetails: DogReportDetails;
   aiAnalysis?: AIAnalysisResult;
+  originalAiPredictions?: any;
+  confirmedAttributes?: ConfirmedDogAttributes;
+  corrections?: AttributeCorrectionIndicators;
+  locationSource?: 'capture_gps' | 'exif_metadata' | 'manual_map' | 'address_search';
+  locationConfirmationStatus?: 'confirmed' | 'unconfirmed';
+  sightingTimestamp?: string;
+  modelVersion?: string;
   description: string;
   status: ReportStatus;
   assignedNgo?: string;

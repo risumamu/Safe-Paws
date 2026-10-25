@@ -5,6 +5,8 @@ import {
   DogReportDetails,
   AIAnalysisResult,
   Report,
+  ConfirmedDogAttributes,
+  AttributeCorrectionIndicators,
 } from '../types';
 
 export interface ReportDraft {
@@ -12,10 +14,16 @@ export interface ReportDraft {
   latitude: number;
   longitude: number;
   address: string;
+  locationSource?: 'capture_gps' | 'exif_metadata' | 'manual_map' | 'address_search';
+  locationConfirmationStatus?: 'confirmed' | 'unconfirmed';
+  sightingTimestamp?: string;
   reportType: ReportType;
   priority: ReportPriority;
   dogDetails: DogReportDetails;
   aiAnalysis?: AIAnalysisResult;
+  originalAiPredictions?: any;
+  confirmedAttributes?: ConfirmedDogAttributes;
+  corrections?: AttributeCorrectionIndicators;
   description: string;
 }
 
@@ -27,14 +35,18 @@ interface ReportDraftContextType {
 
 const DEFAULT_DRAFT: ReportDraft = {
   photoUri: '',
-  latitude: 13.0827,
-  longitude: 80.2707,
+  latitude: 0,
+  longitude: 0,
   address: '',
+  locationSource: undefined,
+  locationConfirmationStatus: 'unconfirmed',
+  sightingTimestamp: undefined,
   reportType: 'stray_sighting',
   priority: 'low',
   dogDetails: {
     nickname: '',
-    approximateAge: 'Adult (1-4 years)',
+    breed: 'Indian Pariah-type',
+    approximateAge: 'Adult',
     gender: 'unknown',
     size: 'medium',
     color: '',
@@ -46,6 +58,9 @@ const DEFAULT_DRAFT: ReportDraft = {
     additionalNotes: '',
   },
   aiAnalysis: undefined,
+  originalAiPredictions: undefined,
+  confirmedAttributes: undefined,
+  corrections: undefined,
   description: '',
 };
 

@@ -7,7 +7,7 @@ jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3, Highest: 5 },
 }));
 
-import { isRawCoordinates } from '../src/services/location/locationService';
+import { isRawCoordinates, searchWorldwideLocations } from '../src/services/location/locationService';
 
 describe('SafePaws AI — Location & Reverse Geocoding Utilities', () => {
   test('isRawCoordinates accurately identifies naked lat/lng strings', () => {
@@ -26,5 +26,26 @@ describe('SafePaws AI — Location & Reverse Geocoding Utilities', () => {
     expect(isRawCoordinates(undefined)).toBe(false);
     expect(isRawCoordinates('')).toBe(false);
     expect(isRawCoordinates('   ')).toBe(false);
+  });
+
+  test('searchWorldwideLocations returns global fallback results for worldwide cities', async () => {
+    const londonResults = await searchWorldwideLocations('London');
+    expect(londonResults.length).toBeGreaterThan(0);
+    expect(londonResults[0].displayName).toContain('London');
+    expect(typeof londonResults[0].latitude).toBe('number');
+    expect(typeof londonResults[0].longitude).toBe('number');
+
+    const tokyoResults = await searchWorldwideLocations('Tokyo');
+    expect(tokyoResults.length).toBeGreaterThan(0);
+    expect(tokyoResults[0].displayName).toContain('Tokyo');
+
+    const newYorkResults = await searchWorldwideLocations('New York');
+    expect(newYorkResults.length).toBeGreaterThan(0);
+    expect(newYorkResults[0].displayName).toContain('New York');
+  });
+
+  test('searchWorldwideLocations returns empty array on empty query', async () => {
+    const emptyResults = await searchWorldwideLocations('');
+    expect(emptyResults).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,36 +15,160 @@ import { Button } from '../../src/components/Button';
 import { useReportDraft } from '../../src/context/ReportDraftContext';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
 import { DogGender, DogSize } from '../../src/types';
+import { AI_DISCLAIMER_TEXT } from '../../src/services/ai/aiTypes';
+
+const BREED_OPTIONS = [
+  'Indian Pariah-type',
+  'Recognised breed',
+  'Mixed breed / other',
+  'Uncertain',
+];
+
+const AGE_OPTIONS = [
+  'Puppy',
+  'Adolescent',
+  'Adult',
+  'Senior',
+  'Uncertain',
+];
+
+const COAT_OPTIONS = [
+  'Brown and white',
+  'Black',
+  'White',
+  'Brown',
+  'Tan',
+  'Golden',
+  'Grey',
+  'Mixed / multicolour',
+  'Other / uncertain',
+];
 
 export default function ReportDetailsStep() {
   const router = useRouter();
   const { draft, updateDraft } = useReportDraft();
 
+  const originalBreed = draft.originalAiPredictions?.breed;
+  const originalAge = draft.originalAiPredictions?.age_group;
+  const originalCoat = draft.originalAiPredictions?.coat_colour;
+  const hasAiPredictions = Boolean(originalBreed || originalAge || originalCoat || draft.aiAnalysis);
+
+  // Initial field states pre-populated from AI or draft
+  const [breed, setBreed] = useState<string>(
+    draft.confirmedAttributes?.breed ||
+    draft.dogDetails.breed ||
+    originalBreed?.label ||
+    'Indian Pariah-type'
+  );
+  const [customBreedName, setCustomBreedName] = useState<string>('');
+
+  const [approximateAge, setApproximateAge] = useState<string>(
+    draft.confirmedAttributes?.ageGroup ||
+    draft.dogDetails.approximateAge ||
+    originalAge?.label ||
+    'Adult'
+  );
+
+  const [color, setColor] = useState<string>(
+    draft.confirmedAttributes?.coatColour ||
+    draft.dogDetails.color ||
+    originalCoat?.label ||
+    'Brown and white'
+  );
+  const [markings, setMarkings] = useState<string>(draft.confirmedAttributes?.markings || '');
+
   const [nickname, setNickname] = useState(draft.dogDetails.nickname || '');
-  const [approximateAge, setApproximateAge] = useState(draft.dogDetails.approximateAge || 'Adult (1-4 years)');
   const [gender, setGender] = useState<DogGender>(draft.dogDetails.gender || 'unknown');
   const [size, setSize] = useState<DogSize>(draft.dogDetails.size || 'medium');
-  const [color, setColor] = useState(draft.dogDetails.color || '');
   const [numberOfDogs, setNumberOfDogs] = useState(draft.dogDetails.numberOfDogs || 1);
-  const [visibleInjury, setVisibleInjury] = useState(draft.dogDetails.visibleInjury || false);
+  const [visibleInjury, setVisibleInjury] = useState(
+    draft.dogDetails.visibleInjury ?? (draft.aiAnalysis?.possibleInjury || false)
+  );
   const [vaccinationTagVisible, setVaccinationTagVisible] = useState(draft.dogDetails.vaccinationTagVisible || false);
   const [sterilizationStatus, setSterilizationStatus] = useState(draft.dogDetails.sterilizationStatus || false);
   const [behavior, setBehavior] = useState(draft.dogDetails.behavior || 'Calm');
   const [description, setDescription] = useState(draft.description || '');
 
+  // Detect whether each attribute has been user-modified from original AI prediction
+  const effectiveBreed = breed === 'Recognised breed' && customBreedName.trim()
+    ? `Recognised breed (${customBreedName.trim()})`
+    : breed;
+
+  const breedCorrected = useMemo(() => {
+    if (!originalBreed?.label) return false;
+    return effectiveBreed.trim().toLowerCase() !== originalBreed.label.trim().toLowerCase();
+  }, [effectiveBreed, originalBreed]);
+
+  const ageGroupCorrected = useMemo(() => {
+    if (!originalAge?.label) return false;
+    return approximateAge.trim().toLowerCase() !== originalAge.label.trim().toLowerCase();
+  }, [approximateAge, originalAge]);
+
+  const coatColourCorrected = useMemo(() => {
+    if (!originalCoat?.label) return false;
+    return color.trim().toLowerCase() !== originalCoat.label.trim().toLowerCase();
+  }, [color, originalCoat]);
+
+  // Low confidence detection (< 65% or uncertain label or backend flag)
+  const isLowConfidence = useMemo(() => {
+    const lowBreed = originalBreed && (originalBreed.confidence < 0.65 || originalBreed.label === 'Uncertain');
+    const lowAge = originalAge && (originalAge.confidence < 0.65 || originalAge.label === 'Uncertain');
+    const lowCoat = originalCoat && (originalCoat.confidence < 0.65 || originalCoat.label === 'Uncertain');
+    return Boolean(lowBreed || lowAge || lowCoat || draft.aiAnalysis?.needs_review);
+  }, [originalBreed, originalAge, originalCoat, draft.aiAnalysis]);
+
+  const [reviewedLowConfidence, setReviewedLowConfidence] = useState(false);
+
   const handleContinue = () => {
+    // If low confidence is active, require user confirmation or edit
+    const anyEdited = breedCorrected || ageGroupCorrected || coatColourCorrected;
+    if (isLowConfidence && !reviewedLowConfidence && !anyEdited) {
+      Alert.alert(
+        'Verification Required',
+        'AI detected low confidence or uncertainty (<65%) for one or more dog attributes. Please review the attributes or check the confirmation box below to proceed.',
+        [
+          { text: 'Review Attributes', style: 'cancel' },
+          {
+            text: 'Confirm As-Is',
+            onPress: () => {
+              setReviewedLowConfidence(true);
+              commitAndProceed();
+            },
+          },
+        ]
+      );
+      return;
+    }
+
+    commitAndProceed();
+  };
+
+  const commitAndProceed = () => {
     updateDraft({
+      confirmedAttributes: {
+        breed: effectiveBreed,
+        ageGroup: approximateAge,
+        coatColour: color,
+        markings: markings.trim() || undefined,
+      },
+      corrections: {
+        breedCorrected,
+        ageGroupCorrected,
+        coatColourCorrected,
+      },
       dogDetails: {
         nickname: nickname.trim(),
+        breed: effectiveBreed,
         approximateAge,
         gender,
         size,
-        color: color.trim(),
+        color,
         numberOfDogs,
         visibleInjury,
         vaccinationTagVisible,
         sterilizationStatus,
         behavior,
+        additionalNotes: markings.trim() || undefined,
       },
       description: description.trim(),
     });
@@ -59,25 +184,132 @@ export default function ReportDetailsStep() {
       />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Nickname */}
-        <View style={styles.inputGroup}>
-          <Text style={styles.label}>Dog Nickname / Tag (Optional)</Text>
-          <View style={styles.inputWrapper}>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g. Brownie, Shadow, or Unknown"
-              placeholderTextColor={colors.textMuted}
-              value={nickname}
-              onChangeText={setNickname}
-            />
-          </View>
+        {/* Ethical AI Disclaimer Banner */}
+        <View style={styles.disclaimerCard}>
+          <Ionicons name="information-circle-outline" size={16} color={colors.primaryDark} />
+          <Text style={styles.disclaimerText}>{AI_DISCLAIMER_TEXT}</Text>
         </View>
 
-        {/* Approximate Age Selection */}
+        {/* AI Prediction Summary & Low-Confidence Warning Card */}
+        {hasAiPredictions && (
+          <View style={styles.aiSummaryCard}>
+            <View style={styles.aiSummaryHeader}>
+              <View style={styles.aiSummaryTitleRow}>
+                <Ionicons name="sparkles" size={16} color={colors.primary} />
+                <Text style={styles.aiSummaryTitle}>Vision AI Pre-Populated Attributes</Text>
+              </View>
+              <Text style={styles.aiModelVersion}>
+                Model {draft.aiAnalysis?.model_version || 'v1.2.0'}
+              </Text>
+            </View>
+
+            {/* Prediction pills row */}
+            <View style={styles.predictionsPillRow}>
+              {originalBreed && (
+                <View style={styles.predPill}>
+                  <Text style={styles.predPillLabel}>Breed</Text>
+                  <Text style={styles.predPillValue}>{originalBreed.label}</Text>
+                  <Text style={styles.predPillConf}>{(originalBreed.confidence * 100).toFixed(0)}%</Text>
+                </View>
+              )}
+              {originalAge && (
+                <View style={styles.predPill}>
+                  <Text style={styles.predPillLabel}>Age Group</Text>
+                  <Text style={styles.predPillValue}>{originalAge.label}</Text>
+                  <Text style={styles.predPillConf}>{(originalAge.confidence * 100).toFixed(0)}%</Text>
+                </View>
+              )}
+              {originalCoat && (
+                <View style={styles.predPill}>
+                  <Text style={styles.predPillLabel}>Coat</Text>
+                  <Text style={styles.predPillValue}>{originalCoat.label}</Text>
+                  <Text style={styles.predPillConf}>{(originalCoat.confidence * 100).toFixed(0)}%</Text>
+                </View>
+              )}
+            </View>
+
+            {/* Low-confidence alert */}
+            {isLowConfidence && (
+              <View style={styles.lowConfidenceAlert}>
+                <Ionicons name="warning-outline" size={18} color="#D97706" />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.lowConfidenceTitle}>Low-Confidence / Uncertain Prediction</Text>
+                  <Text style={styles.lowConfidenceText}>
+                    {draft.aiAnalysis?.uncertainty_warning ||
+                      'One or more visual estimates have confidence below 65%. Please verify or adjust the values below.'}
+                  </Text>
+                </View>
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* 1. BREED / TYPE ESTIMATION (AI Populated + Editable) */}
         <View style={styles.inputGroup}>
-          <Text style={styles.label}>Approximate Age</Text>
+          <View style={styles.attributeHeader}>
+            <Text style={styles.label}>Dog Breed / Breed-Type</Text>
+            {originalBreed && (
+              <View style={[styles.sourceBadge, breedCorrected ? styles.userEditedBadge : styles.aiPredictedBadge]}>
+                <Ionicons
+                  name={breedCorrected ? 'create-outline' : 'sparkles'}
+                  size={12}
+                  color={breedCorrected ? '#B45309' : colors.primaryDark}
+                />
+                <Text style={[styles.sourceBadgeText, breedCorrected ? styles.userEditedText : styles.aiPredictedText]}>
+                  {breedCorrected ? 'User-Corrected' : `AI (${(originalBreed.confidence * 100).toFixed(0)}%)`}
+                </Text>
+              </View>
+            )}
+          </View>
+
           <View style={styles.chipRow}>
-            {['Puppy (< 6 mos)', 'Young (6-12 mos)', 'Adult (1-4 years)', 'Senior (5+ years)'].map((opt) => {
+            {BREED_OPTIONS.map((opt) => {
+              const sel = breed === opt;
+              return (
+                <TouchableOpacity
+                  key={opt}
+                  onPress={() => setBreed(opt)}
+                  style={[styles.chip, sel && styles.chipSelected]}
+                >
+                  <Text style={[styles.chipText, sel && styles.chipTextSelected]}>{opt}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {breed === 'Recognised breed' && (
+            <View style={[styles.inputWrapper, { marginTop: 8 }]}>
+              <TextInput
+                style={styles.input}
+                placeholder="Specify recognised breed (e.g. Labrador Retriever mix, Spitz)"
+                placeholderTextColor={colors.textMuted}
+                value={customBreedName}
+                onChangeText={setCustomBreedName}
+              />
+            </View>
+          )}
+        </View>
+
+        {/* 2. ESTIMATED AGE GROUP (AI Populated + Editable) */}
+        <View style={styles.inputGroup}>
+          <View style={styles.attributeHeader}>
+            <Text style={styles.label}>Estimated Age Group</Text>
+            {originalAge && (
+              <View style={[styles.sourceBadge, ageGroupCorrected ? styles.userEditedBadge : styles.aiPredictedBadge]}>
+                <Ionicons
+                  name={ageGroupCorrected ? 'create-outline' : 'sparkles'}
+                  size={12}
+                  color={ageGroupCorrected ? '#B45309' : colors.primaryDark}
+                />
+                <Text style={[styles.sourceBadgeText, ageGroupCorrected ? styles.userEditedText : styles.aiPredictedText]}>
+                  {ageGroupCorrected ? 'User-Corrected' : `AI (${(originalAge.confidence * 100).toFixed(0)}%)`}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          <View style={styles.chipRow}>
+            {AGE_OPTIONS.map((opt) => {
               const sel = approximateAge === opt;
               return (
                 <TouchableOpacity
@@ -89,6 +321,81 @@ export default function ReportDetailsStep() {
                 </TouchableOpacity>
               );
             })}
+          </View>
+        </View>
+
+        {/* 3. COAT COLOUR & MARKINGS (AI Populated + Editable) */}
+        <View style={styles.inputGroup}>
+          <View style={styles.attributeHeader}>
+            <Text style={styles.label}>Coat Colour & Markings</Text>
+            {originalCoat && (
+              <View style={[styles.sourceBadge, coatColourCorrected ? styles.userEditedBadge : styles.aiPredictedBadge]}>
+                <Ionicons
+                  name={coatColourCorrected ? 'create-outline' : 'sparkles'}
+                  size={12}
+                  color={coatColourCorrected ? '#B45309' : colors.primaryDark}
+                />
+                <Text style={[styles.sourceBadgeText, coatColourCorrected ? styles.userEditedText : styles.aiPredictedText]}>
+                  {coatColourCorrected ? 'User-Corrected' : `AI (${(originalCoat.confidence * 100).toFixed(0)}%)`}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          <View style={styles.chipRow}>
+            {COAT_OPTIONS.map((opt) => {
+              const sel = color.toLowerCase() === opt.toLowerCase();
+              return (
+                <TouchableOpacity
+                  key={opt}
+                  onPress={() => setColor(opt)}
+                  style={[styles.chip, sel && styles.chipSelected]}
+                >
+                  <Text style={[styles.chipText, sel && styles.chipTextSelected]}>{opt}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <View style={[styles.inputWrapper, { marginTop: 8 }]}>
+            <TextInput
+              style={styles.input}
+              placeholder="Specific markings (e.g. white chest star, black patches, docked tail)"
+              placeholderTextColor={colors.textMuted}
+              value={markings}
+              onChangeText={setMarkings}
+            />
+          </View>
+        </View>
+
+        {/* Low confidence review checkbox confirmation */}
+        {isLowConfidence && (
+          <TouchableOpacity
+            style={[styles.confirmReviewRow, reviewedLowConfidence && styles.confirmReviewRowActive]}
+            onPress={() => setReviewedLowConfidence(!reviewedLowConfidence)}
+          >
+            <Ionicons
+              name={reviewedLowConfidence ? 'checkbox' : 'square-outline'}
+              size={22}
+              color={reviewedLowConfidence ? colors.primary : colors.textMuted}
+            />
+            <Text style={styles.confirmReviewText}>
+              I have inspected and verified the predicted dog attributes above
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {/* Nickname / Tag */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Dog Nickname / Sighting Tag (Optional)</Text>
+          <View style={styles.inputWrapper}>
+            <TextInput
+              style={styles.input}
+              placeholder="e.g. Brownie, Shadow, or Area Stray #4"
+              placeholderTextColor={colors.textMuted}
+              value={nickname}
+              onChangeText={setNickname}
+            />
           </View>
         </View>
 
@@ -145,43 +452,28 @@ export default function ReportDetailsStep() {
           </View>
         </View>
 
-        {/* Color & Count */}
-        <View style={styles.twoCol}>
-          <View style={styles.col}>
-            <Text style={styles.label}>Color / Markings</Text>
-            <View style={styles.inputWrapper}>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. Brown & White"
-                placeholderTextColor={colors.textMuted}
-                value={color}
-                onChangeText={setColor}
-              />
-            </View>
-          </View>
-
-          <View style={styles.col}>
-            <Text style={styles.label}>Number of Dogs</Text>
-            <View style={styles.counterRow}>
-              <TouchableOpacity
-                style={styles.counterBtn}
-                onPress={() => setNumberOfDogs(Math.max(1, numberOfDogs - 1))}
-              >
-                <Ionicons name="remove" size={18} color={colors.textPrimary} />
-              </TouchableOpacity>
-              <Text style={styles.counterValue}>{numberOfDogs}</Text>
-              <TouchableOpacity
-                style={styles.counterBtn}
-                onPress={() => setNumberOfDogs(numberOfDogs + 1)}
-              >
-                <Ionicons name="add" size={18} color={colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
+        {/* Number of Dogs */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Number of Dogs</Text>
+          <View style={styles.counterRow}>
+            <TouchableOpacity
+              style={styles.counterBtn}
+              onPress={() => setNumberOfDogs(Math.max(1, numberOfDogs - 1))}
+            >
+              <Ionicons name="remove" size={18} color={colors.textPrimary} />
+            </TouchableOpacity>
+            <Text style={styles.counterValue}>{numberOfDogs} dog(s)</Text>
+            <TouchableOpacity
+              style={styles.counterBtn}
+              onPress={() => setNumberOfDogs(numberOfDogs + 1)}
+            >
+              <Ionicons name="add" size={18} color={colors.textPrimary} />
+            </TouchableOpacity>
           </View>
         </View>
 
         {/* Physical Status Checkboxes */}
-        <Text style={[styles.label, { marginTop: spacing.md }]}>Physical Observations</Text>
+        <Text style={[styles.label, { marginTop: spacing.md }]}>Physical & Health Observations</Text>
         <View style={styles.checkboxGroup}>
           <TouchableOpacity
             style={[styles.checkRow, visibleInjury && styles.checkRowActive]}
@@ -194,7 +486,7 @@ export default function ReportDetailsStep() {
             />
             <View style={styles.checkTextWrapper}>
               <Text style={styles.checkTitle}>Visible Injury / Trauma</Text>
-              <Text style={styles.checkSubtitle}>Wound, limping, bleeding, or burn marks</Text>
+              <Text style={styles.checkSubtitle}>Wound, limping, bleeding, burn, or open sore</Text>
             </View>
           </TouchableOpacity>
 
@@ -209,7 +501,7 @@ export default function ReportDetailsStep() {
             />
             <View style={styles.checkTextWrapper}>
               <Text style={styles.checkTitle}>Vaccination Collar or Ear Tag Visible</Text>
-              <Text style={styles.checkSubtitle}>Plastic or metal tag on collar or ear</Text>
+              <Text style={styles.checkSubtitle}>Plastic or metal identification tag visible</Text>
             </View>
           </TouchableOpacity>
 
@@ -231,7 +523,7 @@ export default function ReportDetailsStep() {
 
         {/* Behavior */}
         <View style={styles.inputGroup}>
-          <Text style={styles.label}>Dog Behavior</Text>
+          <Text style={styles.label}>Observed Behavior</Text>
           <View style={styles.chipRow}>
             {['Calm', 'Playful', 'Frightened / Hiding', 'Barking / Alert', 'Aggressive / Territorial'].map((b) => {
               const sel = behavior === b;
@@ -283,16 +575,174 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: spacing.base,
-    paddingBottom: 80,
+    paddingBottom: 90,
+  },
+  disclaimerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#F0F9FF',
+    borderWidth: 1,
+    borderColor: '#BAE6FD',
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    marginBottom: spacing.base,
+  },
+  disclaimerText: {
+    flex: 1,
+    fontSize: 11,
+    color: '#0369A1',
+    lineHeight: 15,
+  },
+  aiSummaryCard: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(99, 102, 241, 0.25)',
+    padding: spacing.md,
+    marginBottom: spacing.base,
+  },
+  aiSummaryHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  aiSummaryTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  aiSummaryTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primaryDark,
+  },
+  aiModelVersion: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: colors.textMuted,
+    backgroundColor: colors.surfaceSubtle,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: borderRadius.sm,
+  },
+  predictionsPillRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  predPill: {
+    flex: 1,
+    backgroundColor: colors.surfaceSubtle,
+    borderRadius: borderRadius.md,
+    padding: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  predPillLabel: {
+    fontSize: 10,
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    fontWeight: '600',
+  },
+  predPillValue: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginTop: 2,
+  },
+  predPillConf: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.primary,
+    marginTop: 2,
+  },
+  lowConfidenceAlert: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    borderRadius: borderRadius.md,
+    padding: 10,
+    marginTop: 10,
+  },
+  lowConfidenceTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#92400E',
+  },
+  lowConfidenceText: {
+    fontSize: 11,
+    color: '#B45309',
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  confirmReviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    marginBottom: spacing.base,
+  },
+  confirmReviewRowActive: {
+    borderColor: colors.primary,
+    backgroundColor: '#F0FDF4',
+  },
+  confirmReviewText: {
+    fontSize: 12,
+    color: colors.textPrimary,
+    fontWeight: '600',
+    flex: 1,
   },
   inputGroup: {
     marginBottom: spacing.base,
+  },
+  attributeHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
   },
   label: {
     fontSize: 13,
     fontWeight: '600',
     color: colors.textPrimary,
-    marginBottom: 6,
+  },
+  sourceBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: borderRadius.full,
+    borderWidth: 1,
+  },
+  aiPredictedBadge: {
+    backgroundColor: colors.primaryMuted,
+    borderColor: 'rgba(99, 102, 241, 0.4)',
+  },
+  aiPredictedText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.primaryDark,
+  },
+  userEditedBadge: {
+    backgroundColor: '#FEF3C7',
+    borderColor: '#FDE68A',
+  },
+  userEditedText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#92400E',
+  },
+  sourceBadgeText: {
+    fontSize: 10,
   },
   inputWrapper: {
     backgroundColor: colors.surface,

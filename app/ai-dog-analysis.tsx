@@ -271,6 +271,22 @@ export default function AIDogAnalysisScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        {/* Integrated Flow Callout Banner */}
+        <TouchableOpacity
+          style={styles.integratedBanner}
+          onPress={() => router.replace('/report')}
+          activeOpacity={0.88}
+        >
+          <Ionicons name="sparkles" size={20} color={colors.primaryLight} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.integratedBannerTitle}>Integrated Report a Dog Workflow</Text>
+            <Text style={styles.integratedBannerSub}>
+              Vision AI is directly embedded into the Report a Dog flow with worldwide location & auto-fill.
+            </Text>
+          </View>
+          <Ionicons name="arrow-forward" size={18} color={colors.primaryLight} />
+        </TouchableOpacity>
+
         {/* Error Banner */}
         {errorMsg ? (
           <View style={styles.errorBox}>
@@ -716,6 +732,28 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.status.red,
     flex: 1,
+  },
+  integratedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: 'rgba(99, 102, 241, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(99, 102, 241, 0.35)',
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.base,
+  },
+  integratedBannerTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primaryLight,
+  },
+  integratedBannerSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 15,
   },
   sectionCard: {
     backgroundColor: colors.surface,

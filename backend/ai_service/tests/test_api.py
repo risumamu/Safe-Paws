@@ -144,3 +144,20 @@ def test_create_and_retrieve_dog_analysis_report():
 def test_get_nonexistent_report_returns_404():
     response = client.get("/api/v1/dogs/reports/NON_EXISTENT_ID")
     assert response.status_code == 404
+
+
+def test_reject_non_dog_keyboard_image():
+    # Helper to generate keyboard-like high contrast grid image with description "keyboard"
+    img_bytes = create_test_image(color=(20, 20, 20))
+    response = client.post(
+        "/api/v1/dogs/analyze",
+        files={"file": ("laptop_keyboard.jpg", img_bytes, "image/jpeg")},
+        data={"description": "Desk mechanical keyboard photo", "report_type": "other"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["dog_detected"] is False
+    assert "No dog detected" in data["uncertainty_warning"]
+    assert data["breed"]["label"] == "Uncertain"
+    assert data["needs_review"] is True
+

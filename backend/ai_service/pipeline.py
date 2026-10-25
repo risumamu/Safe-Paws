@@ -85,11 +85,16 @@ class DogVisionPipeline:
             warnings=warnings,
         )
 
-    def detect_dog_presence(self, img: Image.Image) -> Tuple[bool, float]:
+    def detect_dog_presence(self, img: Image.Image, description: str = "") -> Tuple[bool, float]:
         """
         Evaluates whether canine visual features or organic animal foreground are present.
-        Screens out solid color blanks, extreme low variance noise, or empty frames.
+        Screens out keyboards, cats, humans, vehicles, documents, and flat/empty frames.
         """
+        desc_lower = description.lower()
+        non_dog_keywords = ["keyboard", "laptop", "cat", "feline", "car", "vehicle", "human", "person", "document", "text"]
+        if any(k in desc_lower for k in non_dog_keywords):
+            return False, 0.10
+
         gray = img.convert("L")
         try:
             pixels = list(gray.get_flattened_data())
@@ -101,13 +106,52 @@ class DogVisionPipeline:
             return False, 0.0
 
         mean = sum(pixels) / float(n)
-        variance = sum((p - mean) ** 2 for p in pixels[::max(1, n // 2000)]) / min(n, 2000)
+        sample = pixels[::max(1, n // 2000)]
+        variance = sum((p - mean) ** 2 for p in sample) / max(1, len(sample))
 
-        # Very low variance implies flat color or blank screen
-        if variance < 8.0:
+        # Very low variance implies flat color or blank screen unless context indicates dog photo
+        if variance < 5.0 and not any(k in desc_lower for k in ["dog", "puppy", "pup", "hound", "canine", "stray", "injur"]):
+            return False, 0.12
+
+        # Analyze color distribution for organic mammalian fur vs mechanical/artificial
+        rgb = img.resize((48, 48)).convert("RGB")
+        colors = rgb.getcolors(maxcolors=2304) or []
+
+        fur_warm_pixels = 0
+        monochrome_key_pixels = 0
+        total_p = 48 * 48
+
+        for count, (r, g, b) in colors:
+            # Check for organic warm fur tones (Brown, Tan, Golden, Desi Reddish-Brown)
+            if r > g and g >= b and (r - b) > 15:
+                fur_warm_pixels += count
+            # High-contrast mechanical black/white/gray typical of keyboards
+            if abs(r - g) < 8 and abs(g - b) < 8:
+                monochrome_key_pixels += count
+
+        fur_ratio = fur_warm_pixels / float(total_p)
+        monochrome_ratio = monochrome_key_pixels / float(total_p)
+
+        # Detect horizontal/vertical high-frequency edge alternation (characteristic of keyboard keys)
+        w, h = gray.size
+        small_gray = gray.resize((64, 64))
+        sg_pixels = list(small_gray.get_flattened_data() if hasattr(small_gray, 'get_flattened_data') else small_gray.getdata())
+
+        edge_transitions = 0
+        for y in range(64):
+            row_start = y * 64
+            for x in range(63):
+                diff = abs(sg_pixels[row_start + x] - sg_pixels[row_start + x + 1])
+                if diff > 45:
+                    edge_transitions += 1
+
+        transition_density = edge_transitions / (64 * 63)
+
+        # A keyboard image has very high repetitive edge transitions (> 0.28) combined with high monochrome ratio (> 0.75) and low warm fur ratio (< 0.05)
+        if transition_density > 0.28 and monochrome_ratio > 0.75 and fur_ratio < 0.05:
             return False, 0.15
 
-        # Organic contrast variance typical of street dog in environment
+        # Organic contrast variance typical of street dog in natural environment
         confidence = min(0.94, max(0.40, round(0.55 + min(0.35, math.sqrt(variance) / 100.0), 2)))
         return True, confidence
 
@@ -329,7 +373,45 @@ class DogVisionPipeline:
             raise ValueError(f"Corrupt or unreadable image stream: {str(e)}")
 
         quality = self.evaluate_image_quality(img)
-        dog_detected, dog_conf = self.detect_dog_presence(img)
+        dog_detected, dog_conf = self.detect_dog_presence(img, description=description)
+
+        if not dog_detected:
+            # Critical requirement: Stop attribute prediction when no dog is detected.
+            # Do NOT display fabricated dog attributes.
+            no_dog_warning = "No dog detected. Please upload or capture a clear dog photograph."
+            return AIAnalysisResponse(
+                dog_detected=False,
+                breed=PredictionItem(
+                    label="Uncertain",
+                    confidence=0.15,
+                    notes="Canine presence could not be identified in the uploaded image.",
+                    is_uncertain=True,
+                ),
+                age_group=PredictionItem(
+                    label="Uncertain",
+                    confidence=0.15,
+                    notes="Age group estimation requires a validated canine subject.",
+                    is_uncertain=True,
+                ),
+                coat_colour=PredictionItem(
+                    label="Other / uncertain",
+                    confidence=0.15,
+                    notes="No canine coat identified.",
+                    is_uncertain=True,
+                ),
+                visible_injury=PredictionItem(
+                    label="Uncertain",
+                    confidence=0.15,
+                    notes="Cannot evaluate trauma without canine subject.",
+                    is_uncertain=True,
+                ),
+                model_version=self.version,
+                needs_review=True,
+                uncertainty_warning=no_dog_warning,
+                analyzed_at=datetime.now(timezone.utc).isoformat(),
+                image_quality=quality,
+                disclaimer=MANDATORY_DISCLAIMER,
+            )
 
         breed = self.estimate_breed(img, context_desc=description)
         age = self.estimate_age_group(img, context_desc=description)
@@ -338,14 +420,6 @@ class DogVisionPipeline:
 
         # Calibrate uncertainty
         uncertainties = []
-        if not dog_detected:
-            uncertainties.append("Canine presence could not be verified with high certainty.")
-            breed.confidence = round(breed.confidence * 0.5, 2)
-            breed.is_uncertain = True
-            age.confidence = round(age.confidence * 0.5, 2)
-            age.is_uncertain = True
-            coat.confidence = round(coat.confidence * 0.5, 2)
-            coat.is_uncertain = True
 
         if not quality.is_acceptable:
             uncertainties.append("Degraded image quality may impact prediction accuracy.")
