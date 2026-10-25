@@ -6,6 +6,7 @@ coat coloration analysis, image quality scoring, uncertainty telemetry, and repo
 
 from datetime import datetime, timezone
 import uuid
+import base64
 from typing import Optional, List, Dict
 from fastapi import FastAPI, File, UploadFile, Form, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,6 +17,7 @@ from .models import (
     HealthStatusResponse,
     DogAnalysisReportCreate,
     DogAnalysisReportResponse,
+    Base64AnalysisRequest,
 )
 from .pipeline import pipeline, MODEL_VERSION
 
@@ -119,6 +121,52 @@ async def analyze_dog_image(
             report_type=report_type or "",
         )
         return result
+    except ValueError as ve:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(ve),
+        )
+    except Exception as err:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An error occurred inside the vision inference pipeline.",
+        )
+
+
+@app.post(
+    "/api/v1/dogs/analyze-base64",
+    response_model=AIAnalysisResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Analyze Dog Image via Base64 JSON Payload",
+    description="Accepts base64 encoded image string, ideal for cross-platform React Native and mobile networks.",
+)
+async def analyze_dog_image_base64(payload: Base64AnalysisRequest):
+    raw_str = payload.image_base64
+    if "," in raw_str:
+        raw_str = raw_str.split(",", 1)[1]
+    try:
+        image_bytes = base64.b64decode(raw_str)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid base64 payload: {str(e)}",
+        )
+    if len(image_bytes) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The decoded image payload is empty.",
+        )
+    if len(image_bytes) > MAX_FILE_SIZE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"File exceeds maximum permissible size of {MAX_FILE_SIZE_BYTES // (1024 * 1024)}MB.",
+        )
+    try:
+        return pipeline.analyze(
+            image_bytes=image_bytes,
+            description=payload.description or "",
+            report_type=payload.report_type or "",
+        )
     except ValueError as ve:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

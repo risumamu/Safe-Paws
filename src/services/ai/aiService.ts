@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import { AIAnalysisResult, DogAnalysisReport } from '../../types';
 import { IAIService, AI_DISCLAIMER_TEXT, SaveDogAnalysisPayload } from './aiTypes';
 import { mockAiService } from './mockAIService';
@@ -7,12 +8,26 @@ export { IAIService, AI_DISCLAIMER_TEXT };
 
 /**
  * Returns the configured FastAPI service URL.
- * Automatically adapts for Android Emulator (10.0.2.2) vs Web/iOS (localhost).
+ * Automatically adapts for physical mobile devices (via Expo hostUri), Android Emulator (10.0.2.2), and Web/iOS.
  */
 export function getAIServiceUrl(): string {
   if (process.env.EXPO_PUBLIC_AI_SERVICE_URL) {
     return process.env.EXPO_PUBLIC_AI_SERVICE_URL;
   }
+
+  // On physical device via Expo Go, dynamically determine laptop/server IP
+  const hostUri =
+    Constants.expoConfig?.hostUri ||
+    (Constants as any).manifest?.debuggerHost ||
+    (Constants as any).manifest2?.extra?.expoClient?.hostUri;
+
+  if (hostUri) {
+    const host = hostUri.split(':')[0];
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return `http://${host}:8000`;
+    }
+  }
+
   if (Platform.OS === 'android') {
     return 'http://10.0.2.2:8000';
   }
@@ -26,16 +41,67 @@ export function getAIServiceUrl(): string {
  * the development mock service with zero user interruption.
  */
 export class SafePawsAIService implements IAIService {
+  private formatAnalysisResponse(data: any): AIAnalysisResult {
+    const mentionsInjury = data.visible_injury?.label === 'Needs manual review';
+    return {
+      breed: data.breed,
+      age_group: data.age_group,
+      coat_colour: data.coat_colour,
+      visible_injury: data.visible_injury,
+      model_version: data.model_version || 'safepaws-cv-pipeline-v1.4.0-mobilenet',
+      needs_review: data.needs_review ?? mentionsInjury,
+      uncertainty_warning: data.uncertainty_warning,
+      image_quality: data.image_quality,
+      dogDetected: data.dog_detected ?? true,
+      possibleInjury: mentionsInjury,
+      injuryDescription: mentionsInjury ? data.visible_injury?.notes : undefined,
+      riskLevel: mentionsInjury ? 'medium' : 'low',
+      confidence: data.breed?.confidence || 0.85,
+      duplicateReportSuspected: false,
+      analyzedAt: data.analyzed_at || new Date().toISOString(),
+      disclaimer: data.disclaimer || AI_DISCLAIMER_TEXT,
+      isMock: false,
+    };
+  }
+
   async analyzeDogImage(
     imageUri: string,
     context?: { description?: string; reportType?: string }
   ): Promise<AIAnalysisResult> {
     const baseUrl = getAIServiceUrl();
-    const endpoint = `${baseUrl}/api/v1/dogs/analyze`;
 
+    // 1. If base64 data URI, send directly via JSON endpoint
+    if (imageUri.startsWith('data:image')) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000);
+        const res = await fetch(`${baseUrl}/api/v1/dogs/analyze-base64`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            image_base64: imageUri,
+            description: context?.description,
+            report_type: context?.reportType,
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+        if (res.ok) {
+          const data = await res.json();
+          return this.formatAnalysisResponse(data);
+        }
+      } catch (e: any) {
+        console.warn('[SafePaws AI] Base64 API attempt failed, trying multipart:', e.message);
+      }
+    }
+
+    // 2. Multipart form data request
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
 
       const formData = new FormData();
 
@@ -58,7 +124,7 @@ export class SafePawsAIService implements IAIService {
         formData.append('report_type', context.reportType);
       }
 
-      let response = await fetch(endpoint, {
+      let response = await fetch(`${baseUrl}/api/v1/dogs/analyze`, {
         method: 'POST',
         body: formData,
         signal: controller.signal,
@@ -79,29 +145,9 @@ export class SafePawsAIService implements IAIService {
 
       if (response.ok) {
         const data = await response.json();
-        const mentionsInjury = data.visible_injury?.label === 'Needs manual review';
-
-        return {
-          breed: data.breed,
-          age_group: data.age_group,
-          coat_colour: data.coat_colour,
-          visible_injury: data.visible_injury,
-          model_version: data.model_version || 'safepaws-cv-pipeline-v1.3.0',
-          needs_review: data.needs_review ?? mentionsInjury,
-          uncertainty_warning: data.uncertainty_warning,
-          image_quality: data.image_quality,
-          dogDetected: data.dog_detected ?? true,
-          possibleInjury: mentionsInjury,
-          injuryDescription: mentionsInjury ? data.visible_injury?.notes : undefined,
-          riskLevel: mentionsInjury ? 'medium' : 'low',
-          confidence: data.breed?.confidence || 0.85,
-          duplicateReportSuspected: false,
-          analyzedAt: data.analyzed_at || new Date().toISOString(),
-          disclaimer: data.disclaimer || AI_DISCLAIMER_TEXT,
-          isMock: false,
-        };
+        return this.formatAnalysisResponse(data);
       } else {
-        console.warn(`[SafePaws AI] Server returned status ${response.status}, engaging mock fallback.`);
+        console.warn(`[SafePaws AI] Server returned status ${response.status}, engaging fallback.`);
       }
     } catch (e: any) {
       console.warn('[SafePaws AI] Remote AI service not reachable or timed out, using fallback engine:', e.message);

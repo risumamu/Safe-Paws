@@ -59,6 +59,13 @@ class CorrectionFlags(BaseModel):
     coat_colour_corrected: bool = Field(False, description="Whether user changed the coat colour prediction")
 
 
+class Base64AnalysisRequest(BaseModel):
+    image_base64: str = Field(..., description="Base64 encoded JPEG, PNG, or WebP photograph")
+    description: Optional[str] = Field(None, description="Optional incident description notes")
+    report_type: Optional[str] = Field(None, description="Optional incident category")
+
+
+
 class ReportLocation(BaseModel):
     latitude: Optional[float] = Field(None, description="GPS Latitude")
     longitude: Optional[float] = Field(None, description="GPS Longitude")
