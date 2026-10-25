@@ -37,7 +37,8 @@ describe('SafePaws AI — Location & Reverse Geocoding Utilities', () => {
 
     const tokyoResults = await searchWorldwideLocations('Tokyo');
     expect(tokyoResults.length).toBeGreaterThan(0);
-    expect(tokyoResults[0].displayName).toContain('Tokyo');
+    expect(tokyoResults[0].latitude).toBeCloseTo(35.67, 0);
+    expect(tokyoResults[0].displayName.length).toBeGreaterThan(0);
 
     const newYorkResults = await searchWorldwideLocations('New York');
     expect(newYorkResults.length).toBeGreaterThan(0);

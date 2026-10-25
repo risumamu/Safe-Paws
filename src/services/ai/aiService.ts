@@ -1,10 +1,19 @@
 import { Platform } from 'react-native';
-import Constants from 'expo-constants';
 import { AIAnalysisResult, DogAnalysisReport } from '../../types';
 import { IAIService, AI_DISCLAIMER_TEXT, SaveDogAnalysisPayload } from './aiTypes';
 import { mockAiService } from './mockAIService';
 
 export { IAIService, AI_DISCLAIMER_TEXT };
+
+function getHostUri(): string | undefined {
+  try {
+    const Constants = require('expo-constants');
+    const config = Constants.default || Constants;
+    return config?.expoConfig?.hostUri || config?.manifest?.debuggerHost || config?.manifest2?.extra?.expoClient?.hostUri;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Returns the configured FastAPI service URL.
@@ -16,10 +25,7 @@ export function getAIServiceUrl(): string {
   }
 
   // On physical device via Expo Go, dynamically determine laptop/server IP
-  const hostUri =
-    Constants.expoConfig?.hostUri ||
-    (Constants as any).manifest?.debuggerHost ||
-    (Constants as any).manifest2?.extra?.expoClient?.hostUri;
+  const hostUri = getHostUri();
 
   if (hostUri) {
     const host = hostUri.split(':')[0];
