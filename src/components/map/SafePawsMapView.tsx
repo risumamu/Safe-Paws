@@ -46,6 +46,7 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
   interactive = true,
 }) => {
   const [loading, setLoading] = useState(true);
+  const [mapReady, setMapReady] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const webViewRef = useRef<any>(null);
 
@@ -63,8 +64,11 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob:;" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -439,7 +443,18 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
         subdomains: ['0', '1', '2', '3'],
         maxZoom: 20,
         attribution: '&copy; Google Maps'
-      }).addTo(map);
+      });
+
+      // Resilient fallback to CartoDB Voyager tiles if Google tiles fail
+      currentTileLayer.on('tileerror', function(error, tile) {
+        if (!tile._fallbackTried) {
+          tile._fallbackTried = true;
+          var coords = error.coords;
+          tile.src = 'https://a.basemaps.cartocdn.com/rastertiles/voyager/' + coords.z + '/' + coords.x + '/' + coords.y + '.png';
+        }
+      });
+
+      currentTileLayer.addTo(map);
     }
 
     // High Accuracy GPS to find house location
@@ -504,7 +519,8 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
           dragging: interactive,
           touchZoom: interactive,
           scrollWheelZoom: interactive,
-          doubleClickZoom: interactive
+          doubleClickZoom: interactive,
+          tap: false
         });
 
         switchLayer(currentLayerType);
@@ -535,6 +551,18 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
               handleInMapSearch();
             }
           });
+        }
+
+        // Force Leaflet recalculation of viewport bounds
+        map.invalidateSize();
+        setTimeout(function() { if (map) map.invalidateSize(); }, 150);
+        setTimeout(function() { if (map) map.invalidateSize(); }, 500);
+        setTimeout(function() { if (map) map.invalidateSize(); }, 1200);
+        window.addEventListener('resize', function() { if (map) map.invalidateSize(); });
+
+        // Drain any messages queued before map initialization
+        while (pendingMessages.length > 0) {
+          processMessage(pendingMessages.shift());
         }
 
         notifyParent({ type: 'MAP_READY' });
@@ -710,38 +738,60 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       });
     }
 
+    var pendingMessages = [];
+
+    function processMessage(data) {
+      if (!data || !map) return;
+
+      if (data.type === 'FLY_TO') {
+        map.flyTo([data.latitude, data.longitude], data.zoom || 16, { duration: 1.2 });
+      } else if (data.type === 'SELECT_PIN') {
+        var marker = markers[data.pinId];
+        if (marker) {
+          map.flyTo(marker.getLatLng(), 16, { duration: 1.0 });
+          marker.openPopup();
+        }
+      } else if (data.type === 'UPDATE_PINS') {
+        pinsData = data.pins || [];
+        renderPins(pinsData);
+      } else if (data.type === 'UPDATE_PICKER') {
+        updatePickerPosition(data.latitude, data.longitude, false, data.address);
+        if (map) {
+          map.flyTo([data.latitude, data.longitude], Math.max(map.getZoom() || 14, 17), { duration: 1.0 });
+        }
+      }
+    }
+
     // Handle messages from parent React Native component
     window.addEventListener('message', function(event) {
       try {
         var data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-        if (!data || !map) return;
-
-        if (data.type === 'FLY_TO') {
-          map.flyTo([data.latitude, data.longitude], data.zoom || 16, { duration: 1.2 });
-        } else if (data.type === 'SELECT_PIN') {
-          var marker = markers[data.pinId];
-          if (marker) {
-            map.flyTo(marker.getLatLng(), 16, { duration: 1.0 });
-            marker.openPopup();
-          }
-        } else if (data.type === 'UPDATE_PINS') {
-          pinsData = data.pins || [];
-          renderPins(pinsData);
-        } else if (data.type === 'UPDATE_PICKER') {
-          updatePickerPosition(data.latitude, data.longitude, false, data.address);
-          if (map) {
-            map.flyTo([data.latitude, data.longitude], Math.max(map.getZoom() || 14, 17), { duration: 1.0 });
-          }
+        if (!data) return;
+        if (!map) {
+          pendingMessages.push(data);
+          return;
         }
+        processMessage(data);
       } catch (e) {
         console.warn('Map message handler error:', e);
       }
     });
 
+    function checkAndInit(attempts) {
+      attempts = attempts || 0;
+      if (typeof L !== 'undefined' && L.map) {
+        initMap();
+      } else if (attempts < 120) {
+        setTimeout(function() { checkAndInit(attempts + 1); }, 50);
+      } else {
+        console.error('SafePaws: Leaflet library failed to load from CDN.');
+      }
+    }
+
     if (document.readyState === 'complete' || document.readyState === 'interactive') {
-      setTimeout(initMap, 50);
+      checkAndInit();
     } else {
-      window.addEventListener('DOMContentLoaded', initMap);
+      window.addEventListener('DOMContentLoaded', function() { checkAndInit(); });
     }
   </script>
 </body>
@@ -755,6 +805,20 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
 
       if (data.type === 'MAP_READY') {
         setLoading(false);
+        setMapReady(true);
+        if (pins && pins.length > 0) {
+          postMessageToMap({ type: 'UPDATE_PINS', pins });
+        }
+        if (selectedPinId) {
+          postMessageToMap({ type: 'SELECT_PIN', pinId: selectedPinId });
+        }
+        if (pickerMode && selectedCoordinate) {
+          postMessageToMap({
+            type: 'UPDATE_PICKER',
+            latitude: selectedCoordinate.latitude,
+            longitude: selectedCoordinate.longitude,
+          });
+        }
       } else if (data.type === 'PIN_SELECTED' && onSelectPin) {
         const found = pins.find((p) => p.id === data.pinId);
         if (found) {
@@ -830,6 +894,7 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
           ref={iframeRef}
           srcDoc={generateMapHtml()}
           title={`SafePaws Google Maps GIS ${mapContainerId}`}
+          allow="geolocation; fullscreen; clipboard-read; clipboard-write"
           style={{
             width: '100%',
             height: '100%',
@@ -846,11 +911,19 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
               <WebView
                 ref={webViewRef}
                 originWhitelist={['*']}
-                source={{ html: generateMapHtml() }}
+                source={{
+                  html: generateMapHtml(),
+                  baseUrl: Platform.OS === 'android' ? 'https://localhost' : undefined,
+                }}
                 onMessage={(e: any) => handleIncomingMessage(e.nativeEvent.data)}
                 style={styles.webView}
                 javaScriptEnabled={true}
                 domStorageEnabled={true}
+                allowFileAccess={true}
+                allowUniversalAccessFromFileURLs={true}
+                mixedContentMode="always"
+                scrollEnabled={false}
+                overScrollMode="never"
                 startInLoadingState={true}
                 renderLoading={() => (
                   <View style={styles.loadingContainer}>
