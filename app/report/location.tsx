@@ -15,6 +15,7 @@ import { StepperHeader } from '../../src/components/StepperHeader';
 import { Button } from '../../src/components/Button';
 import { useReportDraft } from '../../src/context/ReportDraftContext';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
+import { SafePawsMapView } from '../../src/components/map';
 import {
   getCurrentLiveLocation,
   reverseGeocodeLocation,
@@ -127,19 +128,10 @@ export default function ReportLocationStep() {
   /**
    * Interactive GIS map tap: updates pin coordinates and reverse-geocodes.
    */
-  const handleMapSurfaceTap = async (event: any) => {
-    const { locationX, locationY } = event.nativeEvent;
-    // Map tap relative to center of a 300x160 surface
-    const offsetX = (locationX - 150) / 150;
-    const offsetY = (locationY - 80) / 80;
+  const handleLocationSelect = async (coords: { latitude: number; longitude: number }) => {
+    const newLat = parseFloat(coords.latitude.toFixed(5));
+    const newLon = parseFloat(coords.longitude.toFixed(5));
 
-    const baseLat = latitude || 40.7128; // Default NY if uninitialized
-    const baseLon = longitude || -74.0060;
-
-    const newLat = parseFloat((baseLat + offsetY * 0.015).toFixed(5));
-    const newLon = parseFloat((baseLon + offsetX * 0.015).toFixed(5));
-
-    setPinOffset({ x: offsetX * 40, y: offsetY * 20 });
     setLatitude(newLat);
     setLongitude(newLon);
     setLocationSource('manual_map');
@@ -269,38 +261,24 @@ export default function ReportLocationStep() {
         {/* Interactive GIS Map & Pin Visualizer */}
         <Text style={[styles.sectionLabel, { marginTop: spacing.md }]}>Interactive Location Pin</Text>
         <View style={styles.mapContainer}>
-          <TouchableOpacity
-            style={styles.mapSurface}
-            activeOpacity={0.95}
-            onPress={handleMapSurfaceTap}
-          >
-            {/* Grid Pattern */}
-            <View style={styles.mapGridLines} />
-
-            {/* Sighting Location Pin */}
-            <View
-              style={[
-                styles.mapPinContainer,
-                { transform: [{ translateX: pinOffset.x }, { translateY: pinOffset.y }] },
-              ]}
-            >
-              <View style={styles.pinRadarPulse} />
-              <View style={styles.pinMarkerIcon}>
-                <Ionicons name="paw" size={16} color="#FFFFFF" />
-              </View>
-              <View style={styles.pinCallout}>
-                <Text style={styles.pinCalloutText} numberOfLines={1}>
-                  {address || 'Tap to position sighting pin'}
-                </Text>
-              </View>
-            </View>
-
+          <View style={styles.realMapSurface}>
+            <SafePawsMapView
+              pickerMode={true}
+              selectedCoordinate={latitude && longitude ? { latitude, longitude } : { latitude: 13.0827, longitude: 80.2707 }}
+              onLocationSelect={handleLocationSelect}
+              initialLatitude={latitude || 13.0827}
+              initialLongitude={longitude || 80.2707}
+              initialZoom={14}
+              mapTheme="dark"
+              showControls={true}
+              style={{ width: '100%', height: '100%' }}
+            />
             {/* Instruction pill */}
             <View style={styles.mapTapHint}>
               <Ionicons name="finger-print-outline" size={12} color="#FFFFFF" />
-              <Text style={styles.mapTapHintText}>Tap map surface to move pin</Text>
+              <Text style={styles.mapTapHintText}>Tap or drag pin to fine-tune sighting spot</Text>
             </View>
-          </TouchableOpacity>
+          </View>
 
           {/* Sighting Address Detail Card */}
           <View style={styles.locationDetailCard}>
@@ -496,6 +474,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1.2,
     borderColor: colors.border,
+  },
+  realMapSurface: {
+    height: 240,
+    width: '100%',
+    position: 'relative',
+    overflow: 'hidden',
+    backgroundColor: '#080C16',
   },
   mapSurface: {
     height: 180,

@@ -5,29 +5,21 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  FlatList,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, borderRadius, spacing } from '../../../src/theme/colors';
-import { Dog, Report, BiteIncident } from '../../../src/types';
 import { getAllDogs } from '../../../src/services/dogs/dogService';
 import { getAllReports } from '../../../src/services/reports/reportService';
 import { getAllIncidents } from '../../../src/services/incidents/incidentService';
 import { StatusBadge, BadgeTone } from '../../../src/components/StatusBadge';
+import { SafePawsMapView, MapPin } from '../../../src/components/map';
+import { SpatialBackground, SpatialGlassCard } from '../../../src/components/spatial';
 
 type MapFilter = 'all' | 'injured' | 'hotspots' | 'vaccinated' | 'rescues';
 
-interface MapPinItem {
-  id: string;
-  type: 'dog' | 'report' | 'incident';
-  title: string;
-  subtitle: string;
-  latitude: number;
-  longitude: number;
-  tone: BadgeTone;
-  badgeLabel: string;
-  severity?: string;
+interface MapPinItem extends MapPin {
   targetRoute: string;
 }
 
@@ -36,6 +28,7 @@ export default function InteractiveCommunityMapScreen() {
   const [filter, setFilter] = useState<MapFilter>('all');
   const [pins, setPins] = useState<MapPinItem[]>([]);
   const [selectedPin, setSelectedPin] = useState<MapPinItem | null>(null);
+  const [mapTheme, setMapTheme] = useState<'dark' | 'light'>('dark');
 
   useEffect(() => {
     async function loadMapData() {
@@ -57,9 +50,10 @@ export default function InteractiveCommunityMapScreen() {
           subtitle: d.address,
           latitude: d.latitude,
           longitude: d.longitude,
-          tone: isVaccinated ? 'green' : 'red',
+          tone: isVaccinated ? 'green' : 'orange',
           badgeLabel: isVaccinated ? 'Vaccinated' : 'Unvaccinated',
           targetRoute: `/dog/${d.dogId}`,
+          photoUrl: d.photoUrl,
         });
       });
 
@@ -72,9 +66,10 @@ export default function InteractiveCommunityMapScreen() {
           subtitle: r.address,
           latitude: r.latitude,
           longitude: r.longitude,
-          tone: r.priority === 'emergency' || r.priority === 'high' ? 'red' : 'orange',
+          tone: r.priority === 'emergency' || r.priority === 'high' ? 'red' : 'blue',
           badgeLabel: r.status.replace('_', ' ').toUpperCase(),
           targetRoute: `/(citizen)/reports/${r.reportId}`,
+          photoUrl: r.photoUrl,
         });
       });
 
@@ -114,15 +109,35 @@ export default function InteractiveCommunityMapScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Top Header */}
+      <SpatialBackground />
+
+      {/* Top Glass Header Bar */}
       <View style={styles.topBar}>
-        <View>
+        <View style={styles.topTitleGroup}>
           <Text style={styles.topTitle}>🗺 Community GIS Map</Text>
-          <Text style={styles.topSubtitle}>Dog sightings, bite hotspots, & active rescue zones</Text>
+          <Text style={styles.topSubtitle}>Live dog sightings, bite hotspots, & rescue zones</Text>
         </View>
-        <View style={styles.hotspotLegend}>
-          <View style={styles.legendDot} />
-          <Text style={styles.legendText}>Live GIS</Text>
+
+        <View style={styles.topActionsRow}>
+          {/* Map Layer Theme Switch */}
+          <TouchableOpacity
+            style={styles.themeToggleBtn}
+            onPress={() => setMapTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name={mapTheme === 'dark' ? 'sunny' : 'moon'}
+              size={15}
+              color={mapTheme === 'dark' ? '#FBBF24' : '#94A3B8'}
+            />
+            <Text style={styles.themeToggleText}>{mapTheme === 'dark' ? 'Cyber' : 'Street'}</Text>
+          </TouchableOpacity>
+
+          {/* Live Indicator */}
+          <View style={styles.hotspotLegend}>
+            <View style={styles.legendDot} />
+            <Text style={styles.legendText}>Live GIS</Text>
+          </View>
         </View>
       </View>
 
@@ -154,71 +169,96 @@ export default function InteractiveCommunityMapScreen() {
 
       {/* Interactive Map Visualizer Surface */}
       <View style={styles.mapSurface}>
-        {/* Stylized Grid Lines */}
-        <View style={styles.gridOverlay} />
+        {/* Real OpenStreetMap / CartoDB Map View */}
+        <SafePawsMapView
+          pins={filteredPins}
+          selectedPinId={selectedPin?.id}
+          onSelectPin={(pin) => setSelectedPin(pin as MapPinItem)}
+          mapTheme={mapTheme}
+          initialLatitude={selectedPin ? selectedPin.latitude : 13.0827}
+          initialLongitude={selectedPin ? selectedPin.longitude : 80.2707}
+          initialZoom={13}
+          showControls={true}
+          style={StyleSheet.absoluteFill}
+        />
 
-        {/* Pin Markers Grid */}
-        <ScrollView contentContainerStyle={styles.pinsGrid}>
-          {filteredPins.map((pin) => {
-            const isSelected = selectedPin?.id === pin.id;
-            return (
-              <TouchableOpacity
-                key={pin.id}
-                activeOpacity={0.8}
-                onPress={() => setSelectedPin(pin)}
-                style={[
-                  styles.markerNode,
-                  isSelected && styles.markerNodeSelected,
-                  pin.type === 'incident' && styles.markerNodeEmergency,
-                ]}
-              >
-                <Ionicons
-                  name={
-                    pin.type === 'incident'
-                      ? 'warning'
-                      : pin.type === 'report'
-                      ? 'navigate'
-                      : 'paw'
-                  }
-                  size={16}
-                  color={isSelected ? '#FFFFFF' : colors.primary}
-                />
-                <Text
+        {/* Quick Marker Floating Chips Overlay */}
+        <View style={styles.floatingChipsOverlay}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
+            {filteredPins.map((pin) => {
+              const isSelected = selectedPin?.id === pin.id;
+              const isEmergency = pin.type === 'incident';
+              return (
+                <TouchableOpacity
+                  key={pin.id}
+                  activeOpacity={0.8}
+                  onPress={() => setSelectedPin(pin)}
                   style={[
-                    styles.markerLabel,
-                    isSelected && { color: '#FFFFFF', fontWeight: '700' },
+                    styles.markerNode,
+                    isSelected && styles.markerNodeSelected,
+                    isEmergency && styles.markerNodeEmergency,
                   ]}
-                  numberOfLines={1}
                 >
-                  {pin.id}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+                  <Ionicons
+                    name={
+                      pin.type === 'incident'
+                        ? 'warning'
+                        : pin.type === 'report'
+                        ? 'navigate'
+                        : 'paw'
+                    }
+                    size={13}
+                    color={isSelected ? '#FFFFFF' : isEmergency ? '#EF4444' : '#38BDF8'}
+                  />
+                  <Text
+                    style={[
+                      styles.markerLabel,
+                      isSelected && { color: '#FFFFFF', fontWeight: '700' },
+                      isEmergency && !isSelected && { color: '#F87171' },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {pin.id}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
       </View>
 
-      {/* Selected Marker Bottom Card */}
+      {/* Selected Marker Spatial Glass Drawer */}
       {selectedPin ? (
-        <View style={styles.detailDrawer}>
-          <View style={styles.drawerHeader}>
-            <View style={styles.drawerTitleRow}>
-              <Text style={styles.drawerTitle}>{selectedPin.title}</Text>
-              <StatusBadge label={selectedPin.badgeLabel} tone={selectedPin.tone} size="small" />
+        <View style={styles.drawerContainer}>
+          <SpatialGlassCard zLevel={3} borderRadius={24} style={styles.detailGlassCard}>
+            <View style={styles.drawerHeader}>
+              <View style={styles.drawerTitleRow}>
+                <Text style={styles.drawerTitle} numberOfLines={1}>
+                  {selectedPin.title}
+                </Text>
+                <StatusBadge
+                  label={selectedPin.badgeLabel || selectedPin.type}
+                  tone={(selectedPin.tone as BadgeTone) || 'blue'}
+                  size="small"
+                />
+              </View>
+              <Text style={styles.drawerSubtitle} numberOfLines={1}>
+                {selectedPin.subtitle || 'Registered location'}
+              </Text>
+              <Text style={styles.gpsText}>
+                📍 Coordinates: {selectedPin.latitude.toFixed(4)}° N, {selectedPin.longitude.toFixed(4)}° E
+              </Text>
             </View>
-            <Text style={styles.drawerSubtitle}>{selectedPin.subtitle}</Text>
-            <Text style={styles.gpsText}>
-              GPS Coordinates: {selectedPin.latitude.toFixed(4)}° N, {selectedPin.longitude.toFixed(4)}° E
-            </Text>
-          </View>
 
-          <TouchableOpacity
-            style={styles.inspectBtn}
-            onPress={() => router.push(selectedPin.targetRoute as any)}
-          >
-            <Text style={styles.inspectBtnText}>View Full Details & Action</Text>
-            <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.inspectBtn}
+              onPress={() => router.push(selectedPin.targetRoute as any)}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.inspectBtnText}>View Full Details & Action</Text>
+              <Ionicons name="arrow-forward" size={15} color="#FFFFFF" />
+            </TouchableOpacity>
+          </SpatialGlassCard>
         </View>
       ) : null}
     </View>
@@ -228,54 +268,83 @@ export default function InteractiveCommunityMapScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: '#080C16',
   },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: spacing.base,
-    paddingTop: 48,
-    paddingBottom: spacing.md,
-    backgroundColor: colors.surface,
+    paddingTop: Platform.OS === 'web' ? 16 : 48,
+    paddingBottom: spacing.sm,
+    backgroundColor: 'rgba(8, 12, 22, 0.85)',
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+    zIndex: 10,
+  },
+  topTitleGroup: {
+    flex: 1,
   },
   topTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: '#F8FAFC',
+    letterSpacing: -0.3,
   },
   topSubtitle: {
     fontSize: 11,
-    color: colors.textSecondary,
+    color: '#94A3B8',
     marginTop: 2,
+  },
+  topActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  themeToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: borderRadius.full,
+  },
+  themeToggleText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#E2E8F0',
   },
   hotspotLegend: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: colors.primaryMuted,
-    paddingHorizontal: 10,
+    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.3)',
+    paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: borderRadius.full,
   },
   legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.status.green,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#10B981',
   },
   legendText: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.primaryDark,
+    color: '#34D399',
   },
   filterRow: {
-    backgroundColor: colors.surface,
-    paddingVertical: spacing.sm,
+    backgroundColor: 'rgba(8, 12, 22, 0.75)',
+    paddingVertical: spacing.xs + 2,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    zIndex: 10,
   },
   filterScroll: {
     paddingHorizontal: spacing.base,
@@ -285,117 +354,117 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: borderRadius.full,
-    backgroundColor: colors.surfaceSubtle,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   filterChipActive: {
-    backgroundColor: colors.primaryMuted,
-    borderColor: colors.primary,
+    backgroundColor: 'rgba(56, 189, 248, 0.2)',
+    borderColor: '#38BDF8',
   },
   filterText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: '#94A3B8',
   },
   filterTextActive: {
-    color: colors.primaryDark,
+    color: '#38BDF8',
     fontWeight: '700',
   },
   mapSurface: {
     flex: 1,
-    backgroundColor: '#E2E8F0',
     position: 'relative',
-    overflow: 'hidden',
+    backgroundColor: '#080C16',
   },
-  gridOverlay: {
-    ...StyleSheet.absoluteFill,
-    opacity: 0.1,
+  floatingChipsOverlay: {
+    position: 'absolute',
+    top: 10,
+    left: 0,
+    right: 0,
+    zIndex: 20,
+    pointerEvents: 'box-none',
   },
-  pinsGrid: {
-    padding: spacing.base,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+  chipsScroll: {
+    paddingHorizontal: spacing.base,
+    gap: 8,
   },
   markerNode: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: borderRadius.lg,
+    gap: 5,
+    backgroundColor: 'rgba(15, 23, 42, 0.88)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: borderRadius.full,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
   },
   markerNodeSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primaryDark,
+    backgroundColor: '#2563EB',
+    borderColor: '#60A5FA',
   },
   markerNodeEmergency: {
-    borderColor: colors.status.red,
-    backgroundColor: '#FFF5F5',
+    borderColor: 'rgba(239, 68, 68, 0.6)',
+    backgroundColor: 'rgba(239, 68, 68, 0.18)',
   },
   markerLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#E2E8F0',
   },
-  detailDrawer: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: borderRadius.xl,
-    borderTopRightRadius: borderRadius.xl,
-    padding: spacing.base,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 6,
+  drawerContainer: {
+    position: 'absolute',
+    bottom: Platform.OS === 'web' ? 84 : 100, // keep clear of floating bottom tab pill
+    left: spacing.base,
+    right: spacing.base,
+    zIndex: 30,
+  },
+  detailGlassCard: {
+    padding: spacing.md,
   },
   drawerHeader: {
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   drawerTitleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 4,
+    gap: 8,
   },
   drawerTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
-    color: colors.textPrimary,
+    color: '#FFFFFF',
     flex: 1,
   },
   drawerSubtitle: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginBottom: 4,
+    fontSize: 12,
+    color: '#94A3B8',
+    marginBottom: 3,
   },
   gpsText: {
-    fontSize: 11,
-    color: colors.textMuted,
+    fontSize: 10,
+    color: '#64748B',
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
   },
   inspectBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.primary,
-    paddingVertical: 12,
+    backgroundColor: '#2563EB',
+    paddingVertical: 10,
     borderRadius: borderRadius.md,
   },
   inspectBtnText: {
     color: '#FFFFFF',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
   },
 });

@@ -24,6 +24,7 @@ import {
   SpatialGyroWrapper,
   SpatialBackground,
 } from '../../src/components/spatial';
+import { SafePawsMapView, MapPin } from '../../src/components/map';
 
 export default function CitizenHomeScreen() {
   const router = useRouter();
@@ -75,6 +76,17 @@ export default function CitizenHomeScreen() {
   const unknownVaccineCount = dogs.filter((d) => d.vaccinationStatus === 'partially_vaccinated' || !d.vaccinationStatus).length;
   const sterilizedCount = dogs.filter((d) => d.sterilizationStatus === true).length;
   const adoptableCount = dogs.filter((d) => d.adoptionStatus === 'available').length;
+
+  const previewPins: MapPin[] = dogs.slice(0, 6).map((d) => ({
+    id: d.dogId,
+    type: 'dog',
+    title: d.name,
+    subtitle: d.address,
+    latitude: d.latitude,
+    longitude: d.longitude,
+    tone: d.vaccinationStatus === 'vaccinated' ? 'green' : 'orange',
+    badgeLabel: d.vaccinationStatus,
+  }));
 
   return (
     <SpatialBackground>
@@ -328,27 +340,49 @@ export default function CitizenHomeScreen() {
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity onPress={() => router.push('/(citizen)/map')} activeOpacity={0.9}>
-            <SpatialGlassCard zLevel={2} borderRadius={24} glowColor="#10B981" style={styles.mapBannerCard}>
-              <View style={styles.mapBannerContent}>
-                <View style={styles.mapIconCircle}>
-                  <Ionicons name="navigate-circle-outline" size={28} color="#34D399" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.mapBannerTitle}>Neighborhood Stray Dog Radar</Text>
-                  <Text style={styles.mapBannerSub}>
-                    GIS tracking {dogs.length} dog locations, municipal feeding zones, veterinary clinics & shelters.
-                  </Text>
-                </View>
+          <SpatialGlassCard zLevel={2} borderRadius={24} glowColor="#10B981" style={styles.mapBannerCard}>
+            <View style={styles.mapBannerContent}>
+              <View style={styles.mapIconCircle}>
+                <Ionicons name="navigate-circle-outline" size={26} color="#34D399" />
               </View>
-              <View style={styles.mapPinsRow}>
-                <Text style={styles.pinTag}>🐕 Reported Dogs</Text>
-                <Text style={styles.pinTag}>🏥 Vet Clinics</Text>
-                <Text style={styles.pinTag}>🐾 Shelters</Text>
-                <Text style={styles.pinTag}>⚠️ Caution Zones</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.mapBannerTitle}>Neighborhood Stray Dog Radar</Text>
+                <Text style={styles.mapBannerSub}>
+                  Live GIS tracking {dogs.length} dog locations, municipal feeding zones & vaccination drives.
+                </Text>
               </View>
-            </SpatialGlassCard>
-          </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => router.push('/(citizen)/map')}
+                style={styles.mapExplorePill}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.mapExploreText}>Live View</Text>
+                <Ionicons name="arrow-forward" size={12} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Embedded Live Map Radar Preview */}
+            <View style={styles.miniMapWrapper}>
+              <SafePawsMapView
+                pins={previewPins}
+                initialLatitude={dogs[0]?.latitude || 13.0827}
+                initialLongitude={dogs[0]?.longitude || 80.2707}
+                initialZoom={12}
+                mapTheme="dark"
+                showControls={false}
+                interactive={true}
+                onSelectPin={() => router.push('/(citizen)/map')}
+                style={StyleSheet.absoluteFill}
+              />
+            </View>
+
+            <View style={styles.mapPinsRow}>
+              <Text style={styles.pinTag}>🐕 {dogs.length} Reported Dogs</Text>
+              <Text style={styles.pinTag}>🏥 Vet Clinics</Text>
+              <Text style={styles.pinTag}>🐾 Shelters</Text>
+              <Text style={styles.pinTag}>⚠️ Caution Zones</Text>
+            </View>
+          </SpatialGlassCard>
 
           {/* 8. RECENT REPORTS */}
           <View style={styles.sectionHeaderRow}>
@@ -698,6 +732,31 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     marginTop: 3,
     lineHeight: 17,
+  },
+  mapExplorePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#059669',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: borderRadius.full,
+    alignSelf: 'flex-start',
+  },
+  mapExploreText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  miniMapWrapper: {
+    height: 160,
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    position: 'relative',
+    backgroundColor: '#080C16',
   },
   mapPinsRow: {
     flexDirection: 'row',
