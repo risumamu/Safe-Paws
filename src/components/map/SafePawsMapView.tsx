@@ -65,10 +65,20 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob:;" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="${aiBase}/static/leaflet/leaflet.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script>
+    if (typeof L === 'undefined') {
+      document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\\/script>');
+    }
+  </script>
+  <script>
+    if (typeof L === 'undefined') {
+      document.write('<script src="${aiBase}/static/leaflet/leaflet.js"><\\/script>');
+    }
+  </script>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -83,47 +93,12 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
     #map {
       width: 100%;
       height: 100%;
-      background: #E5E7EB;
+      background: #F1F5F9;
     }
 
     /* Google Maps Dark Filter */
     .theme-dark-layer .leaflet-tile-pane {
       filter: invert(1) hue-rotate(185deg) brightness(0.92) contrast(0.95) saturate(0.85);
-    }
-
-    /* In-Map Google Search Bar (For locating house/street) */
-    .gmap-search-bar {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      background: #FFFFFF;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
-      border: 1px solid rgba(0, 0, 0, 0.12);
-      padding: 2px 6px;
-      width: min(320px, calc(100vw - 120px));
-    }
-    .gmap-search-bar input {
-      border: none;
-      outline: none;
-      font-size: 12px;
-      padding: 7px 8px;
-      width: 100%;
-      color: #111827;
-      background: transparent;
-    }
-    .gmap-search-bar button {
-      background: #2563EB;
-      color: #FFFFFF;
-      border: none;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 6px 10px;
-      cursor: pointer;
     }
 
     /* Google Maps Floating Layer Selector */
@@ -362,13 +337,6 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
 <body class="${defaultLayer === 'dark' ? 'theme-dark-layer' : ''}">
   <div id="map"></div>
 
-  <!-- In-Map Google Search Bar (Allows typing user's house/street) -->
-  ${pickerMode ? `
-  <div class="gmap-search-bar">
-    <input id="map-search-input" placeholder="🔍 Find my house / street on Google Map..." />
-    <button onclick="handleInMapSearch()">Search</button>
-  </div>` : ''}
-
   <!-- Google Maps Layer Switcher -->
   <div class="gmap-layer-control">
     <button class="gmap-layer-btn ${defaultLayer === 'roadmap' ? 'active' : ''}" onclick="switchLayer('roadmap', this)">
@@ -475,28 +443,6 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       }
     }
 
-    // Search house/street from map search bar
-    function handleInMapSearch() {
-      var input = document.getElementById('map-search-input');
-      if (!input || !input.value.trim()) return;
-      var q = input.value.trim();
-
-      fetch(aiBaseUrl + '/api/v1/location/search?q=' + encodeURIComponent(q))
-        .then(function(res) { return res.json(); })
-        .then(function(items) {
-          if (items && items.length > 0) {
-            var item = items[0];
-            map.flyTo([item.latitude, item.longitude], 17, { duration: 1.2 });
-            if (isPicker) {
-              updatePickerPosition(item.latitude, item.longitude, true, item.displayName);
-            }
-          }
-        })
-        .catch(function(err) {
-          console.warn('Map search error:', err);
-        });
-    }
-
     function initMap() {
       try {
         var startLat = ${initialLatitude};
@@ -542,16 +488,6 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
             });
           }
         });
-
-        // Search input enter listener
-        var input = document.getElementById('map-search-input');
-        if (input) {
-          input.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-              handleInMapSearch();
-            }
-          });
-        }
 
         // Force Leaflet recalculation of viewport bounds
         map.invalidateSize();

@@ -6,6 +6,7 @@ coat coloration analysis, image quality scoring, uncertainty telemetry, and repo
 
 from datetime import datetime, timezone
 import uuid
+import os
 import base64
 import urllib.request
 import urllib.parse
@@ -14,6 +15,7 @@ from typing import Optional, List, Dict
 from fastapi import FastAPI, File, UploadFile, Form, HTTPException, status, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from .models import (
     AIAnalysisResponse,
@@ -49,6 +51,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Serve Leaflet assets locally for zero-latency, fail-safe map rendering
+_leaflet_dist = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "node_modules", "leaflet", "dist"))
+if os.path.isdir(_leaflet_dist):
+    app.mount("/static/leaflet", StaticFiles(directory=_leaflet_dist), name="leaflet")
 
 
 @app.get("/", response_model=HealthStatusResponse)
