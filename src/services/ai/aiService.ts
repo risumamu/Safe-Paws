@@ -76,11 +76,35 @@ export class SafePawsAIService implements IAIService {
   ): Promise<AIAnalysisResult> {
     const baseUrl = getAIServiceUrl();
 
-    // 1. If base64 data URI, send directly via JSON endpoint
-    if (imageUri.startsWith('data:image')) {
+    let base64Data = imageUri.startsWith('data:image') ? imageUri : '';
+
+    // Convert local URI (file://, content://, blob:) to base64 if needed
+    if (!base64Data) {
+      try {
+        const fileRes = await fetch(imageUri);
+        const blob = await fileRes.blob();
+        base64Data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            if (typeof reader.result === 'string') {
+              resolve(reader.result);
+            } else {
+              reject(new Error('FileReader result is not a string'));
+            }
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      } catch (convErr: any) {
+        // Continue to FormData attempt if blob conversion fails
+      }
+    }
+
+    // 1. If base64 payload is ready, send directly via JSON endpoint (cross-platform, zero FormData bugs)
+    if (base64Data) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 6000);
+        const timeoutId = setTimeout(() => controller.abort(), 7000);
         const res = await fetch(`${baseUrl}/api/v1/dogs/analyze-base64`, {
           method: 'POST',
           headers: {
@@ -88,7 +112,7 @@ export class SafePawsAIService implements IAIService {
             Accept: 'application/json',
           },
           body: JSON.stringify({
-            image_base64: imageUri,
+            image_base64: base64Data,
             description: context?.description,
             report_type: context?.reportType,
           }),
