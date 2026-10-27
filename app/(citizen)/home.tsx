@@ -368,7 +368,7 @@ export default function CitizenHomeScreen() {
                 initialLatitude={dogs[0]?.latitude || 13.0827}
                 initialLongitude={dogs[0]?.longitude || 80.2707}
                 initialZoom={12}
-                mapTheme="dark"
+                mapTheme="roadmap"
                 showControls={false}
                 interactive={true}
                 onSelectPin={() => router.push('/(citizen)/map')}

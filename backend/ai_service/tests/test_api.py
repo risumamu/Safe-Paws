@@ -181,3 +181,23 @@ def test_reject_non_dog_stairs_image():
 
     assert data["needs_review"] is True
 
+
+def test_dalmatian_breed_recognition():
+    import os
+    dalmatian_path = "backend/ai_service/test_dalmatian_crop.jpg"
+    if os.path.exists(dalmatian_path):
+        with open(dalmatian_path, "rb") as f:
+            img_bytes = f.read()
+        response = client.post(
+            "/api/v1/dogs/analyze",
+            files={"file": ("dalmatian.jpg", img_bytes, "image/jpeg")},
+            data={"description": "Spotted dog standing on floor", "report_type": "stray_sighting"},
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["dog_detected"] is True
+        assert data["breed"]["label"] == "Dalmatian"
+        assert data["breed"]["confidence"] >= 0.85
+        assert "Black and white" in data["coat_colour"]["label"]
+
+

@@ -28,7 +28,7 @@ export default function InteractiveCommunityMapScreen() {
   const [filter, setFilter] = useState<MapFilter>('all');
   const [pins, setPins] = useState<MapPinItem[]>([]);
   const [selectedPin, setSelectedPin] = useState<MapPinItem | null>(null);
-  const [mapTheme, setMapTheme] = useState<'dark' | 'light'>('dark');
+  const [mapTheme, setMapTheme] = useState<'roadmap' | 'satellite' | 'terrain' | 'dark'>('roadmap');
 
   useEffect(() => {
     async function loadMapData() {
@@ -119,18 +119,41 @@ export default function InteractiveCommunityMapScreen() {
         </View>
 
         <View style={styles.topActionsRow}>
-          {/* Map Layer Theme Switch */}
+          {/* Google Maps Layer Theme Switch */}
           <TouchableOpacity
             style={styles.themeToggleBtn}
-            onPress={() => setMapTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+            onPress={() => {
+              setMapTheme((prev) => {
+                if (prev === 'roadmap') return 'satellite';
+                if (prev === 'satellite') return 'terrain';
+                if (prev === 'terrain') return 'dark';
+                return 'roadmap';
+              });
+            }}
             activeOpacity={0.7}
           >
             <Ionicons
-              name={mapTheme === 'dark' ? 'sunny' : 'moon'}
-              size={15}
-              color={mapTheme === 'dark' ? '#FBBF24' : '#94A3B8'}
+              name={
+                mapTheme === 'satellite'
+                  ? 'planet'
+                  : mapTheme === 'terrain'
+                  ? 'trail-sign'
+                  : mapTheme === 'dark'
+                  ? 'moon'
+                  : 'map'
+              }
+              size={14}
+              color="#38BDF8"
             />
-            <Text style={styles.themeToggleText}>{mapTheme === 'dark' ? 'Cyber' : 'Street'}</Text>
+            <Text style={styles.themeToggleText}>
+              {mapTheme === 'satellite'
+                ? 'Satellite'
+                : mapTheme === 'terrain'
+                ? 'Terrain'
+                : mapTheme === 'dark'
+                ? 'Cyber'
+                : 'Google Map'}
+            </Text>
           </TouchableOpacity>
 
           {/* Live Indicator */}

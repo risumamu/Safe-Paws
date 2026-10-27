@@ -16,12 +16,27 @@ import { useReportDraft } from '../../src/context/ReportDraftContext';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
 import { DogGender, DogSize } from '../../src/types';
 import { AI_DISCLAIMER_TEXT } from '../../src/services/ai/aiTypes';
+import { ALL_WORLD_BREEDS } from '../../src/data/breeds';
 
-const BREED_OPTIONS = [
-  'Indian Pariah-type',
-  'Recognised breed',
-  'Mixed breed / other',
-  'Uncertain',
+const POPULAR_BREED_SHORTLIST = [
+  'Indian Pariah Dog / Indie',
+  'Dalmatian',
+  'Golden Retriever',
+  'Labrador Retriever',
+  'German Shepherd',
+  'Siberian Husky',
+  'Rottweiler',
+  'Beagle',
+  'Pug',
+  'Boxer',
+  'Doberman Pinscher',
+  'French Bulldog',
+  'Shih Tzu',
+  'Pomeranian',
+  'Chihuahua',
+  'Great Dane',
+  'Border Collie',
+  'Mixed Breed / Cross',
 ];
 
 const AGE_OPTIONS = [
@@ -33,13 +48,15 @@ const AGE_OPTIONS = [
 ];
 
 const COAT_OPTIONS = [
+  'Black and white (spotted)',
   'Brown and white',
   'Black',
   'White',
-  'Brown',
+  'Golden / Cream',
   'Tan',
-  'Golden',
+  'Brown',
   'Grey',
+  'Black and tan',
   'Mixed / multicolour',
   'Other / uncertain',
 ];
@@ -58,9 +75,29 @@ export default function ReportDetailsStep() {
     draft.confirmedAttributes?.breed ||
     draft.dogDetails.breed ||
     originalBreed?.label ||
-    'Indian Pariah-type'
+    'Indian Pariah Dog / Indie'
   );
   const [customBreedName, setCustomBreedName] = useState<string>('');
+  const [breedSearch, setBreedSearch] = useState<string>('');
+  const [showAllBreeds, setShowAllBreeds] = useState<boolean>(false);
+
+  const displayedBreeds = useMemo(() => {
+    if (breedSearch.trim()) {
+      const q = breedSearch.toLowerCase().trim();
+      return ALL_WORLD_BREEDS.filter((b) => b.toLowerCase().includes(q));
+    }
+    const list = [...POPULAR_BREED_SHORTLIST];
+    if (originalBreed?.label && !list.includes(originalBreed.label)) {
+      list.unshift(originalBreed.label);
+    }
+    if (breed && !list.includes(breed)) {
+      list.unshift(breed);
+    }
+    if (showAllBreeds) {
+      return ALL_WORLD_BREEDS;
+    }
+    return list;
+  }, [breedSearch, originalBreed?.label, breed, showAllBreeds]);
 
   const [approximateAge, setApproximateAge] = useState<string>(
     draft.confirmedAttributes?.ageGroup ||
@@ -262,8 +299,34 @@ export default function ReportDetailsStep() {
             )}
           </View>
 
+          {/* Currently Selected Breed Banner */}
+          <View style={styles.selectedBreedPill}>
+            <Ionicons name="paw" size={15} color={colors.primary} />
+            <Text style={styles.selectedBreedLabel}>
+              Selected: <Text style={{ fontWeight: '800', color: colors.textPrimary }}>{breed}</Text>
+            </Text>
+          </View>
+
+          {/* Search Box to Find Any Breed in the World */}
+          <View style={styles.breedSearchRow}>
+            <Ionicons name="search" size={15} color={colors.textMuted} />
+            <TextInput
+              style={styles.breedSearchInput}
+              placeholder="Search all 120+ world breeds (e.g. Dalmatian, Husky...)"
+              placeholderTextColor={colors.textMuted}
+              value={breedSearch}
+              onChangeText={setBreedSearch}
+            />
+            {breedSearch ? (
+              <TouchableOpacity onPress={() => setBreedSearch('')}>
+                <Ionicons name="close-circle" size={16} color={colors.textMuted} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {/* Breed Chips */}
           <View style={styles.chipRow}>
-            {BREED_OPTIONS.map((opt) => {
+            {displayedBreeds.slice(0, breedSearch ? 40 : showAllBreeds ? 120 : 18).map((opt) => {
               const sel = breed === opt;
               return (
                 <TouchableOpacity
@@ -277,16 +340,15 @@ export default function ReportDetailsStep() {
             })}
           </View>
 
-          {breed === 'Recognised breed' && (
-            <View style={[styles.inputWrapper, { marginTop: 8 }]}>
-              <TextInput
-                style={styles.input}
-                placeholder="Specify recognised breed (e.g. Labrador Retriever mix, Spitz)"
-                placeholderTextColor={colors.textMuted}
-                value={customBreedName}
-                onChangeText={setCustomBreedName}
-              />
-            </View>
+          {!breedSearch && (
+            <TouchableOpacity
+              onPress={() => setShowAllBreeds((prev) => !prev)}
+              style={styles.toggleMoreBreedsBtn}
+            >
+              <Text style={styles.toggleMoreBreedsText}>
+                {showAllBreeds ? 'Show Fewer Breeds' : `Browse All ${ALL_WORLD_BREEDS.length} Worldwide Breeds →`}
+              </Text>
+            </TouchableOpacity>
           )}
         </View>
 
@@ -735,6 +797,50 @@ const styles = StyleSheet.create({
   userEditedBadge: {
     backgroundColor: '#FEF3C7',
     borderColor: '#FDE68A',
+  },
+  selectedBreedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.primaryMuted,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: 'rgba(99, 102, 241, 0.3)',
+    marginBottom: 8,
+  },
+  selectedBreedLabel: {
+    fontSize: 12,
+    color: colors.primaryDark,
+  },
+  breedSearchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 10,
+  },
+  breedSearchInput: {
+    flex: 1,
+    fontSize: 12,
+    color: colors.textPrimary,
+    padding: 0,
+  },
+  toggleMoreBreedsBtn: {
+    alignSelf: 'flex-start',
+    marginTop: 6,
+    paddingVertical: 4,
+  },
+  toggleMoreBreedsText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
   },
   userEditedText: {
     fontSize: 10,

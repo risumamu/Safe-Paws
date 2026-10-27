@@ -25,7 +25,7 @@ export interface SafePawsMapViewProps {
   selectedCoordinate?: { latitude: number; longitude: number } | null;
   onLocationSelect?: (coords: { latitude: number; longitude: number }) => void;
   style?: any;
-  mapTheme?: 'dark' | 'light';
+  mapTheme?: 'roadmap' | 'satellite' | 'terrain' | 'dark' | 'light';
   showControls?: boolean;
   interactive?: boolean;
 }
@@ -41,7 +41,7 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
   selectedCoordinate = null,
   onLocationSelect,
   style,
-  mapTheme = 'dark',
+  mapTheme = 'roadmap',
   showControls = true,
   interactive = true,
 }) => {
@@ -52,19 +52,11 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
   // Generate unique map ID to avoid any iframe collision
   const mapContainerId = useRef(`map-${Math.random().toString(36).substring(2, 9)}`).current;
 
-  // Build the complete Leaflet HTML bundle
+  // Build the complete Google Maps Template HTML bundle
   const generateMapHtml = () => {
-    const isDark = mapTheme === 'dark';
-    const tileUrl = isDark
-      ? 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png'
-      : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-
-    const tileAttribution = isDark
-      ? '&copy; <a href="https://carto.com/">CARTO</a>'
-      : '&copy; <a href="https://openstreetmap.org">OSM</a>';
-
     const serializedPins = JSON.stringify(pins);
     const serializedPickerCoord = JSON.stringify(selectedCoordinate);
+    const defaultLayer = mapTheme === 'satellite' ? 'hybrid' : mapTheme === 'terrain' ? 'terrain' : mapTheme === 'dark' ? 'dark' : 'roadmap';
 
     return `<!DOCTYPE html>
 <html>
@@ -81,15 +73,90 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: ${isDark ? '#080C16' : '#F1F5F9'};
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #0F172A;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
     #map {
       width: 100%;
       height: 100%;
-      background: ${isDark ? '#080C16' : '#F1F5F9'};
+      background: #E5E7EB;
     }
-    /* Custom Pin Badges */
+
+    /* Google Maps Dark Filter */
+    .theme-dark-layer .leaflet-tile-pane {
+      filter: invert(1) hue-rotate(185deg) brightness(0.92) contrast(0.95) saturate(0.85);
+    }
+
+    /* Google Maps Floating Layer Selector */
+    .gmap-layer-control {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 1000;
+      display: flex;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+    }
+    .gmap-layer-btn {
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #374151;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s, color 0.15s;
+      border-right: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .gmap-layer-btn:last-child {
+      border-right: none;
+    }
+    .gmap-layer-btn.active {
+      background: #1D4ED8;
+      color: #FFFFFF;
+    }
+    .gmap-layer-btn:hover:not(.active) {
+      background: #F3F4F6;
+    }
+
+    /* Google Maps Location GPS Button */
+    .gmap-gps-btn {
+      position: absolute;
+      bottom: 24px;
+      right: 14px;
+      z-index: 1000;
+      width: 40px;
+      height: 40px;
+      background: #FFFFFF;
+      border-radius: 50%;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .gmap-gps-btn:hover {
+      transform: scale(1.08);
+      background: #F8FAFC;
+    }
+    .gmap-gps-btn:active {
+      transform: scale(0.95);
+    }
+    .gmap-gps-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: #2563EB;
+    }
+
+    /* Custom Google Maps Styled Pin Markers */
     .pin-wrapper {
       position: relative;
       cursor: pointer;
@@ -99,21 +166,21 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
     .pin-wrapper:hover {
-      transform: scale(1.15) translateY(-4px);
+      transform: scale(1.15) translateY(-5px);
       z-index: 9999 !important;
     }
     .pin-bubble {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 6px 10px;
+      padding: 6px 11px;
       border-radius: 999px;
       color: #FFFFFF;
       font-weight: 700;
       font-size: 11px;
       letter-spacing: 0.3px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-      border: 1.5px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      border: 2px solid #FFFFFF;
       white-space: nowrap;
     }
     .pin-bubble.green {
@@ -126,24 +193,25 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       background: linear-gradient(135deg, #F59E0B, #D97706);
     }
     .pin-bubble.blue {
-      background: linear-gradient(135deg, #3B82F6, #2563EB);
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
     }
     .pin-bubble.picker {
-      background: linear-gradient(135deg, #8B5CF6, #6D28D9);
-      border: 2px solid #FFFFFF;
-      box-shadow: 0 0 16px rgba(139, 92, 246, 0.8);
+      background: linear-gradient(135deg, #7C3AED, #5B21B6);
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 0 18px rgba(124, 58, 237, 0.85);
       font-size: 12px;
-      padding: 7px 12px;
+      padding: 7px 14px;
     }
     .pin-pointer {
       width: 0;
       height: 0;
       border-left: 6px solid transparent;
       border-right: 6px solid transparent;
-      border-top: 8px solid rgba(255, 255, 255, 0.85);
+      border-top: 8px solid #FFFFFF;
       margin-top: -1px;
     }
-    /* Pulse Halo for Incident Hotspots */
+
+    /* Hotspot Pulse Halo */
     .pulse-halo {
       position: absolute;
       top: 50%;
@@ -152,43 +220,38 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       width: 48px;
       height: 48px;
       border-radius: 50%;
-      background: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.4);
       animation: pulseAnimation 2s infinite;
       pointer-events: none;
       z-index: -1;
     }
     @keyframes pulseAnimation {
       0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.9; }
-      100% { transform: translate(-50%, -50%) scale(2.0); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
     }
-    /* Dark Popup Card */
+
+    /* Google Maps InfoWindow Popup Card */
     .leaflet-popup-content-wrapper {
-      background: ${isDark ? 'rgba(15, 23, 42, 0.94)' : '#FFFFFF'};
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid ${isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.1)'};
-      border-radius: 16px;
-      color: ${isDark ? '#F8FAFC' : '#0F172A'};
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      background: #FFFFFF;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
       padding: 0;
       overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.08);
     }
     .leaflet-popup-content {
       margin: 12px 14px;
       line-height: 1.4;
       font-size: 12px;
     }
-    .leaflet-popup-tip {
-      background: ${isDark ? '#0F172A' : '#FFFFFF'};
-    }
     .popup-title {
       font-weight: 800;
       font-size: 13px;
-      margin-bottom: 4px;
-      color: ${isDark ? '#FFFFFF' : '#0F172A'};
+      margin-bottom: 3px;
+      color: #111827;
     }
     .popup-sub {
-      color: ${isDark ? '#94A3B8' : '#64748B'};
+      color: #4B5563;
       font-size: 11px;
       margin-bottom: 6px;
     }
@@ -199,44 +262,81 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
     }
-    .popup-badge.green { background: rgba(16, 185, 129, 0.2); color: #34D399; }
-    .popup-badge.red { background: rgba(239, 68, 68, 0.2); color: #F87171; }
-    .popup-badge.orange { background: rgba(245, 158, 11, 0.2); color: #FBBF24; }
-    .popup-badge.blue { background: rgba(59, 130, 246, 0.2); color: #60A5FA; }
+    .popup-badge.green { background: #ECFDF5; color: #059669; }
+    .popup-badge.red { background: #FEF2F2; color: #DC2626; }
+    .popup-badge.orange { background: #FFFBEB; color: #D97706; }
+    .popup-badge.blue { background: #EFF6FF; color: #2563EB; }
 
-    /* Map Controls Customization */
+    /* Zoom Controls */
     .leaflet-control-zoom {
       border: none !important;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
-      border-radius: 10px !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3) !important;
+      border-radius: 8px !important;
       overflow: hidden;
     }
     .leaflet-control-zoom a {
-      background-color: ${isDark ? 'rgba(30, 41, 59, 0.85)' : '#FFFFFF'} !important;
-      color: ${isDark ? '#FFFFFF' : '#0F172A'} !important;
-      border-bottom: 1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : '#E2E8F0'} !important;
-      backdrop-filter: blur(8px);
+      background-color: #FFFFFF !important;
+      color: #374151 !important;
+      font-weight: 700;
+      border-bottom: 1px solid #E5E7EB !important;
+    }
+    .leaflet-control-zoom a:hover {
+      background-color: #F9FAFB !important;
     }
     .leaflet-control-attribution {
-      background: ${isDark ? 'rgba(8, 12, 22, 0.7)' : 'rgba(255, 255, 255, 0.7)'} !important;
-      color: ${isDark ? '#64748B' : '#94A3B8'} !important;
-      font-size: 9px !important;
+      background: rgba(255, 255, 255, 0.8) !important;
+      font-size: 10px !important;
+      color: #4B5563 !important;
     }
   </style>
 </head>
-<body>
+<body class="${defaultLayer === 'dark' ? 'theme-dark-layer' : ''}">
   <div id="map"></div>
+
+  <!-- Google Maps Layer Switcher -->
+  <div class="gmap-layer-control">
+    <button class="gmap-layer-btn ${defaultLayer === 'roadmap' ? 'active' : ''}" onclick="switchLayer('roadmap', this)">
+      🗺️ Map
+    </button>
+    <button class="gmap-layer-btn ${defaultLayer === 'hybrid' ? 'active' : ''}" onclick="switchLayer('hybrid', this)">
+      🛰️ Satellite
+    </button>
+    <button class="gmap-layer-btn ${defaultLayer === 'terrain' ? 'active' : ''}" onclick="switchLayer('terrain', this)">
+      ⛰️ Terrain
+    </button>
+    <button class="gmap-layer-btn ${defaultLayer === 'dark' ? 'active' : ''}" onclick="switchLayer('dark', this)">
+      🌙 Cyber
+    </button>
+  </div>
+
+  <!-- Google GPS My Location Button -->
+  <div class="gmap-gps-btn" onclick="recenterToDevice()" title="Recenter to Location">
+    <svg viewBox="0 0 24 24">
+      <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-7-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+    </svg>
+  </div>
 
   <script>
     var map;
+    var currentTileLayer;
+    var currentLayerType = '${defaultLayer}';
     var markers = {};
     var circles = [];
     var pickerMarker = null;
     var pinsData = ${serializedPins};
     var isPicker = ${pickerMode ? 'true' : 'false'};
     var interactive = ${interactive ? 'true' : 'false'};
+
+    // Google Maps Tile Sources (Worldwide, No API key watermarks, Fast CDN)
+    var googleLayers = {
+      roadmap: 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+      hybrid: 'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+      satellite: 'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+      terrain: 'https://mt{s}.google.com/vt/lyrs=p&x={x}&y={y}&z={z}',
+      dark: 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}'
+    };
 
     function notifyParent(payload) {
       var msg = JSON.stringify(payload);
@@ -247,13 +347,55 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       }
     }
 
+    function switchLayer(layerType, btn) {
+      currentLayerType = layerType;
+      document.querySelectorAll('.gmap-layer-btn').forEach(function(b) {
+        b.classList.remove('active');
+      });
+      if (btn) btn.classList.add('active');
+
+      if (layerType === 'dark') {
+        document.body.classList.add('theme-dark-layer');
+      } else {
+        document.body.classList.remove('theme-dark-layer');
+      }
+
+      if (currentTileLayer) {
+        map.removeLayer(currentTileLayer);
+      }
+
+      var url = googleLayers[layerType] || googleLayers.roadmap;
+      currentTileLayer = L.tileLayer(url, {
+        subdomains: ['0', '1', '2', '3'],
+        maxZoom: 20,
+        attribution: '&copy; Google Maps'
+      }).addTo(map);
+    }
+
+    function recenterToDevice() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(pos) {
+          var lat = pos.coords.latitude;
+          var lng = pos.coords.longitude;
+          map.flyTo([lat, lng], 15, { duration: 1.0 });
+          if (isPicker) {
+            updatePickerPosition(lat, lng, true);
+          }
+        }, function(err) {
+          // Fallback to start
+          if (pinsData.length > 0) {
+            map.flyTo([pinsData[0].latitude, pinsData[0].longitude], 14);
+          }
+        });
+      }
+    }
+
     function initMap() {
       try {
         var startLat = ${initialLatitude};
         var startLng = ${initialLongitude};
         var zoom = ${initialZoom};
 
-        // If in picker mode with selected coord
         var pickerCoord = ${serializedPickerCoord};
         if (isPicker && pickerCoord && pickerCoord.latitude) {
           startLat = pickerCoord.latitude;
@@ -273,11 +415,8 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
           doubleClickZoom: interactive
         });
 
-        L.tileLayer('${tileUrl}', {
-          attribution: '${tileAttribution}',
-          maxZoom: 19,
-          subdomains: ${isDark ? "['a', 'b', 'c', 'd']" : "['a', 'b', 'c']"}
-        }).addTo(map);
+        // Initialize Google Maps Layer
+        switchLayer(currentLayerType);
 
         if (isPicker) {
           setupPickerMarker(startLat, startLng);
@@ -310,7 +449,7 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       }
 
       var iconHtml = '<div class="pin-wrapper">' +
-        '<div class="pin-bubble picker">📍 Target Sighting Pin</div>' +
+        '<div class="pin-bubble picker">📍 Sighting Spot Pin</div>' +
         '<div class="pin-pointer"></div>' +
         '</div>';
 
@@ -354,7 +493,6 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
     }
 
     function renderPins(pins) {
-      // Clear existing
       Object.keys(markers).forEach(function(k) {
         map.removeLayer(markers[k]);
       });
@@ -440,7 +578,6 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       }
     });
 
-    // Auto-init
     if (document.readyState === 'complete' || document.readyState === 'interactive') {
       setTimeout(initMap, 50);
     } else {
@@ -531,13 +668,13 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
         <iframe
           ref={iframeRef}
           srcDoc={generateMapHtml()}
-          title={`SafePaws GIS Map ${mapContainerId}`}
+          title={`SafePaws Google Maps GIS ${mapContainerId}`}
           style={{
             width: '100%',
             height: '100%',
             border: 'none',
             borderRadius: 16,
-            backgroundColor: mapTheme === 'dark' ? '#080C16' : '#F1F5F9',
+            backgroundColor: '#0F172A',
           } as any}
         />
       ) : (
@@ -556,8 +693,8 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
                 startInLoadingState={true}
                 renderLoading={() => (
                   <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color="#3B82F6" />
-                    <Text style={styles.loadingText}>Initializing SafePaws GIS Map...</Text>
+                    <ActivityIndicator size="large" color="#2563EB" />
+                    <Text style={styles.loadingText}>Loading Google Maps Worldwide GIS...</Text>
                   </View>
                 )}
               />
@@ -581,15 +718,15 @@ const styles = StyleSheet.create({
     height: '100%',
     position: 'relative',
     overflow: 'hidden',
-    backgroundColor: '#080C16',
+    backgroundColor: '#0F172A',
   },
   webView: {
     flex: 1,
-    backgroundColor: '#080C16',
+    backgroundColor: '#0F172A',
   },
   loadingContainer: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#080C16',
+    backgroundColor: '#0F172A',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,

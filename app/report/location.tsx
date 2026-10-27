@@ -269,7 +269,7 @@ export default function ReportLocationStep() {
               initialLatitude={latitude || 13.0827}
               initialLongitude={longitude || 80.2707}
               initialZoom={14}
-              mapTheme="dark"
+              mapTheme="roadmap"
               showControls={true}
               style={{ width: '100%', height: '100%' }}
             />
