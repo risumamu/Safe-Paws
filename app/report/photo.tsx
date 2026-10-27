@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,10 @@ import {
   Alert,
   ScrollView,
   ActivityIndicator,
+  TextInput,
+  Modal,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -19,6 +23,7 @@ import { colors, borderRadius, spacing } from '../../src/theme/colors';
 import { aiService } from '../../src/services/ai/aiService';
 import { getCurrentLiveLocation } from '../../src/services/location/locationService';
 import { AIAnalysisResult } from '../../src/types';
+import { ALL_WORLD_BREEDS } from '../../src/data/breeds';
 
 export default function ReportPhotoStep() {
   const router = useRouter();
@@ -29,6 +34,44 @@ export default function ReportPhotoStep() {
   const [analysisResult, setAnalysisResult] = useState<AIAnalysisResult | null>(draft.aiAnalysis || null);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [noDogWarning, setNoDogWarning] = useState<string>('');
+  const [showBreedModal, setShowBreedModal] = useState<boolean>(false);
+  const [breedSearchQuery, setBreedSearchQuery] = useState<string>('');
+
+  const filteredBreeds = useMemo(() => {
+    if (!breedSearchQuery.trim()) {
+      return ALL_WORLD_BREEDS;
+    }
+    const q = breedSearchQuery.toLowerCase().trim();
+    return ALL_WORLD_BREEDS.filter((b) => b.toLowerCase().includes(q));
+  }, [breedSearchQuery]);
+
+  const handleSelectBreed = (selectedBreed: string) => {
+    setShowBreedModal(false);
+    setBreedSearchQuery('');
+    if (analysisResult) {
+      const updated: AIAnalysisResult = {
+        ...analysisResult,
+        breed: {
+          ...analysisResult.breed,
+          label: selectedBreed,
+          confidence: 0.99,
+          notes: `User confirmed breed: ${selectedBreed}.`,
+        },
+      };
+      setAnalysisResult(updated);
+      updateDraft({
+        confirmedAttributes: {
+          breed: selectedBreed,
+          ageGroup: draft.confirmedAttributes?.ageGroup || analysisResult.age_group.label || 'Adult',
+          coatColour: draft.confirmedAttributes?.coatColour || analysisResult.coat_colour.label || 'Brown',
+        },
+        dogDetails: {
+          ...draft.dogDetails,
+          breed: selectedBreed,
+        },
+      });
+    }
+  };
 
   /**
    * Executes the AI Dog Image Analysis pipeline and automatically populates draft details.
@@ -326,11 +369,19 @@ export default function ReportPhotoStep() {
               </View>
             </View>
             <View style={styles.aiQuickGrid}>
-              <View style={styles.aiQuickCol}>
-                <Text style={styles.aiQuickLabel}>BREED / TYPE</Text>
+              <TouchableOpacity
+                style={[styles.aiQuickCol, styles.aiQuickColTouchable]}
+                onPress={() => setShowBreedModal(true)}
+                activeOpacity={0.7}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={styles.aiQuickLabel}>BREED / TYPE</Text>
+                  <Ionicons name="pencil-sharp" size={11} color={colors.primaryLight} />
+                </View>
                 <Text style={styles.aiQuickValue}>{analysisResult.breed.label}</Text>
                 <Text style={styles.aiQuickConfidence}>{Math.round(analysisResult.breed.confidence * 100)}% confidence</Text>
-              </View>
+                <Text style={styles.tapToEditHint}>Tap to Edit ▾</Text>
+              </TouchableOpacity>
               <View style={styles.aiQuickCol}>
                 <Text style={styles.aiQuickLabel}>LIFE STAGE</Text>
                 <Text style={styles.aiQuickValue}>{analysisResult.age_group.label}</Text>
@@ -401,6 +452,68 @@ export default function ReportPhotoStep() {
           loading={analyzing}
         />
       </View>
+
+      {/* Quick Breed Selector Modal */}
+      <Modal
+        visible={showBreedModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowBreedModal(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalBackdrop}
+        >
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <View>
+                <Text style={styles.modalTitle}>Select Canine Breed</Text>
+                <Text style={styles.modalSubtitle}>Search all recognized world breeds & indigenous landraces</Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowBreedModal(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                <Ionicons name="close-circle" size={26} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.modalSearchBox}>
+              <Ionicons name="search" size={16} color={colors.textMuted} />
+              <TextInput
+                style={styles.modalSearchInput}
+                placeholder="Search all breeds (e.g. Dachshund, Indie, Husky)..."
+                placeholderTextColor={colors.textMuted}
+                value={breedSearchQuery}
+                onChangeText={setBreedSearchQuery}
+                autoFocus={true}
+              />
+              {breedSearchQuery ? (
+                <TouchableOpacity onPress={() => setBreedSearchQuery('')}>
+                  <Ionicons name="close" size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+
+            <ScrollView style={styles.modalBreedList} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              {filteredBreeds.map((b) => {
+                const isSelected = analysisResult?.breed?.label === b;
+                return (
+                  <TouchableOpacity
+                    key={b}
+                    style={[styles.breedItem, isSelected && styles.breedItemActive]}
+                    onPress={() => handleSelectBreed(b)}
+                  >
+                    <Text style={[styles.breedItemText, isSelected && styles.breedItemTextActive]}>
+                      {b}
+                    </Text>
+                    {isSelected ? (
+                      <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
@@ -675,5 +788,91 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.borderSubtle,
+  },
+  aiQuickColTouchable: {
+    backgroundColor: 'rgba(56, 189, 248, 0.08)',
+    borderRadius: borderRadius.sm,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.25)',
+  },
+  tapToEditHint: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: colors.primaryLight,
+    marginTop: 3,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+    justifyContent: 'flex-end',
+  },
+  modalCard: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: borderRadius.xl,
+    borderTopRightRadius: borderRadius.xl,
+    padding: spacing.lg,
+    maxHeight: '80%',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  modalSubtitle: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  modalSearchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.md,
+  },
+  modalSearchInput: {
+    flex: 1,
+    fontSize: 13,
+    color: colors.textPrimary,
+    outlineStyle: 'none' as any,
+  },
+  modalBreedList: {
+    maxHeight: 380,
+  },
+  breedItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderSubtle,
+  },
+  breedItemActive: {
+    backgroundColor: colors.primaryMuted,
+  },
+  breedItemText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  breedItemTextActive: {
+    color: colors.primaryLight,
+    fontWeight: '800',
   },
 });

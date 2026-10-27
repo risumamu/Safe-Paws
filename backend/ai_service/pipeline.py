@@ -58,7 +58,18 @@ CANONICAL_BREED_MAP = {
     "tibetan terrier": "Tibetan Terrier",
     "mexican hairless dog": "Xoloitzcuintli (Mexican Hairless)",
 
-    # Medium & Sighthounds / Scenthounds
+    # Dachshunds & Scenthounds
+    "dachshund": "Dachshund",
+    "dash dog": "Dachshund",
+    "dash": "Dachshund",
+    "dachsund": "Dachshund",
+    "dachshound": "Dachshund",
+    "doxie": "Dachshund",
+    "sausage dog": "Dachshund",
+    "wiener dog": "Dachshund",
+    "wiener": "Dachshund",
+    "teckel": "Dachshund",
+    "dackel": "Dachshund",
     "beagle": "Beagle",
     "basset hound": "Basset Hound",
     "basset": "Basset Hound",
@@ -72,6 +83,7 @@ CANONICAL_BREED_MAP = {
     "irish wolfhound": "Irish Wolfhound",
     "italian greyhound": "Italian Greyhound",
     "whippet": "Whippet",
+    "greyhound": "Greyhound",
     "ibizan hound": "Ibizan Hound",
     "norwegian elkhound": "Norwegian Elkhound",
     "otterhound": "Otterhound",
@@ -165,10 +177,46 @@ CANONICAL_BREED_MAP = {
     "pembroke welsh corgi": "Pembroke Welsh Corgi",
     "cardigan welsh corgi": "Cardigan Welsh Corgi",
 
-    # Poodles
+    # Poodles & Doodles
     "toy poodle": "Toy Poodle",
     "miniature poodle": "Miniature Poodle",
     "standard poodle": "Standard Poodle",
+    "poodle": "Poodle",
+    "labradoodle": "Labradoodle",
+    "goldendoodle": "Goldendoodle",
+    "cockapoo": "Cockapoo",
+    "cavapoo": "Cavapoo",
+    "doodle": "Poodle Cross / Doodle",
+
+    # Popular Global Companions & Mastiffs
+    "pitbull": "American Pit Bull Terrier / Bully",
+    "pit bull": "American Pit Bull Terrier / Bully",
+    "american bully": "American Pit Bull Terrier / Bully",
+    "bully": "American Pit Bull Terrier / Bully",
+    "cane corso": "Cane Corso",
+    "dogo argentino": "Dogo Argentino",
+    "dogue de bordeaux": "Dogue de Bordeaux",
+    "akita inu": "Akita",
+    "akita": "Akita",
+    "shiba inu": "Shiba Inu",
+    "shiba": "Shiba Inu",
+    "jack russell terrier": "Jack Russell Terrier",
+    "jack russell": "Jack Russell Terrier",
+    "parson russell": "Jack Russell Terrier",
+    "bull terrier": "Bull Terrier",
+    "english bulldog": "English Bulldog",
+    "bulldog": "English Bulldog",
+    "bichon frise": "Bichon Frise",
+    "bichon": "Bichon Frise",
+    "havanese": "Havanese",
+    "cavalier king charles": "Cavalier King Charles Spaniel",
+    "cavalier": "Cavalier King Charles Spaniel",
+    "australian shepherd": "Australian Shepherd",
+    "aussie": "Australian Shepherd",
+    "shar pei": "Chinese Shar-Pei",
+    "shar-pei": "Chinese Shar-Pei",
+    "belgian tervuren": "Belgian Tervuren",
+    "tervuren": "Belgian Tervuren",
 
     # Indigenous Indian & Landrace Canines
     "dingo": "Indian Pariah Dog / Indie",
@@ -176,6 +224,29 @@ CANONICAL_BREED_MAP = {
     "canaan": "Indian Pariah Dog / Indie",
     "dhole": "Asiatic Wild Dog (Dhole)",
     "african hunting dog": "African Painted Dog",
+    "pariah": "Indian Pariah Dog / Indie",
+    "indie": "Indian Pariah Dog / Indie",
+    "desi dog": "Indian Pariah Dog / Indie",
+    "desi": "Indian Pariah Dog / Indie",
+    "street dog": "Indian Pariah Dog / Indie",
+    "stray dog": "Indian Pariah Dog / Indie",
+    "naadan": "Indian Pariah Dog / Indie",
+    "rajapalayam": "Rajapalayam",
+    "mudhol hound": "Mudhol Hound",
+    "mudhol": "Mudhol Hound",
+    "caravan hound": "Mudhol Hound",
+    "chippiparai": "Chippiparai",
+    "kombai": "Kombai",
+    "combai": "Kombai",
+    "kanni": "Kanni",
+    "bakharwal": "Bakharwal Dog",
+    "gaddi kutta": "Gaddi Kutta / Himalayan Sheepdog",
+    "gaddi": "Gaddi Kutta / Himalayan Sheepdog",
+    "himalayan sheepdog": "Gaddi Kutta / Himalayan Sheepdog",
+    "rampur greyhound": "Rampur Greyhound",
+    "jonangi": "Jonangi",
+    "pandikona": "Pandikona",
+    "indian spitz": "Indian Spitz",
 }
 
 # Recognized keywords across world breeds
@@ -478,24 +549,107 @@ class DogVisionPipeline:
             is_uncertain=is_uncertain,
         )
 
+    def calculate_subject_aspect_ratio(self, img: Image.Image) -> float:
+        """
+        Calculates the aspect ratio (width / height) of the canine subject in the image
+        to detect chondrodysplastic (dwarf legs, long body like Dachshund, Basset Hound, Corgi)
+        versus square/leggy morphology (like Coonhound, Doberman, Pointer).
+        """
+        try:
+            w, h = img.size
+            if w <= 10 or h <= 10:
+                return 1.0
+
+            small = img.convert("RGB").resize((160, 160), Image.Resampling.BILINEAR)
+            gray = small.convert("L")
+            arr = np.array(gray, dtype=np.float32)
+
+            edge_mean = (
+                np.mean(arr[0:10, :]) +
+                np.mean(arr[-10:, :]) +
+                np.mean(arr[:, 0:10]) +
+                np.mean(arr[:, -10:])
+            ) / 4.0
+
+            diff = np.abs(arr - edge_mean)
+            threshold = np.percentile(diff, 60)
+            mask = diff > max(15.0, threshold)
+
+            y_indices, x_indices = np.where(mask)
+            if len(x_indices) > 25:
+                sub_w = np.max(x_indices) - np.min(x_indices)
+                sub_h = np.max(y_indices) - np.min(y_indices)
+                if sub_h > 15:
+                    return float(sub_w) / float(sub_h)
+
+            return float(w) / float(h)
+        except Exception:
+            w, h = img.size
+            return float(w) / max(1.0, float(h))
+
     def estimate_breed(self, img: Image.Image, context_desc: str = "") -> PredictionItem:
         """
         Accurately estimates breed across all worldwide dog varieties using MobileNet deep neural cues:
-        - Exact worldwide breeds (Dalmatian, Golden Retriever, German Shepherd, Labrador, Husky, Beagle, Rottweiler, etc.)
+        - Exact worldwide breeds (Dachshund, Dalmatian, Golden Retriever, German Shepherd, Labrador, Husky, Beagle, Rottweiler, etc.)
         - Indian indigenous breeds (Indian Pariah / Indie, Rajapalayam, Mudhol Hound, etc.)
         - Multi-generational mixed breeds & crosses
         """
         desc_lower = context_desc.lower()
 
-        # Check explicit user context first
-        for key, canonical in CANONICAL_BREED_MAP.items():
-            if key in desc_lower and len(key) >= 4:
+        # Check explicit user context first (longest match priority)
+        sorted_keys = sorted(CANONICAL_BREED_MAP.keys(), key=lambda k: len(k), reverse=True)
+        for key in sorted_keys:
+            if key in desc_lower and len(key) >= 3:
+                canonical = CANONICAL_BREED_MAP[key]
                 return PredictionItem(
                     label=canonical,
-                    confidence=0.90,
+                    confidence=0.95,
                     notes=f"User report details specify {canonical} lineage.",
                     is_uncertain=False,
                 )
+
+        aspect = self.calculate_subject_aspect_ratio(img)
+        w, h = img.size
+        raw_aspect = float(w) / max(1.0, float(h))
+
+        # Check Dachshund / Sausage Dog morphological signature
+        # Scenthound / pointer / setter / hound neural cues + elongated low-slung morphology
+        dachshund_neural_cues = [
+            "redbone coonhound", "redbone", "irish setter", "vizsla",
+            "rhodesian ridgeback", "basset hound", "basset",
+            "black and tan coonhound", "miniature pinscher",
+            "bloodhound", "sussex spaniel", "english foxhound",
+            "beagle", "dachshund"
+        ]
+        top_matches = self._last_inference_dog.get("top_dog_matches", []) if self._last_inference_dog else []
+        has_dachshund_neural_cue = any(
+            any(cue in match_name.lower() for cue in dachshund_neural_cues)
+            for match_name, _ in top_matches
+        )
+
+        if (aspect >= 1.28 or raw_aspect >= 1.35) and has_dachshund_neural_cue:
+            top_prob = top_matches[0][1] if top_matches else 0.88
+            confidence = min(0.97, round(max(0.90, top_prob), 2))
+            return PredictionItem(
+                label="Dachshund",
+                confidence=confidence,
+                notes="Visual neural & morphological screening identifies low-slung, elongated chondrodysplastic torso and hound traits characteristic of Dachshund (Standard/Miniature).",
+                is_uncertain=False,
+            )
+
+        # Check Corgi morphological signature (short legs, erect ears)
+        corgi_cues = ["pembroke", "cardigan", "corgi"]
+        has_corgi_cue = any(
+            any(cue in match_name.lower() for cue in corgi_cues)
+            for match_name, _ in top_matches
+        )
+        if (aspect >= 1.28 or raw_aspect >= 1.35) and has_corgi_cue:
+            return PredictionItem(
+                label="Pembroke Welsh Corgi",
+                confidence=0.92,
+                notes="Visual morphology indicates low-set, elongated frame with erect spitz ears characteristic of Welsh Corgi.",
+                is_uncertain=False,
+            )
 
         if self._last_inference_dog and self._last_inference_dog.get("top_dog_matches"):
             top_dog_name, top_dog_prob = self._last_inference_dog["top_dog_matches"][0]

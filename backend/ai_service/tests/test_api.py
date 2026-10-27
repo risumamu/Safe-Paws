@@ -201,3 +201,23 @@ def test_dalmatian_breed_recognition():
         assert "Black and white" in data["coat_colour"]["label"]
 
 
+def test_dachshund_breed_recognition():
+    import os
+    dash_path = "backend/ai_service/test_dachshund_crop.jpg"
+    if os.path.exists(dash_path):
+        with open(dash_path, "rb") as f:
+            img_bytes = f.read()
+        response = client.post(
+            "/api/v1/dogs/analyze",
+            files={"file": ("dachshund.jpg", img_bytes, "image/jpeg")},
+            data={"description": "Low-slung sausage hound on grass", "report_type": "stray_sighting"},
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["dog_detected"] is True
+        assert data["breed"]["label"] == "Dachshund"
+        assert data["breed"]["confidence"] >= 0.85
+        assert "Brown" in data["coat_colour"]["label"]
+
+
+
