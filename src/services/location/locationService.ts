@@ -5,6 +5,7 @@
  */
 
 import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 
 export interface LiveLocationResult {
   latitude: number;
@@ -112,6 +113,38 @@ export async function reverseGeocodeLocation(
       shortAddress: 'Worldwide',
       source: 'fallback',
     };
+  }
+
+  // -------------------------------------------------------------
+  // Tier 0: SafePaws AI Backend Geocoding Microservice (Bypasses browser CORS & Rate limits)
+  // -------------------------------------------------------------
+  try {
+    const aiBase = process.env.EXPO_PUBLIC_AI_SERVICE_URL || 'http://localhost:8000';
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+    const res = await fetch(`${aiBase}/api/v1/location/reverse?lat=${latitude}&lon=${longitude}`, {
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.address && !data.address.startsWith('Sighting Location (')) {
+        const fullAddress = data.address;
+        const parts = fullAddress.split(',').map((s: string) => s.trim());
+        const shortAddress = parts.slice(0, 3).join(', ');
+        return {
+          latitude,
+          longitude,
+          address: fullAddress,
+          shortAddress,
+          source: 'osm',
+        };
+      }
+    }
+  } catch (backendErr) {
+    // Continue to next tier
   }
 
   // -------------------------------------------------------------
@@ -296,7 +329,35 @@ export async function searchWorldwideLocations(query: string): Promise<Worldwide
     }
   }
 
-  // Tier 1: OpenStreetMap Nominatim Worldwide Forward Search
+  // Tier 1: SafePaws AI Backend Geocoding Microservice (Bypasses browser CORS & Rate limits with smart query expansion)
+  try {
+    const aiBase = process.env.EXPO_PUBLIC_AI_SERVICE_URL || 'http://localhost:8000';
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+    const res = await fetch(`${aiBase}/api/v1/location/search?q=${encodeURIComponent(trimmed)}`, {
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        return data.map((item: any) => ({
+          displayName: item.displayName || item.display_name,
+          shortName: item.shortName || item.name || (item.displayName || '').split(',')[0],
+          latitude: parseFloat(item.latitude || item.lat),
+          longitude: parseFloat(item.longitude || item.lon),
+          city: item.city || '',
+          country: item.country || '',
+        }));
+      }
+    }
+  } catch (backendErr) {
+    // Continue to next tier
+  }
+
+  // Tier 2: OpenStreetMap Nominatim Worldwide Forward Search
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4500);
@@ -370,21 +431,51 @@ export async function getCurrentLiveLocation(): Promise<LiveLocationResult> {
   }
 
   let position: Location.LocationObject | null = null;
-  try {
-    const positionPromise = Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.Balanced,
-    });
-    const timeoutPromise = new Promise<null>((_, reject) =>
-      setTimeout(() => reject(new Error('GPS_TIMEOUT')), 8500)
-    );
 
-    position = (await Promise.race([positionPromise, timeoutPromise])) as Location.LocationObject;
-  } catch (posErr) {
-    console.warn('SafePaws live position timeout or error, checking last known position:', posErr);
+  // On Web, prefer high-accuracy HTML5 navigator.geolocation to lock onto user's house
+  if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.geolocation) {
     try {
-      position = await Location.getLastKnownPositionAsync();
-    } catch (lastErr) {
-      console.warn('Failed to retrieve last known position:', lastErr);
+      const webPos = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 9000,
+          maximumAge: 5000,
+        });
+      });
+      position = {
+        coords: {
+          latitude: webPos.coords.latitude,
+          longitude: webPos.coords.longitude,
+          altitude: webPos.coords.altitude,
+          accuracy: webPos.coords.accuracy,
+          altitudeAccuracy: webPos.coords.altitudeAccuracy,
+          heading: webPos.coords.heading,
+          speed: webPos.coords.speed,
+        },
+        timestamp: webPos.timestamp,
+      };
+    } catch (webGeoErr) {
+      console.warn('Web HTML5 high-accuracy geolocation error, falling back to expo-location:', webGeoErr);
+    }
+  }
+
+  if (!position) {
+    try {
+      const positionPromise = Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+      });
+      const timeoutPromise = new Promise<null>((_, reject) =>
+        setTimeout(() => reject(new Error('GPS_TIMEOUT')), 8500)
+      );
+
+      position = (await Promise.race([positionPromise, timeoutPromise])) as Location.LocationObject;
+    } catch (posErr) {
+      console.warn('SafePaws live position timeout or error, checking last known position:', posErr);
+      try {
+        position = await Location.getLastKnownPositionAsync();
+      } catch (lastErr) {
+        console.warn('Failed to retrieve last known position:', lastErr);
+      }
     }
   }
 

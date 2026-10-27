@@ -7,8 +7,11 @@ coat coloration analysis, image quality scoring, uncertainty telemetry, and repo
 from datetime import datetime, timezone
 import uuid
 import base64
+import urllib.request
+import urllib.parse
+import json
 from typing import Optional, List, Dict
-from fastapi import FastAPI, File, UploadFile, Form, HTTPException, status
+from fastapi import FastAPI, File, UploadFile, Form, HTTPException, status, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -244,6 +247,130 @@ async def list_dog_analysis_reports():
     Lists all saved dog analysis reports.
     """
     return list(REPORTS_DB.values())
+
+
+@app.get(
+    "/api/v1/location/search",
+    status_code=status.HTTP_200_OK,
+    summary="Worldwide High-Precision Location & Street Search",
+)
+async def search_worldwide_location(q: str = Query(..., min_length=2)):
+    """
+    Worldwide geocoding proxy with smart query normalization for streets, towns, houses, and landmarks.
+    Avoids browser CORS restrictions and rate limits.
+    """
+    trimmed = q.strip()
+    results = []
+
+    words = trimmed.split()
+    subqueries = [trimmed]
+    filtered = [w for w in words if w.lower() not in ['street', 'st', 'road', 'rd', 'lane', 'ln', 'house', 'nagar', 'avenue', 'near']]
+    if filtered and len(filtered) < len(words):
+        subqueries.append(' '.join(filtered))
+
+    for query_variant in subqueries:
+        try:
+            url = f"https://nominatim.openstreetmap.org/search?q={urllib.parse.quote(query_variant)}&format=jsonv2&addressdetails=1&limit=6"
+            req = urllib.request.Request(url, headers={"User-Agent": "SafePaws-App/1.0 (contact@safepaws.org)"})
+            with urllib.request.urlopen(req, timeout=5) as res:
+                items = json.loads(res.read().decode())
+                if items:
+                    for it in items:
+                        addr = it.get("address", {})
+                        city = addr.get("city") or addr.get("town") or addr.get("village") or addr.get("county") or ""
+                        results.append({
+                            "displayName": it.get("display_name"),
+                            "shortName": it.get("name") or city or it.get("display_name", "").split(",")[0],
+                            "latitude": float(it.get("lat")),
+                            "longitude": float(it.get("lon")),
+                            "city": city,
+                            "country": addr.get("country", ""),
+                        })
+                    break
+        except Exception:
+            pass
+
+    # If Nominatim returned no results, fallback to Photon (Fuzzy Worldwide Street/House Geocoder)
+    if not results:
+        try:
+            url = f"https://photon.komoot.io/api/?q={urllib.parse.quote(trimmed)}&limit=6"
+            req = urllib.request.Request(url, headers={"User-Agent": "SafePaws-App/1.0 (contact@safepaws.org)"})
+            with urllib.request.urlopen(req, timeout=5) as res:
+                data = json.loads(res.read().decode())
+                for feat in data.get("features", []):
+                    props = feat.get("properties", {})
+                    geom = feat.get("geometry", {})
+                    coords = geom.get("coordinates", [])
+                    if len(coords) >= 2:
+                        lon, lat = coords[0], coords[1]
+                        name = props.get("name") or props.get("street") or props.get("city") or ""
+                        city = props.get("city") or props.get("county") or ""
+                        state = props.get("state") or ""
+                        country = props.get("country") or ""
+                        parts = [p for p in [name, props.get("street"), city, state, country] if p]
+                        display_name = ", ".join(dict.fromkeys(parts)) or name
+                        results.append({
+                            "displayName": display_name,
+                            "shortName": name or city or display_name.split(",")[0],
+                            "latitude": float(lat),
+                            "longitude": float(lon),
+                            "city": city,
+                            "country": country,
+                        })
+        except Exception:
+            pass
+
+    return results
+
+
+@app.get(
+    "/api/v1/location/reverse",
+    status_code=status.HTTP_200_OK,
+    summary="Reverse Geocode Coordinates to Exact House / Street Address",
+)
+async def reverse_geocode_location(lat: float = Query(...), lon: float = Query(...)):
+    """
+    Reverse geocodes coordinates to a clean human-readable street address.
+    """
+    # Tier 1: Nominatim at high zoom (zoom 18 for street / house level)
+    try:
+        url = f"https://nominatim.openstreetmap.org/reverse?lat={lat}&lon={lon}&format=jsonv2&addressdetails=1&zoom=18"
+        req = urllib.request.Request(url, headers={"User-Agent": "SafePaws-App/1.0 (contact@safepaws.org)"})
+        with urllib.request.urlopen(req, timeout=5) as res:
+            data = json.loads(res.read().decode())
+            display_name = data.get("display_name", "")
+            if display_name:
+                return {
+                    "address": display_name,
+                    "latitude": lat,
+                    "longitude": lon,
+                }
+    except Exception:
+        pass
+
+    # Tier 2: BigDataCloud reverse geocode fallback
+    try:
+        url = f"https://api.bigdatacloud.net/data/reverse-geocode-client?latitude={lat}&longitude={lon}&localityLanguage=en"
+        with urllib.request.urlopen(url, timeout=4) as res:
+            bdc = json.loads(res.read().decode())
+            loc = bdc.get("locality") or bdc.get("city") or ""
+            sub = bdc.get("principalSubdivision") or ""
+            cname = bdc.get("countryName") or ""
+            parts = [p for p in [loc, sub, cname] if p]
+            if parts:
+                return {
+                    "address": ", ".join(parts),
+                    "latitude": lat,
+                    "longitude": lon,
+                }
+    except Exception:
+        pass
+
+    return {
+        "address": f"Sighting Location ({abs(lat):.4f}°, {abs(lon):.4f}°)",
+        "latitude": lat,
+        "longitude": lon,
+    }
 
 
 if __name__ == "__main__":

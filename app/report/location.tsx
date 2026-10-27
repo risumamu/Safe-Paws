@@ -128,7 +128,7 @@ export default function ReportLocationStep() {
   /**
    * Interactive GIS map tap: updates pin coordinates and reverse-geocodes.
    */
-  const handleLocationSelect = async (coords: { latitude: number; longitude: number }) => {
+  const handleLocationSelect = async (coords: { latitude: number; longitude: number; address?: string }) => {
     const newLat = parseFloat(coords.latitude.toFixed(5));
     const newLon = parseFloat(coords.longitude.toFixed(5));
 
@@ -137,14 +137,18 @@ export default function ReportLocationStep() {
     setLocationSource('manual_map');
     setLocationConfirmed(true);
 
-    setReverseGeocoding(true);
-    try {
-      const geocoded = await reverseGeocodeLocation(newLat, newLon);
-      setAddress(geocoded.address);
-    } catch (err) {
-      console.warn('Reverse geocode tap error:', err);
-    } finally {
-      setReverseGeocoding(false);
+    if (coords.address && !coords.address.startsWith('Sighting Location (')) {
+      setAddress(coords.address);
+    } else {
+      setReverseGeocoding(true);
+      try {
+        const geocoded = await reverseGeocodeLocation(newLat, newLon);
+        setAddress(geocoded.address);
+      } catch (err) {
+        console.warn('Reverse geocode tap error:', err);
+      } finally {
+        setReverseGeocoding(false);
+      }
     }
   };
 

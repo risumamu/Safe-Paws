@@ -15,7 +15,7 @@ import { getAllReports } from '../../../src/services/reports/reportService';
 import { getAllIncidents } from '../../../src/services/incidents/incidentService';
 import { StatusBadge, BadgeTone } from '../../../src/components/StatusBadge';
 import { SafePawsMapView, MapPin } from '../../../src/components/map';
-import { SpatialBackground, SpatialGlassCard } from '../../../src/components/spatial';
+import { SpatialGlassCard } from '../../../src/components/spatial';
 
 type MapFilter = 'all' | 'injured' | 'hotspots' | 'vaccinated' | 'rescues';
 
@@ -109,90 +109,8 @@ export default function InteractiveCommunityMapScreen() {
 
   return (
     <View style={styles.container}>
-      <SpatialBackground />
-
-      {/* Top Glass Header Bar */}
-      <View style={styles.topBar}>
-        <View style={styles.topTitleGroup}>
-          <Text style={styles.topTitle}>🗺 Community GIS Map</Text>
-          <Text style={styles.topSubtitle}>Live dog sightings, bite hotspots, & rescue zones</Text>
-        </View>
-
-        <View style={styles.topActionsRow}>
-          {/* Google Maps Layer Theme Switch */}
-          <TouchableOpacity
-            style={styles.themeToggleBtn}
-            onPress={() => {
-              setMapTheme((prev) => {
-                if (prev === 'roadmap') return 'satellite';
-                if (prev === 'satellite') return 'terrain';
-                if (prev === 'terrain') return 'dark';
-                return 'roadmap';
-              });
-            }}
-            activeOpacity={0.7}
-          >
-            <Ionicons
-              name={
-                mapTheme === 'satellite'
-                  ? 'planet'
-                  : mapTheme === 'terrain'
-                  ? 'trail-sign'
-                  : mapTheme === 'dark'
-                  ? 'moon'
-                  : 'map'
-              }
-              size={14}
-              color="#38BDF8"
-            />
-            <Text style={styles.themeToggleText}>
-              {mapTheme === 'satellite'
-                ? 'Satellite'
-                : mapTheme === 'terrain'
-                ? 'Terrain'
-                : mapTheme === 'dark'
-                ? 'Cyber'
-                : 'Google Map'}
-            </Text>
-          </TouchableOpacity>
-
-          {/* Live Indicator */}
-          <View style={styles.hotspotLegend}>
-            <View style={styles.legendDot} />
-            <Text style={styles.legendText}>Live GIS</Text>
-          </View>
-        </View>
-      </View>
-
-      {/* Filter Row */}
-      <View style={styles.filterRow}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
-          {[
-            { id: 'all', label: 'All Markers' },
-            { id: 'hotspots', label: '🚨 Bite Hotspots' },
-            { id: 'rescues', label: 'Active Rescues' },
-            { id: 'vaccinated', label: 'Vaccinated Dogs' },
-            { id: 'injured', label: 'Trauma / Critical' },
-          ].map((item) => {
-            const sel = filter === item.id;
-            return (
-              <TouchableOpacity
-                key={item.id}
-                onPress={() => setFilter(item.id as any)}
-                style={[styles.filterChip, sel && styles.filterChipActive]}
-              >
-                <Text style={[styles.filterText, sel && styles.filterTextActive]}>
-                  {item.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
-
-      {/* Interactive Map Visualizer Surface */}
-      <View style={styles.mapSurface}>
-        {/* Real OpenStreetMap / CartoDB Map View */}
+      {/* 1. Fullscreen Edge-to-Edge Worldwide Google Map */}
+      <View style={StyleSheet.absoluteFill}>
         <SafePawsMapView
           pins={filteredPins}
           selectedPinId={selectedPin?.id}
@@ -204,9 +122,91 @@ export default function InteractiveCommunityMapScreen() {
           showControls={true}
           style={StyleSheet.absoluteFill}
         />
+      </View>
+
+      {/* 2. Floating Top Glass Header Bar & Filter Controls */}
+      <View style={styles.floatingTopContainer} pointerEvents="box-none">
+        {/* Top Header */}
+        <View style={styles.topBar}>
+          <View style={styles.topTitleGroup}>
+            <Text style={styles.topTitle}>🗺 Community GIS Map</Text>
+            <Text style={styles.topSubtitle}>Live dog sightings, bite hotspots, & rescue zones</Text>
+          </View>
+
+          <View style={styles.topActionsRow}>
+            {/* Google Maps Layer Theme Switch */}
+            <TouchableOpacity
+              style={styles.themeToggleBtn}
+              onPress={() => {
+                setMapTheme((prev) => {
+                  if (prev === 'roadmap') return 'satellite';
+                  if (prev === 'satellite') return 'terrain';
+                  if (prev === 'terrain') return 'dark';
+                  return 'roadmap';
+                });
+              }}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name={
+                  mapTheme === 'satellite'
+                    ? 'planet'
+                    : mapTheme === 'terrain'
+                    ? 'trail-sign'
+                    : mapTheme === 'dark'
+                    ? 'moon'
+                    : 'map'
+                }
+                size={14}
+                color="#38BDF8"
+              />
+              <Text style={styles.themeToggleText}>
+                {mapTheme === 'satellite'
+                  ? 'Satellite'
+                  : mapTheme === 'terrain'
+                  ? 'Terrain'
+                  : mapTheme === 'dark'
+                  ? 'Cyber'
+                  : 'Google Map'}
+              </Text>
+            </TouchableOpacity>
+
+            {/* Live Indicator */}
+            <View style={styles.hotspotLegend}>
+              <View style={styles.legendDot} />
+              <Text style={styles.legendText}>Live GIS</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Filter Row */}
+        <View style={styles.filterRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
+            {[
+              { id: 'all', label: 'All Markers' },
+              { id: 'hotspots', label: '🚨 Bite Hotspots' },
+              { id: 'rescues', label: 'Active Rescues' },
+              { id: 'vaccinated', label: 'Vaccinated Dogs' },
+              { id: 'injured', label: 'Trauma / Critical' },
+            ].map((item) => {
+              const sel = filter === item.id;
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  onPress={() => setFilter(item.id as any)}
+                  style={[styles.filterChip, sel && styles.filterChipActive]}
+                >
+                  <Text style={[styles.filterText, sel && styles.filterTextActive]}>
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
 
         {/* Quick Marker Floating Chips Overlay */}
-        <View style={styles.floatingChipsOverlay}>
+        <View style={styles.floatingChipsOverlay} pointerEvents="box-none">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
             {filteredPins.map((pin) => {
               const isSelected = selectedPin?.id === pin.id;
@@ -250,9 +250,9 @@ export default function InteractiveCommunityMapScreen() {
         </View>
       </View>
 
-      {/* Selected Marker Spatial Glass Drawer */}
+      {/* 3. Selected Marker Floating Glass Drawer */}
       {selectedPin ? (
-        <View style={styles.drawerContainer}>
+        <View style={styles.drawerContainer} pointerEvents="box-none">
           <SpatialGlassCard zLevel={3} borderRadius={24} style={styles.detailGlassCard}>
             <View style={styles.drawerHeader}>
               <View style={styles.drawerTitleRow}>
@@ -292,6 +292,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#080C16',
+    position: 'relative',
+  },
+  floatingTopContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
   },
   topBar: {
     flexDirection: 'row',
@@ -300,10 +308,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.base,
     paddingTop: Platform.OS === 'web' ? 16 : 48,
     paddingBottom: spacing.sm,
-    backgroundColor: 'rgba(8, 12, 22, 0.85)',
+    backgroundColor: 'rgba(8, 12, 22, 0.88)',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255, 255, 255, 0.08)',
-    zIndex: 10,
   },
   topTitleGroup: {
     flex: 1,
@@ -363,11 +370,10 @@ const styles = StyleSheet.create({
     color: '#34D399',
   },
   filterRow: {
-    backgroundColor: 'rgba(8, 12, 22, 0.75)',
+    backgroundColor: 'rgba(8, 12, 22, 0.80)',
     paddingVertical: spacing.xs + 2,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255, 255, 255, 0.06)',
-    zIndex: 10,
   },
   filterScroll: {
     paddingHorizontal: spacing.base,
@@ -394,18 +400,8 @@ const styles = StyleSheet.create({
     color: '#38BDF8',
     fontWeight: '700',
   },
-  mapSurface: {
-    flex: 1,
-    position: 'relative',
-    backgroundColor: '#080C16',
-  },
   floatingChipsOverlay: {
-    position: 'absolute',
-    top: 10,
-    left: 0,
-    right: 0,
-    zIndex: 20,
-    pointerEvents: 'box-none',
+    paddingVertical: 8,
   },
   chipsScroll: {
     paddingHorizontal: spacing.base,
