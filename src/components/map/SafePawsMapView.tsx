@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { View, StyleSheet, Platform, ActivityIndicator, Text } from 'react-native';
 import { LEAFLET_CSS, LEAFLET_JS } from './leafletBundle';
+import { getAIServiceUrl } from '../../services/ai/aiService';
 
 export interface MapPin {
   id: string;
@@ -60,7 +61,7 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
     const serializedPins = JSON.stringify(pins);
     const serializedPickerCoord = JSON.stringify(selectedCoordinate);
     const defaultLayer = mapTheme === 'satellite' ? 'hybrid' : mapTheme === 'terrain' ? 'terrain' : mapTheme === 'dark' ? 'dark' : 'roadmap';
-    const aiBase = process.env.EXPO_PUBLIC_AI_SERVICE_URL || 'http://localhost:8000';
+    const aiBase = getAIServiceUrl();
 
     return `<!DOCTYPE html>
 <html>

@@ -6,6 +6,7 @@
 
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
+import { getAIServiceUrl } from '../ai/aiService';
 
 export interface LiveLocationResult {
   latitude: number;
@@ -119,7 +120,7 @@ export async function reverseGeocodeLocation(
   // Tier 0: SafePaws AI Backend Geocoding Microservice (Bypasses browser CORS & Rate limits)
   // -------------------------------------------------------------
   try {
-    const aiBase = process.env.EXPO_PUBLIC_AI_SERVICE_URL || 'http://localhost:8000';
+    const aiBase = getAIServiceUrl();
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4000);
 
@@ -331,7 +332,7 @@ export async function searchWorldwideLocations(query: string): Promise<Worldwide
 
   // Tier 1: SafePaws AI Backend Geocoding Microservice (Bypasses browser CORS & Rate limits with smart query expansion)
   try {
-    const aiBase = process.env.EXPO_PUBLIC_AI_SERVICE_URL || 'http://localhost:8000';
+    const aiBase = getAIServiceUrl();
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4000);
 

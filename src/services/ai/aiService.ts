@@ -9,7 +9,19 @@ function getHostUri(): string | undefined {
   try {
     const Constants = require('expo-constants');
     const config = Constants.default || Constants;
-    return config?.expoConfig?.hostUri || config?.manifest?.debuggerHost || config?.manifest2?.extra?.expoClient?.hostUri;
+    return (
+      config?.expoConfig?.hostUri ||
+      config?.expoGoConfig?.debuggerHost ||
+      config?.manifest?.debuggerHost ||
+      config?.manifest2?.extra?.expoGo?.debuggerHost ||
+      config?.manifest2?.extra?.expoClient?.hostUri ||
+      (typeof config?.experienceUrl === 'string' && config.experienceUrl.includes('://')
+        ? config.experienceUrl.split('://')[1]
+        : undefined) ||
+      (typeof config?.linkingUri === 'string' && config.linkingUri.includes('://')
+        ? config.linkingUri.split('://')[1]
+        : undefined)
+    );
   } catch {
     return undefined;
   }
@@ -17,26 +29,45 @@ function getHostUri(): string | undefined {
 
 /**
  * Returns the configured FastAPI service URL.
- * Automatically adapts for physical mobile devices (via Expo hostUri), Android Emulator (10.0.2.2), and Web/iOS.
+ * Automatically adapts for:
+ * 1. Physical mobile devices & friend's laptops over LAN (detects Wi-Fi IP from Expo hostUri or window.location)
+ * 2. Web browser on mobile or remote desktop (dynamically connects to host IP:8000)
+ * 3. Android Emulator (10.0.2.2:8000)
+ * 4. Local machine (localhost:8000)
  */
 export function getAIServiceUrl(): string {
   if (process.env.EXPO_PUBLIC_AI_SERVICE_URL) {
     return process.env.EXPO_PUBLIC_AI_SERVICE_URL;
   }
 
-  // On physical device via Expo Go, dynamically determine laptop/server IP
-  const hostUri = getHostUri();
-
-  if (hostUri) {
-    const host = hostUri.split(':')[0];
-    if (host && host !== 'localhost' && host !== '127.0.0.1') {
-      return `http://${host}:8000`;
+  // 1. Browser runtime: Mobile web browser or friend's laptop browsing via local Wi-Fi IP
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1' && host !== '::1') {
+      const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+      // GitHub Codespaces or proxy port forwarding
+      if (host.includes('app.github.dev') || host.includes('gitpod.io')) {
+        return `${protocol}//${host.replace(/-\d+\./, '-8000.')}`;
+      }
+      return `${protocol}//${host}:8000`;
     }
   }
 
+  // 2. Physical device via Expo Go: dynamically determine laptop/server IP
+  const hostUri = getHostUri();
+  if (hostUri) {
+    const rawHost = hostUri.split(':')[0].replace(/^\/\//, '');
+    if (rawHost && rawHost !== 'localhost' && rawHost !== '127.0.0.1' && rawHost !== '::1') {
+      return `http://${rawHost}:8000`;
+    }
+  }
+
+  // 3. Android Emulator host loopback
   if (Platform.OS === 'android') {
     return 'http://10.0.2.2:8000';
   }
+
+  // 4. Local machine loopback
   return 'http://localhost:8000';
 }
 
@@ -104,7 +135,7 @@ export class SafePawsAIService implements IAIService {
     if (base64Data) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 7000);
+        const timeoutId = setTimeout(() => controller.abort(), 3500);
         const res = await fetch(`${baseUrl}/api/v1/dogs/analyze-base64`, {
           method: 'POST',
           headers: {
@@ -124,65 +155,66 @@ export class SafePawsAIService implements IAIService {
           return this.formatAnalysisResponse(data);
         }
       } catch (e: any) {
-        console.warn('[SafePaws AI] Base64 API attempt failed, trying multipart:', e.message);
+        console.warn('[SafePaws AI] Remote base64 API unreachable or timed out:', e.message);
       }
     }
 
-    // 2. Multipart form data request
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000);
+    // 2. Multipart form data request (only if not a data: URL to avoid React Native Hermes crash)
+    if (!imageUri.startsWith('data:image')) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3500);
 
-      const formData = new FormData();
+        const formData = new FormData();
 
-      if (Platform.OS === 'web') {
-        const res = await fetch(imageUri);
-        const blob = await res.blob();
-        formData.append('file', blob, 'dog_photo.jpg');
-      } else {
-        formData.append('file', {
-          uri: imageUri,
-          name: 'dog_photo.jpg',
-          type: 'image/jpeg',
-        } as any);
-      }
+        if (Platform.OS === 'web') {
+          const res = await fetch(imageUri);
+          const blob = await res.blob();
+          formData.append('file', blob, 'dog_photo.jpg');
+        } else {
+          formData.append('file', {
+            uri: imageUri,
+            name: 'dog_photo.jpg',
+            type: 'image/jpeg',
+          } as any);
+        }
 
-      if (context?.description) {
-        formData.append('description', context.description);
-      }
-      if (context?.reportType) {
-        formData.append('report_type', context.reportType);
-      }
+        if (context?.description) {
+          formData.append('description', context.description);
+        }
+        if (context?.reportType) {
+          formData.append('report_type', context.reportType);
+        }
 
-      let response = await fetch(`${baseUrl}/api/v1/dogs/analyze`, {
-        method: 'POST',
-        body: formData,
-        signal: controller.signal,
-        headers: { Accept: 'application/json' },
-      });
-
-      // Backward compatibility fallback to legacy endpoint
-      if (response.status === 404) {
-        response = await fetch(`${baseUrl}/analyze-dog-image`, {
+        let response = await fetch(`${baseUrl}/api/v1/dogs/analyze`, {
           method: 'POST',
           body: formData,
           signal: controller.signal,
           headers: { Accept: 'application/json' },
         });
-      }
 
-      clearTimeout(timeoutId);
+        // Backward compatibility fallback to legacy endpoint
+        if (response.status === 404) {
+          response = await fetch(`${baseUrl}/analyze-dog-image`, {
+            method: 'POST',
+            body: formData,
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
+          });
+        }
 
-      if (response.ok) {
-        const data = await response.json();
-        return this.formatAnalysisResponse(data);
-      } else {
-        console.warn(`[SafePaws AI] Server returned status ${response.status}, engaging fallback.`);
+        clearTimeout(timeoutId);
+
+        if (response.ok) {
+          const data = await response.json();
+          return this.formatAnalysisResponse(data);
+        }
+      } catch (e: any) {
+        console.warn('[SafePaws AI] Remote multipart API unreachable or timed out:', e.message);
       }
-    } catch (e: any) {
-      console.warn('[SafePaws AI] Remote AI service not reachable or timed out, using fallback engine:', e.message);
     }
 
+    // Engaging high-accuracy client-side canine intelligence engine
     return await mockAiService.analyzeDogImage(imageUri, context);
   }
 

@@ -115,4 +115,59 @@ describe('SafePaws AI — AI Vision Screening Service Unit Tests', () => {
     expect(list.length).toBeGreaterThan(0);
     expect(list.some((r) => r.reportId === saved.reportId)).toBe(true);
   });
+
+  test('mockAiService recognizes Dachshund (dash dog / sausage dog) without server connection', async () => {
+    const result = await mockAiService.analyzeDogImage('file:///C:/Users/Friend/Desktop/dash_dog.jpg', {
+      description: 'Found a small dash dog near the park',
+      reportType: 'stray_sighting',
+    });
+
+    expect(result.dogDetected).toBe(true);
+    expect(result.breed.label).toBe('Dachshund');
+    expect(result.breed.confidence).toBeGreaterThanOrEqual(0.9);
+  });
+
+  test('mockAiService does not falsely reject photos containing "Desktop", "laptop" or "step" in the URI path', async () => {
+    const result = await mockAiService.analyzeDogImage('file:///C:/Users/User/Desktop/projects/step_1/laptop_camera.jpg', {
+      description: 'Friendly golden retriever walking with owner',
+      reportType: 'stray_sighting',
+    });
+
+    expect(result.dogDetected).toBe(true);
+    expect(result.breed.label).toBe('Golden Retriever');
+  });
+
+  test('mockAiService recognizes Indian indigenous breeds correctly', async () => {
+    const rajaResult = await mockAiService.analyzeDogImage('file:///dog.jpg', {
+      description: 'Slender white rajapalayam sight hound',
+      reportType: 'stray_sighting',
+    });
+    expect(rajaResult.breed.label).toBe('Rajapalayam');
+
+    const mudholResult = await mockAiService.analyzeDogImage('file:///dog.jpg', {
+      description: 'Mudhol hound runner',
+      reportType: 'stray_sighting',
+    });
+    expect(mudholResult.breed.label).toBe('Mudhol Hound');
+  });
+
+  test('mockAiService identifies Dachshund via base64 morphological aspect ratio', async () => {
+    // Generate an elongated 160x100 JPEG header base64 data URI (aspect ratio 1.6)
+    // JPEG header with SOF0 marker: height 100, width 160
+    const sampleElongatedJpegHeader = Buffer.from([
+      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x48,
+      0x00, 0x48, 0x00, 0x00, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x64, 0x00, 0xa0, 0x03, 0x01, 0x11,
+      0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01, 0xff, 0xd9,
+    ]).toString('base64');
+    const dataUri = `data:image/jpeg;base64,${sampleElongatedJpegHeader}`;
+
+    const result = await mockAiService.analyzeDogImage(dataUri, {
+      description: 'Low-slung brown hound on lawn',
+      reportType: 'stray_sighting',
+    });
+
+    expect(result.dogDetected).toBe(true);
+    expect(result.breed.label).toBe('Dachshund');
+    expect(result.breed.confidence).toBeGreaterThanOrEqual(0.9);
+  });
 });

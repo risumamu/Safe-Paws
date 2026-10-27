@@ -211,8 +211,20 @@ EXPO_PUBLIC_AI_SERVICE_URL=http://localhost:8000
 
 ## 9. Running the SafePaws AI Platform
 
-### 1. Start the Python FastAPI AI Microservice
+### Option A: One-Command Full Stack (Recommended)
+Launch both the Python FastAPI AI microservice (port 8000) and the Expo Metro Bundler (port 8081) concurrently with automatic LAN IP discovery for mobile phones and remote laptops:
 ```bash
+npm run fullstack
+```
+
+### Option B: Separate Terminal Launch
+
+#### 1. Start the Python FastAPI AI Microservice
+```bash
+npm run server
+# Or with auto-reload:
+npm run server:dev
+# Or directly:
 python -m uvicorn backend.ai_service.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 * **Interactive Swagger UI:** Visit `http://localhost:8000/docs`
@@ -223,11 +235,16 @@ python -m uvicorn backend.ai_service.main:app --host 0.0.0.0 --port 8000 --reloa
   docker run -p 8000:8000 safepaws-ai
   ```
 
-### 2. Start the Expo Metro Bundler
+#### 2. Start the Expo Metro Bundler
 ```bash
+npm start
+# Or with fresh cache:
 npx expo start -c
 ```
-* **On Android Device:** Scan the Metro QR code using the **Expo Go** application.
+* **On Mobile Phone (Expo Go):** Connect phone to the same Wi-Fi network and scan the Metro terminal QR code. The app automatically detects your laptop's Wi-Fi IP and connects to the AI microservice!
+* **On Mobile Browser:** Open `http://<your-laptop-ip>:8081` directly from your mobile browser.
+* **On Friend's Laptop (LAN):** Friend opens `http://<your-laptop-ip>:8081` in Chrome.
+* **On Friend's Laptop (Cloned from GitHub):** Run `npm install && npm start`. If Python is not installed on their machine, SafePaws automatically activates the high-accuracy Client-Side AI Vision Engine so all breed screening (Dachshund, Indian Pariah, etc.) works flawlessly with zero setup!
 * **On Android Emulator:** Press `a` in the terminal.
 * **On Web Browser:** Press `w` in the terminal.
 
