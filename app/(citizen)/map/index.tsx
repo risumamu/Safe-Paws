@@ -163,6 +163,7 @@ export default function InteractiveCommunityMapScreen() {
           initialLongitude={selectedPin ? selectedPin.longitude : 80.2707}
           initialZoom={13}
           showControls={true}
+          showLayerControl={false}
           style={StyleSheet.absoluteFill}
         />
       </View>

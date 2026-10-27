@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { View, StyleSheet, Platform, ActivityIndicator, Text } from 'react-native';
+import { LEAFLET_CSS, LEAFLET_JS } from './leafletBundle';
 
 export interface MapPin {
   id: string;
@@ -27,6 +28,7 @@ export interface SafePawsMapViewProps {
   style?: any;
   mapTheme?: 'roadmap' | 'satellite' | 'terrain' | 'dark' | 'light';
   showControls?: boolean;
+  showLayerControl?: boolean;
   interactive?: boolean;
 }
 
@@ -43,6 +45,7 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
   style,
   mapTheme = 'roadmap',
   showControls = true,
+  showLayerControl = true,
   interactive = true,
 }) => {
   const [loading, setLoading] = useState(true);
@@ -65,19 +68,11 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="referrer" content="no-referrer" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="${aiBase}/static/leaflet/leaflet.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <style>
+    ${LEAFLET_CSS}
+  </style>
   <script>
-    if (typeof L === 'undefined') {
-      document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\\/script>');
-    }
-  </script>
-  <script>
-    if (typeof L === 'undefined') {
-      document.write('<script src="${aiBase}/static/leaflet/leaflet.js"><\\/script>');
-    }
+    ${LEAFLET_JS}
   </script>
   <style>
     * { box-sizing: border-box; }
@@ -338,20 +333,21 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
   <div id="map"></div>
 
   <!-- Google Maps Layer Switcher -->
+  ${showLayerControl ? `
   <div class="gmap-layer-control">
-    <button class="gmap-layer-btn ${defaultLayer === 'roadmap' ? 'active' : ''}" onclick="switchLayer('roadmap', this)">
+    <button class="gmap-layer-btn ${defaultLayer === 'roadmap' ? 'active' : ''}" data-layer="roadmap" onclick="switchLayer('roadmap', this)">
       🗺️ Map
     </button>
-    <button class="gmap-layer-btn ${defaultLayer === 'hybrid' ? 'active' : ''}" onclick="switchLayer('hybrid', this)">
+    <button class="gmap-layer-btn ${defaultLayer === 'hybrid' ? 'active' : ''}" data-layer="hybrid" onclick="switchLayer('hybrid', this)">
       🛰️ Satellite
     </button>
-    <button class="gmap-layer-btn ${defaultLayer === 'terrain' ? 'active' : ''}" onclick="switchLayer('terrain', this)">
+    <button class="gmap-layer-btn ${defaultLayer === 'terrain' ? 'active' : ''}" data-layer="terrain" onclick="switchLayer('terrain', this)">
       ⛰️ Terrain
     </button>
-    <button class="gmap-layer-btn ${defaultLayer === 'dark' ? 'active' : ''}" onclick="switchLayer('dark', this)">
+    <button class="gmap-layer-btn ${defaultLayer === 'dark' ? 'active' : ''}" data-layer="dark" onclick="switchLayer('dark', this)">
       🌙 Cyber
     </button>
-  </div>
+  </div>` : ''}
 
   <!-- Google GPS My Location Button (Finds exact house) -->
   <div class="gmap-gps-btn" onclick="recenterToDevice()" title="Locate My House">
@@ -380,6 +376,14 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       dark: 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}'
     };
 
+    function handlePinAction(btn) {
+      if (!btn) return;
+      var id = btn.getAttribute('data-pin-id');
+      if (id) {
+        notifyParent({ type: 'PIN_SELECTED', pinId: id });
+      }
+    }
+
     function notifyParent(payload) {
       var msg = JSON.stringify(payload);
       if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
@@ -393,6 +397,9 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       currentLayerType = layerType;
       document.querySelectorAll('.gmap-layer-btn').forEach(function(b) {
         b.classList.remove('active');
+        if (b.getAttribute('data-layer') === layerType) {
+          b.classList.add('active');
+        }
       });
       if (btn) btn.classList.add('active');
 
@@ -402,7 +409,7 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
         document.body.classList.remove('theme-dark-layer');
       }
 
-      if (currentTileLayer) {
+      if (currentTileLayer && map) {
         map.removeLayer(currentTileLayer);
       }
 
@@ -422,7 +429,9 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
         }
       });
 
-      currentTileLayer.addTo(map);
+      if (map) {
+        currentTileLayer.addTo(map);
+      }
     }
 
     // High Accuracy GPS to find house location
@@ -655,7 +664,7 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
           '</div>' +
           (pin.subtitle ? '<div class="gmap-popup-address">📍 ' + pin.subtitle + '</div>' : '') +
           '<div class="gmap-popup-coords">GPS: ' + pin.latitude.toFixed(4) + '° N, ' + pin.longitude.toFixed(4) + '° E</div>' +
-          '<button class="gmap-popup-btn" onclick="notifyParent({ type: \'PIN_SELECTED\', pinId: \'' + pin.id + '\' })">' +
+          '<button class="gmap-popup-btn" data-pin-id="' + pin.id + '" onclick="handlePinAction(this)">' +
           'View Full Details & Action →' +
           '</button>' +
           '</div>';
@@ -679,7 +688,9 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
     function processMessage(data) {
       if (!data || !map) return;
 
-      if (data.type === 'FLY_TO') {
+      if (data.type === 'SET_THEME') {
+        switchLayer(data.theme);
+      } else if (data.type === 'FLY_TO') {
         map.flyTo([data.latitude, data.longitude], data.zoom || 16, { duration: 1.2 });
       } else if (data.type === 'SELECT_PIN') {
         var marker = markers[data.pinId];
@@ -742,6 +753,8 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       if (data.type === 'MAP_READY') {
         setLoading(false);
         setMapReady(true);
+        const layer = mapTheme === 'satellite' ? 'hybrid' : mapTheme === 'terrain' ? 'terrain' : mapTheme === 'dark' ? 'dark' : 'roadmap';
+        postMessageToMap({ type: 'SET_THEME', theme: layer });
         if (pins && pins.length > 0) {
           postMessageToMap({ type: 'UPDATE_PINS', pins });
         }
@@ -781,7 +794,16 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
       window.addEventListener('message', listener);
       return () => window.removeEventListener('message', listener);
     }
-  }, [pins, onSelectPin, onLocationSelect]);
+  }, [pins, onSelectPin, onLocationSelect, mapTheme]);
+
+  // Sync map layer theme
+  useEffect(() => {
+    const layer = mapTheme === 'satellite' ? 'hybrid' : mapTheme === 'terrain' ? 'terrain' : mapTheme === 'dark' ? 'dark' : 'roadmap';
+    postMessageToMap({
+      type: 'SET_THEME',
+      theme: layer,
+    });
+  }, [mapTheme]);
 
   // Sync selected pin
   useEffect(() => {
@@ -806,7 +828,7 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
 
   // Sync pins update
   useEffect(() => {
-    if (!pickerMode && pins.length > 0) {
+    if (!pickerMode) {
       postMessageToMap({
         type: 'UPDATE_PINS',
         pins,
@@ -823,14 +845,25 @@ export const SafePawsMapView: React.FC<SafePawsMapViewProps> = ({
     }
   };
 
+  // Stable initial HTML bundle so the iframe never reloads on prop/state changes
+  const initialHtml = useMemo(() => generateMapHtml(), []);
+
   return (
     <View style={[styles.container, style]}>
       {Platform.OS === 'web' ? (
         <iframe
           ref={iframeRef}
-          srcDoc={generateMapHtml()}
+          srcDoc={initialHtml}
           title={`SafePaws Google Maps GIS ${mapContainerId}`}
           allow="geolocation; fullscreen; clipboard-read; clipboard-write"
+          onLoad={() => {
+            const layer = mapTheme === 'satellite' ? 'hybrid' : mapTheme === 'terrain' ? 'terrain' : mapTheme === 'dark' ? 'dark' : 'roadmap';
+            postMessageToMap({ type: 'SET_THEME', theme: layer });
+            postMessageToMap({ type: 'UPDATE_PINS', pins });
+            if (selectedPinId) {
+              postMessageToMap({ type: 'SELECT_PIN', pinId: selectedPinId });
+            }
+          }}
           style={{
             width: '100%',
             height: '100%',
