@@ -7,8 +7,8 @@ import {
   StyleSheet,
   Image,
   RefreshControl,
-  StatusBar,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -91,7 +91,7 @@ export default function CitizenHomeScreen() {
   return (
     <SpatialBackground>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <StatusBar barStyle="light-content" backgroundColor="#080C16" />
+        <StatusBar style="light" />
 
         {/* 1. ELEVATED SPATIAL TOP BAR */}
         <View style={styles.topBarWrapper}>

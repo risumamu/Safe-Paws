@@ -40,7 +40,7 @@ export default function CitizenTabsLayout() {
         options={{
           title: 'Home',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color as any} />
           ),
         }}
       />
@@ -49,7 +49,7 @@ export default function CitizenTabsLayout() {
         options={{
           title: 'Map',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'map' : 'map-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'map' : 'map-outline'} size={22} color={color as any} />
           ),
         }}
       />
@@ -58,7 +58,7 @@ export default function CitizenTabsLayout() {
         options={{
           title: 'Reports',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'document-text' : 'document-text-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'document-text' : 'document-text-outline'} size={22} color={color as any} />
           ),
         }}
       />
@@ -67,7 +67,7 @@ export default function CitizenTabsLayout() {
         options={{
           title: 'Adopt',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'heart' : 'heart-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'heart' : 'heart-outline'} size={22} color={color as any} />
           ),
         }}
       />
@@ -76,7 +76,7 @@ export default function CitizenTabsLayout() {
         options={{
           title: 'Profile',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color as any} />
           ),
         }}
       />
