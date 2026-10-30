@@ -104,11 +104,11 @@ export default function LoginScreen() {
         {/* Brand Header */}
         <View style={styles.header}>
           <View style={styles.iconCircle}>
-            <Ionicons name="paw" size={40} color={colors.primary} />
+            <Ionicons name="paw" size={38} color="#00D29E" />
           </View>
-          <Text style={styles.brandTitle}>SafePaws 🐾</Text>
-          <Text style={styles.welcomeTitle}>Welcome Back, Dog Guardian! 🐶</Text>
-          <Text style={styles.subtitle}>Sign in to protect, rescue, and care for community dogs</Text>
+          <Text style={styles.brandTitle}>SafePaws AI</Text>
+          <Text style={styles.welcomeTitle}>Welcome Back</Text>
+          <Text style={styles.subtitle}>Login to your account</Text>
         </View>
 
         {/* Error Banner */}
@@ -199,12 +199,9 @@ export default function LoginScreen() {
           activeOpacity={0.88}
         >
           {loading ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
+            <ActivityIndicator color="#08131F" size="small" />
           ) : (
-            <>
-              <Text style={styles.loginButtonText}>Sign In</Text>
-              <Ionicons name="arrow-forward" size={18} color="#FFFFFF" style={{ marginLeft: 8 }} />
-            </>
+            <Text style={styles.loginButtonText}>Login</Text>
           )}
         </TouchableOpacity>
 
@@ -216,11 +213,69 @@ export default function LoginScreen() {
           </TouchableOpacity>
         </View>
 
+        {/* Quick Demo Access Buttons */}
+        <View style={styles.quickAccessSection}>
+          <Text style={styles.quickAccessTitle}>FAST ROLE SIGN-IN</Text>
+          <View style={styles.quickAccessGrid}>
+            <TouchableOpacity
+              style={[styles.quickPill, { borderColor: colors.primaryLight }]}
+              onPress={() => handleSelectDemoProfile('citizen_approved')}
+            >
+              <View style={[styles.quickPillIconBox, { backgroundColor: colors.primaryMuted }]}>
+                <Ionicons name="person" size={16} color={colors.primaryLight} />
+              </View>
+              <View>
+                <Text style={styles.quickPillRole}>Citizen</Text>
+                <Text style={styles.quickPillName}>Arjun</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.quickPill, { borderColor: colors.status.green }]}
+              onPress={() => handleSelectDemoProfile('ngo_approved')}
+            >
+              <View style={[styles.quickPillIconBox, { backgroundColor: colors.status.greenLight }]}>
+                <Ionicons name="business" size={16} color={colors.status.green} />
+              </View>
+              <View>
+                <Text style={styles.quickPillRole}>NGO</Text>
+                <Text style={styles.quickPillName}>Blue Cross</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.quickPill, { borderColor: colors.secondary }]}
+              onPress={() => handleSelectDemoProfile('vet_approved')}
+            >
+              <View style={[styles.quickPillIconBox, { backgroundColor: colors.secondaryLight }]}>
+                <Ionicons name="medkit" size={16} color={colors.secondary} />
+              </View>
+              <View>
+                <Text style={styles.quickPillRole}>Veterinary</Text>
+                <Text style={styles.quickPillName}>Dr. Priya</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.quickPill, { borderColor: colors.accentAmethyst }]}
+              onPress={() => handleSelectDemoProfile('gov_approved')}
+            >
+              <View style={[styles.quickPillIconBox, { backgroundColor: 'rgba(124, 58, 237, 0.12)' }]}>
+                <Ionicons name="shield" size={16} color={colors.accentAmethyst} />
+              </View>
+              <View>
+                <Text style={styles.quickPillRole}>Government</Text>
+                <Text style={styles.quickPillName}>Officer Nathan</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* Demo Persona Evaluator Switcher */}
         <View style={styles.evaluatorSection}>
           <View style={styles.dividerRow}>
             <View style={styles.divider} />
-            <Text style={styles.dividerText}>CSE EVALUATION & DEMO SUITE</Text>
+            <Text style={styles.dividerText}>ALL 9 TEST PERSONAS & GATES</Text>
             <View style={styles.divider} />
           </View>
 
@@ -379,7 +434,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: '#08131F',
   },
   scrollContent: {
     paddingHorizontal: spacing.lg,
@@ -391,45 +446,45 @@ const styles = StyleSheet.create({
     marginVertical: spacing.lg,
   },
   iconCircle: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: 'rgba(18, 24, 38, 0.85)',
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: 'rgba(0, 210, 158, 0.12)',
     borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: '#00D29E',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: spacing.md,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    elevation: 6,
+    shadowColor: '#00D29E',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 4,
   },
   brandTitle: {
     fontSize: 26,
     fontWeight: '800',
-    color: colors.primaryLight,
+    color: '#FFFFFF',
     letterSpacing: -0.5,
   },
   welcomeTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: colors.textPrimary,
+    color: '#FFFFFF',
     marginTop: 4,
   },
   subtitle: {
-    fontSize: 13,
-    color: colors.textSecondary,
+    fontSize: 14,
+    color: '#94A8C0',
     marginTop: 4,
     textAlign: 'center',
   },
   errorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(244, 63, 94, 0.12)',
-    borderWidth: 1.2,
-    borderColor: 'rgba(244, 63, 94, 0.35)',
+    backgroundColor: 'rgba(255, 107, 107, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 107, 107, 0.4)',
     borderRadius: borderRadius.md,
     padding: spacing.md,
     marginBottom: spacing.md,
@@ -438,7 +493,7 @@ const styles = StyleSheet.create({
   errorText: {
     flex: 1,
     fontSize: 13,
-    color: '#FB7185',
+    color: '#FF8787',
     lineHeight: 18,
   },
   inputGroup: {
@@ -447,15 +502,15 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.textPrimary,
+    color: '#CBD5E1',
     marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderWidth: 1.2,
-    borderColor: colors.border,
+    backgroundColor: '#0C1B2B',
+    borderWidth: 1,
+    borderColor: '#1B3858',
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.md,
     height: 50,
@@ -466,7 +521,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 15,
-    color: colors.textPrimary,
+    color: '#FFFFFF',
   },
   eyeIcon: {
     padding: 4,
@@ -484,33 +539,31 @@ const styles = StyleSheet.create({
   },
   rememberText: {
     fontSize: 13,
-    color: colors.textSecondary,
+    color: '#94A8C0',
   },
   forgotText: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.primaryLight,
+    color: '#00D29E',
   },
   loginButton: {
     flexDirection: 'row',
-    backgroundColor: colors.primary,
+    backgroundColor: '#00D29E',
     height: 52,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderRadius: borderRadius.full,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: spacing.md,
-    shadowColor: colors.primary,
+    shadowColor: '#00D29E',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.45,
-    shadowRadius: 14,
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
     elevation: 4,
   },
   loginButtonText: {
-    color: '#FFFFFF',
+    color: '#08131F',
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   registerRow: {
     flexDirection: 'row',
@@ -521,12 +574,62 @@ const styles = StyleSheet.create({
   },
   registerPrompt: {
     fontSize: 14,
-    color: colors.textSecondary,
+    color: '#94A8C0',
   },
   registerLink: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.primaryLight,
+    color: '#00D29E',
+  },
+  quickAccessSection: {
+    marginTop: spacing.xl,
+    backgroundColor: '#0F2236',
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: '#1B3858',
+  },
+  quickAccessTitle: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#94A8C0',
+    letterSpacing: 0.8,
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  quickAccessGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  quickPill: {
+    flex: 1,
+    minWidth: '45%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0C1B2B',
+    borderWidth: 1,
+    borderColor: '#1B3858',
+    borderRadius: borderRadius.md,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    gap: 10,
+  },
+  quickPillIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  quickPillRole: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  quickPillName: {
+    fontSize: 11,
+    color: '#94A8C0',
   },
   evaluatorSection: {
     marginTop: spacing.xl,
@@ -539,12 +642,12 @@ const styles = StyleSheet.create({
   divider: {
     flex: 1,
     height: 1,
-    backgroundColor: colors.border,
+    backgroundColor: '#1B3858',
   },
   dividerText: {
     fontSize: 10,
     fontWeight: '700',
-    color: colors.textMuted,
+    color: '#627D98',
     marginHorizontal: spacing.sm,
     letterSpacing: 0.8,
   },
@@ -552,10 +655,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(18, 24, 38, 0.78)',
+    backgroundColor: '#0F2236',
     borderRadius: borderRadius.md,
-    borderWidth: 1.2,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: '#1B3858',
     padding: spacing.md,
   },
   demoButtonLeft: {
@@ -565,12 +668,12 @@ const styles = StyleSheet.create({
   },
   demoButtonTitle: {
     fontSize: 14,
-    fontWeight: '800',
-    color: colors.primaryLight,
+    fontWeight: '700',
+    color: '#00D29E',
   },
   demoButtonSub: {
     fontSize: 12,
-    color: colors.textSecondary,
+    color: '#94A8C0',
     marginTop: 2,
   },
   modalBackdrop: {
@@ -579,15 +682,15 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: '#0C111D',
+    backgroundColor: '#0F2236',
     borderTopLeftRadius: borderRadius.xl,
     borderTopRightRadius: borderRadius.xl,
     padding: spacing.lg,
     maxHeight: '80%',
     borderTopWidth: 2,
-    borderTopColor: colors.primary,
+    borderTopColor: '#00D29E',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: '#1B3858',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -595,29 +698,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: '#1B3858',
     paddingBottom: spacing.sm,
   },
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: '#FFFFFF',
   },
   modalSubtitle: {
     fontSize: 12,
-    color: colors.textSecondary,
+    color: '#94A8C0',
     marginTop: 2,
   },
   modalList: {
     paddingBottom: spacing.xl,
   },
   personaCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: '#0C1B2B',
     borderRadius: borderRadius.md,
     padding: spacing.md,
     marginVertical: 6,
-    borderWidth: 1.2,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: '#1B3858',
   },
   personaBadge: {
     alignSelf: 'flex-start',
@@ -634,11 +737,11 @@ const styles = StyleSheet.create({
   personaName: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.textPrimary,
+    color: '#FFFFFF',
   },
   personaDesc: {
     fontSize: 12,
-    color: colors.textSecondary,
+    color: '#94A8C0',
     marginTop: 3,
     lineHeight: 16,
   },

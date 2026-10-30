@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, borderRadius } from '../src/theme/colors';
+import { SpatialBackground } from '../src/components/spatial';
 
 const { width } = Dimensions.get('window');
 
@@ -29,29 +30,29 @@ const SLIDES: Slide[] = [
   {
     id: '1',
     icon: 'shield-checkmark',
-    badge: '🐾 Gentle Guardian Triage',
-    title: 'Protect Every Street Dog',
+    badge: 'Field Triage & Rescue',
+    title: 'Protect Community Animals',
     description:
-      'Report injured, hungry, or vulnerable street dogs in seconds. Smart AI screening and real-time GPS alert verified nearby rescue squads immediately.',
+      'Report injured or distressed community dogs in seconds. Intelligent AI screening and real-time GPS alert verified NGO responders immediately.',
     accentColor: colors.primary,
   },
   {
     id: '2',
     icon: 'qr-code-outline',
-    badge: '🏷️ Digital Collar & QR Passport',
-    title: 'Care for Every Community Paw',
+    badge: 'Digital Health Registry',
+    title: 'Digital QR Medical Record',
     description:
-      'Every street dog receives a digital QR passport. Instantly check rabies vaccination tags, sterilization (ABC), and medical treatments with one quick scan.',
+      'Every community dog receives a digital health profile. Instantly verify rabies vaccination tags, sterilization (ABC), and clinical history with one scan.',
     accentColor: colors.secondary,
   },
   {
     id: '3',
-    icon: 'heart',
-    badge: '🏡 Safe Streets & Loving Homes',
-    title: 'Build a Compassionate City',
+    icon: 'business-outline',
+    badge: 'Municipal & Shelter Network',
+    title: 'Coordinated Animal Welfare',
     description:
-      'Connect citizens with verified animal shelters, caring veterinarians, and municipal officers. Foster, adopt, or sponsor street dogs in your neighborhood.',
-    accentColor: colors.accentSapphire,
+      'Connect citizens with authorized animal shelters, accredited veterinarians, and municipal health officers for care and adoption.',
+    accentColor: colors.accentAmethyst,
   },
 ];
 
@@ -84,117 +85,114 @@ export default function OnboardingScreen() {
   const currentSlide = SLIDES[currentIndex];
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="light" />
+    <SpatialBackground>
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="light" />
 
-      {/* Top Header with Skip */}
-      <View style={styles.topBar}>
-        <View style={styles.brandRow}>
-          <Ionicons name="paw" size={24} color={colors.primary} />
-          <Text style={styles.brandName}>SafePaws 🐾</Text>
-        </View>
-
-        {currentIndex < SLIDES.length - 1 ? (
-          <TouchableOpacity style={styles.skipButton} onPress={handleFinish}>
-            <Text style={styles.skipText}>Skip</Text>
-          </TouchableOpacity>
-        ) : (
-          <View style={{ width: 50 }} />
-        )}
-      </View>
-
-      {/* Main Slide Content */}
-      <Animated.View style={[styles.slideContainer, { opacity: fadeAnim }]}>
-        {/* Large Illustration Icon */}
-        <View
-          style={[
-            styles.iconCircle,
-            {
-              borderColor: currentSlide.accentColor,
-              shadowColor: currentSlide.accentColor,
-            },
-          ]}
-        >
-          <View style={styles.iconInner}>
-            <Ionicons name={currentSlide.icon} size={68} color={currentSlide.accentColor} />
+        {/* Top Header with Skip */}
+        <View style={styles.topBar}>
+          <View style={styles.brandRow}>
+            <Ionicons name="paw" size={24} color={colors.primary} />
+            <Text style={styles.brandName}>SafePaws <Text style={{ color: colors.primary }}>AI</Text></Text>
           </View>
+
+          {currentIndex < SLIDES.length - 1 ? (
+            <TouchableOpacity style={styles.skipButton} onPress={handleFinish}>
+              <Text style={styles.skipText}>Skip</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: 50 }} />
+          )}
         </View>
 
-        {/* Feature Badge */}
-        <View
-          style={[
-            styles.badge,
-            {
-              borderColor: currentSlide.accentColor,
-            },
-          ]}
-        >
-          <Text style={[styles.badgeText, { color: currentSlide.accentColor }]}>
-            {currentSlide.badge}
-          </Text>
-        </View>
+        {/* Main Slide Content */}
+        <Animated.View style={[styles.slideContainer, { opacity: fadeAnim }]}>
+          {/* Large Illustration Icon */}
+          <View
+            style={[
+              styles.iconCircle,
+              {
+                borderColor: currentSlide.accentColor,
+                shadowColor: currentSlide.accentColor,
+              },
+            ]}
+          >
+            <View style={[styles.iconInner, { backgroundColor: 'rgba(15, 34, 54, 0.9)' }]}>
+              <Ionicons name={currentSlide.icon} size={64} color={currentSlide.accentColor} />
+            </View>
+          </View>
 
-        {/* Title */}
-        <Text style={styles.title}>{currentSlide.title}</Text>
+          {/* Feature Badge */}
+          <View
+            style={[
+              styles.badge,
+              {
+                borderColor: `${currentSlide.accentColor}66`,
+                backgroundColor: `${currentSlide.accentColor}18`,
+              },
+            ]}
+          >
+            <Text style={[styles.badgeText, { color: currentSlide.accentColor }]}>
+              {currentSlide.badge}
+            </Text>
+          </View>
 
-        {/* Description */}
-        <Text style={styles.description}>{currentSlide.description}</Text>
-      </Animated.View>
+          {/* Title */}
+          <Text style={styles.title}>{currentSlide.title}</Text>
 
-      {/* Bottom Controls */}
-      <View style={styles.bottomBar}>
-        {/* Pagination Dots */}
-        <View style={styles.dotsContainer}>
-          {SLIDES.map((_, index) => (
-            <View
-              key={index}
-              style={[
-                styles.dot,
-                index === currentIndex
-                  ? [
-                      styles.activeDot,
-                      {
-                        backgroundColor: currentSlide.accentColor,
-                        shadowColor: currentSlide.accentColor,
-                      },
-                    ]
-                  : null,
-              ]}
+          {/* Description */}
+          <Text style={styles.description}>{currentSlide.description}</Text>
+        </Animated.View>
+
+        {/* Bottom Controls */}
+        <View style={styles.bottomBar}>
+          {/* Pagination Dots */}
+          <View style={styles.dotsContainer}>
+            {SLIDES.map((_, index) => (
+              <View
+                key={index}
+                style={[
+                  styles.dot,
+                  index === currentIndex
+                    ? [
+                        styles.activeDot,
+                        {
+                          backgroundColor: colors.primary,
+                          shadowColor: colors.primary,
+                        },
+                      ]
+                    : null,
+                ]}
+              />
+            ))}
+          </View>
+
+          {/* Action Button */}
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={handleNext}
+            activeOpacity={0.88}
+          >
+            <Text style={styles.buttonText}>
+              {currentIndex === SLIDES.length - 1 ? 'Get Started 🐾' : 'Next'}
+            </Text>
+            <Ionicons
+              name={currentIndex === SLIDES.length - 1 ? 'arrow-forward' : 'chevron-forward'}
+              size={20}
+              color={colors.textInverse}
+              style={{ marginLeft: 6 }}
             />
-          ))}
+          </TouchableOpacity>
         </View>
-
-        {/* Action Button */}
-        <TouchableOpacity
-          style={[
-            styles.primaryButton,
-            {
-              backgroundColor: currentSlide.accentColor,
-              shadowColor: currentSlide.accentColor,
-            },
-          ]}
-          onPress={handleNext}
-          activeOpacity={0.88}
-        >
-          <Text style={styles.buttonText}>
-            {currentIndex === SLIDES.length - 1 ? 'Start Journey 🐾' : 'Next'}
-          </Text>
-          <Ionicons
-            name={currentIndex === SLIDES.length - 1 ? 'arrow-forward' : 'chevron-forward'}
-            size={20}
-            color="#FFFFFF"
-            style={{ marginLeft: 6 }}
-          />
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </SpatialBackground>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: 'transparent',
   },
   topBar: {
     flexDirection: 'row',
@@ -211,16 +209,16 @@ const styles = StyleSheet.create({
   brandName: {
     fontSize: 20,
     fontWeight: '900',
-    color: colors.primaryLight,
+    color: '#FFFFFF',
     letterSpacing: -0.3,
   },
   skipButton: {
     paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    borderWidth: 1.2,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   skipText: {
     fontSize: 13,
@@ -234,11 +232,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   iconCircle: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: 'rgba(18, 24, 38, 0.82)',
-    borderWidth: 1.5,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: colors.surface,
+    borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: spacing.xl,
@@ -248,12 +246,11 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   iconInner: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    width: 106,
+    height: 106,
+    borderRadius: 53,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: colors.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -261,13 +258,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: 'rgba(18, 24, 38, 0.85)',
-    borderWidth: 1.2,
+    borderWidth: 1,
     marginBottom: spacing.md,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
   },
   badgeText: {
     fontSize: 12,
@@ -275,18 +267,18 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: colors.textPrimary,
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#FFFFFF',
     textAlign: 'center',
     marginBottom: spacing.md,
     letterSpacing: -0.3,
   },
   description: {
-    fontSize: 15,
+    fontSize: 14,
     color: colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 23,
+    lineHeight: 22,
     paddingHorizontal: spacing.sm,
   },
   bottomBar: {
@@ -304,7 +296,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: colors.border,
   },
   activeDot: {
     width: 24,
@@ -321,15 +313,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     height: 52,
     borderRadius: borderRadius.md,
+    backgroundColor: colors.primary,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: 'rgba(0, 210, 158, 0.4)',
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
+    shadowOpacity: 0.3,
     shadowRadius: 12,
     elevation: 4,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: colors.textInverse,
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 0.3,

@@ -62,10 +62,16 @@ export async function getUserAdoptionApplications(userId: string): Promise<Adopt
   return all.filter((a) => a.applicantId === userId);
 }
 
+export async function getAdoptionApplicationById(applicationId: string): Promise<AdoptionApplication | null> {
+  const all = await getAllAdoptionApplications();
+  return all.find((a) => a.applicationId === applicationId) || null;
+}
+
 export async function updateAdoptionApplicationStatus(
   applicationId: string,
   status: AdoptionApplicationStatus,
-  reviewerNotes?: string
+  reviewerNotes?: string,
+  extraUpdates?: Partial<AdoptionApplication>
 ): Promise<void> {
   const apps = await getLocalAdoptions();
   const index = apps.findIndex((a) => a.applicationId === applicationId);
@@ -74,11 +80,12 @@ export async function updateAdoptionApplicationStatus(
       ...apps[index],
       status,
       reviewerNotes: reviewerNotes || apps[index].reviewerNotes,
+      ...extraUpdates,
       updatedAt: new Date().toISOString(),
     };
     await saveLocalAdoptions(apps);
 
-    if (status === 'approved') {
+    if (status === 'approved' || status === 'completed') {
       await updateDog(apps[index].dogId, { adoptionStatus: 'adopted' });
     } else if (status === 'rejected') {
       await updateDog(apps[index].dogId, { adoptionStatus: 'available' });
@@ -90,10 +97,47 @@ export async function updateAdoptionApplicationStatus(
       await updateDoc(doc(db, COLLECTION, applicationId), {
         status,
         reviewerNotes,
+        ...extraUpdates,
         updatedAt: new Date().toISOString(),
       });
     } catch (e) {
       console.warn('Firestore updateAdoptionApplicationStatus error:', e);
     }
   }
+}
+
+export async function scheduleHomeVisit(
+  applicationId: string,
+  visitDate: string,
+  notes?: string
+): Promise<void> {
+  await updateAdoptionApplicationStatus(applicationId, 'home_visit_scheduled', notes, {
+    homeVisitDate: visitDate,
+  });
+}
+
+export async function approveAdoption(
+  applicationId: string,
+  reviewerNotes?: string,
+  ngoName?: string
+): Promise<void> {
+  await updateAdoptionApplicationStatus(applicationId, 'approved', reviewerNotes, {
+    reviewedByNgo: ngoName,
+  });
+}
+
+export async function rejectAdoption(
+  applicationId: string,
+  reason?: string
+): Promise<void> {
+  await updateAdoptionApplicationStatus(applicationId, 'rejected', reason);
+}
+
+export async function completeHandover(
+  applicationId: string,
+  handoverDate?: string
+): Promise<void> {
+  await updateAdoptionApplicationStatus(applicationId, 'completed', undefined, {
+    handoverDate: handoverDate || new Date().toISOString(),
+  });
 }

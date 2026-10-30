@@ -170,6 +170,21 @@ export async function approveVerification(
     targetReq.reviewedBy = reviewer.name;
     await AsyncStorage.setItem(VERIFICATION_REQUESTS_KEY, JSON.stringify(list));
 
+    // Update local profile overrides in AsyncStorage so login & session immediately reflect approved status
+    try {
+      const overridesStr = await AsyncStorage.getItem('safepaws_profile_overrides');
+      const overrides = overridesStr ? JSON.parse(overridesStr) : {};
+      overrides[targetReq.userId] = {
+        verificationStatus: 'approved',
+        isApproved: true,
+        verifiedBy: reviewer.name,
+        verifiedAt: now,
+      };
+      await AsyncStorage.setItem('safepaws_profile_overrides', JSON.stringify(overrides));
+    } catch (e) {
+      console.warn('Could not save profile overrides:', e);
+    }
+
     // Also update target user document in Firebase if configured
     if (isFirebaseConfigured) {
       try {
@@ -222,6 +237,22 @@ export async function rejectVerification(
     targetReq.reviewedAt = now;
     targetReq.reviewedBy = reviewer.name;
     await AsyncStorage.setItem(VERIFICATION_REQUESTS_KEY, JSON.stringify(list));
+
+    // Update local profile overrides in AsyncStorage
+    try {
+      const overridesStr = await AsyncStorage.getItem('safepaws_profile_overrides');
+      const overrides = overridesStr ? JSON.parse(overridesStr) : {};
+      overrides[targetReq.userId] = {
+        verificationStatus: 'rejected',
+        isApproved: false,
+        rejectionReason: reason,
+        reviewedBy: reviewer.name,
+        reviewedAt: now,
+      };
+      await AsyncStorage.setItem('safepaws_profile_overrides', JSON.stringify(overrides));
+    } catch (e) {
+      console.warn('Could not save rejection profile override:', e);
+    }
 
     if (isFirebaseConfigured) {
       try {

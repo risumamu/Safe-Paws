@@ -83,6 +83,11 @@ export const ReportCard: React.FC<ReportCardProps> = ({ report, onPress }) => {
           <View style={styles.badges}>
             <StatusBadge label={getStatusLabel(report.status)} tone={getStatusTone()} size="small" />
             <StatusBadge label={getPriorityLabel(report.priority)} tone={getPriorityTone()} size="small" />
+            {report.treatmentPhotoUrl ? (
+              <StatusBadge label="✓ Treated & Verified" tone="green" size="small" />
+            ) : report.arrivalPhotoUrl ? (
+              <StatusBadge label="📍 On-Site Verified" tone="blue" size="small" />
+            ) : null}
           </View>
         </View>
       </View>

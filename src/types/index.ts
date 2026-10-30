@@ -232,6 +232,15 @@ export interface Report {
   assignedVeterinarian?: string;
   rescueNotes?: string;
   rescuePhotoUrl?: string;
+  arrivalPhotoUrl?: string;
+  arrivalNotes?: string;
+  arrivedAt?: string;
+  treatmentPhotoUrl?: string;
+  treatmentNotes?: string;
+  treatedAt?: string;
+  rescuedByNgo?: string;
+  rescuerName?: string;
+  verificationProofSentToCitizen?: boolean;
   timeline: StatusTimelineEvent[];
   createdAt: string;
   updatedAt: string;
@@ -287,7 +296,13 @@ export interface MedicalRecord {
   updatedAt: string;
 }
 
-export type AdoptionApplicationStatus = 'pending' | 'under_review' | 'approved' | 'rejected' | 'completed';
+export type AdoptionApplicationStatus =
+  | 'pending'
+  | 'under_review'
+  | 'home_visit_scheduled'
+  | 'approved'
+  | 'rejected'
+  | 'completed';
 
 export interface AdoptionApplication {
   applicationId: string;
@@ -297,15 +312,43 @@ export interface AdoptionApplication {
   applicantId: string;
   applicantName: string;
   phone: string;
+  isPhoneVerified?: boolean;
+  phoneOtpVerifiedAt?: string;
+  alternatePhone?: string;
   email: string;
+  citizenGovtIdType?: 'aadhaar' | 'voter_id' | 'driving_license' | 'passport';
+  citizenGovtIdNumber?: string;
+  isCitizenVerified?: boolean;
+  applicantAge?: number;
+  occupation?: string;
+  monthlyPetBudget?: string;
   address: string;
+  city?: string;
+  district?: string;
+  pincode?: string;
   homeType: 'apartment' | 'independent_house' | 'farm_house' | 'other';
+  homeOwnership?: 'owned' | 'rented';
+  landlordPetPermission?: boolean;
   hasOtherPets: boolean;
+  otherPetsDetails?: string;
+  familyMembersCount?: number;
+  allFamilyMembersAgree?: boolean;
+  hasSecureFencingOrNetting?: boolean;
+  hoursAlonePerDay?: string;
   experience: 'first_time' | 'some_experience' | 'experienced';
+  previousPetExperienceDetails?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  preferredVisitDate?: string;
+  preferredVisitTimeSlot?: string;
   reason: string;
+  careCommitmentAgreed?: boolean;
   notes?: string;
   status: AdoptionApplicationStatus;
   reviewerNotes?: string;
+  homeVisitDate?: string;
+  reviewedByNgo?: string;
+  handoverDate?: string;
   createdAt: string;
   updatedAt: string;
 }

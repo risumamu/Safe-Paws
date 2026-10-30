@@ -7,10 +7,11 @@ import {
   StyleSheet,
   TextInput,
   RefreshControl,
+  Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Dog, DogGender } from '../../src/types';
+import { Dog } from '../../src/types';
 import { getAdoptableDogs } from '../../src/services/adoption/adoptionService';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
 import { DogCard } from '../../src/components/DogCard';
@@ -25,6 +26,7 @@ export default function AdoptionCatalogScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGender, setSelectedGender] = useState<string>('all');
   const [vaccineFilter, setVaccineFilter] = useState<boolean>(false);
+  const [showHowToModal, setShowHowToModal] = useState<boolean>(false);
 
   const fetchDogs = async () => {
     try {
@@ -74,13 +76,41 @@ export default function AdoptionCatalogScreen() {
       {/* Top App Bar */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
         </TouchableOpacity>
         <View style={styles.headerTitleBox}>
           <Text style={styles.headerTitle}>🏠 Dog Adoption</Text>
-          <Text style={styles.headerSubtitle}>Give a rescued street dog a loving, permanent home</Text>
+          <Text style={styles.headerSubtitle}>Verified community dogs ready for loving homes</Text>
         </View>
-        <View style={{ width: 32 }} />
+        <TouchableOpacity
+          onPress={() => router.push('/adoption/my-applications')}
+          style={styles.myAppsHeaderBtn}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="clipboard-outline" size={16} color="#08131F" />
+          <Text style={styles.myAppsHeaderText}>My Apps</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* How to Adopt & Applications Quick Action Bar */}
+      <View style={styles.quickBarRow}>
+        <TouchableOpacity
+          style={styles.howToAdoptPill}
+          onPress={() => setShowHowToModal(true)}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="help-circle-outline" size={16} color={colors.primary} />
+          <Text style={styles.howToAdoptText}>How Adoption Works</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.trackAppsPill}
+          onPress={() => router.push('/adoption/my-applications')}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="time-outline" size={16} color={colors.secondary} />
+          <Text style={styles.trackAppsText}>Track Submitted Requests →</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Search Input */}
@@ -110,7 +140,7 @@ export default function AdoptionCatalogScreen() {
           style={[styles.filterChip, selectedGender === 'all' && styles.filterChipActive]}
         >
           <Text style={[styles.filterChipText, selectedGender === 'all' && styles.filterChipTextActive]}>
-            All
+            All Dogs
           </Text>
         </TouchableOpacity>
 
@@ -140,14 +170,15 @@ export default function AdoptionCatalogScreen() {
           <Ionicons
             name="shield-checkmark"
             size={14}
-            color={vaccineFilter ? colors.primaryDark : colors.textSecondary}
+            color={vaccineFilter ? '#08131F' : colors.textSecondary}
           />
           <Text style={[styles.filterChipText, vaccineFilter && styles.filterChipTextActive]}>
-            Vaccinated Only
+            Vaccinated
           </Text>
         </TouchableOpacity>
       </View>
 
+      {/* Dog List */}
       {loading ? (
         <Loading message="Loading adoptable dogs..." />
       ) : (
@@ -161,7 +192,7 @@ export default function AdoptionCatalogScreen() {
             />
           )}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
           ListEmptyComponent={
             <EmptyState
               iconName="heart-dislike-outline"
@@ -177,6 +208,69 @@ export default function AdoptionCatalogScreen() {
           }
         />
       )}
+
+      {/* How Adoption Works Modal */}
+      <Modal visible={showHowToModal} transparent animationType="fade">
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <View style={styles.modalTitleRow}>
+                <Ionicons name="paw" size={24} color={colors.primary} />
+                <Text style={styles.modalTitle}>How SafePaws Adoption Works</Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowHowToModal(false)} style={styles.closeBtn}>
+                <Ionicons name="close" size={20} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.modalStepsList}>
+              <View style={styles.stepItem}>
+                <View style={styles.stepNumCircle}><Text style={styles.stepNumText}>1</Text></View>
+                <View style={styles.stepTextGroup}>
+                  <Text style={styles.stepHeading}>Browse Rescued & Vaccinated Dogs</Text>
+                  <Text style={styles.stepBody}>Each dog has a verified digital medical passport with rabies vaccinations & sterilization recorded.</Text>
+                </View>
+              </View>
+
+              <View style={styles.stepItem}>
+                <View style={styles.stepNumCircle}><Text style={styles.stepNumText}>2</Text></View>
+                <View style={styles.stepTextGroup}>
+                  <Text style={styles.stepHeading}>Citizen Identity & Phone Verification</Text>
+                  <Text style={styles.stepBody}>Verify your citizen Aadhaar / Govt ID and mobile phone with instant OTP authentication to establish legal guardianship.</Text>
+                </View>
+              </View>
+
+              <View style={styles.stepItem}>
+                <View style={styles.stepNumCircle}><Text style={styles.stepNumText}>3</Text></View>
+                <View style={styles.stepTextGroup}>
+                  <Text style={styles.stepHeading}>Living Environment Evaluation</Text>
+                  <Text style={styles.stepBody}>Confirm residential details, family agreement, balcony/yard security, and daily care time commitments.</Text>
+                </View>
+              </View>
+
+              <View style={styles.stepItem}>
+                <View style={styles.stepNumCircle}><Text style={styles.stepNumText}>4</Text></View>
+                <View style={styles.stepTextGroup}>
+                  <Text style={styles.stepHeading}>Shelter Screening & Home Visit</Text>
+                  <Text style={styles.stepBody}>Blue Cross or municipal NGO coordinators conduct a friendly home visit to ensure mutual comfort with the dog.</Text>
+                </View>
+              </View>
+
+              <View style={styles.stepItem}>
+                <View style={[styles.stepNumCircle, { backgroundColor: colors.primary }]}><Text style={[styles.stepNumText, { color: '#08131F' }]}>5</Text></View>
+                <View style={styles.stepTextGroup}>
+                  <Text style={styles.stepHeading}>Handover & QR Microchip Transfer</Text>
+                  <Text style={styles.stepBody}>Digital adoption certificate is issued, and ownership is permanently linked to the dog's smart QR collar tag.</Text>
+                </View>
+              </View>
+            </View>
+
+            <TouchableOpacity style={styles.gotItBtn} onPress={() => setShowHowToModal(false)}>
+              <Text style={styles.gotItText}>Got It, Let's Adopt 🐾</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -184,7 +278,7 @@ export default function AdoptionCatalogScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: '#08131F',
   },
   header: {
     flexDirection: 'row',
@@ -205,14 +299,64 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: '#FFFFFF',
   },
   headerSubtitle: {
     fontSize: 11,
     color: colors.textSecondary,
     marginTop: 1,
+  },
+  myAppsHeaderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: borderRadius.md,
+  },
+  myAppsHeaderText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#08131F',
+  },
+  quickBarRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.base,
+    paddingVertical: 10,
+    backgroundColor: colors.surfaceSubtle,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  howToAdoptPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.primaryMuted,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: borderRadius.full,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 210, 158, 0.3)',
+  },
+  howToAdoptText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  trackAppsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  trackAppsText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.secondary,
   },
   searchRow: {
     paddingHorizontal: spacing.base,
@@ -234,8 +378,8 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    fontSize: 14,
-    color: colors.textPrimary,
+    fontSize: 13,
+    color: '#FFFFFF',
   },
   filtersContainer: {
     flexDirection: 'row',
@@ -258,7 +402,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   filterChipActive: {
-    backgroundColor: colors.primaryMuted,
+    backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
   filterChipText: {
@@ -267,11 +411,101 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   filterChipTextActive: {
-    color: colors.primaryDark,
-    fontWeight: '700',
+    color: '#08131F',
+    fontWeight: '800',
   },
   listContent: {
     padding: spacing.base,
-    paddingBottom: 24,
+    paddingBottom: 40,
+  },
+  // Modal styles
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.78)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 440,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.xl,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderSubtle,
+  },
+  modalTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  closeBtn: {
+    padding: 4,
+  },
+  modalStepsList: {
+    gap: 12,
+    marginVertical: spacing.sm,
+  },
+  stepItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  stepNumCircle: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 2,
+  },
+  stepNumText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  stepTextGroup: {
+    flex: 1,
+  },
+  stepHeading: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  stepBody: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  gotItBtn: {
+    marginTop: spacing.md,
+    backgroundColor: colors.primary,
+    paddingVertical: 12,
+    borderRadius: borderRadius.md,
+    alignItems: 'center',
+  },
+  gotItText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#08131F',
   },
 });

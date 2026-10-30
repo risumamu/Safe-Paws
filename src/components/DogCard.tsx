@@ -22,7 +22,7 @@ export const DogCard: React.FC<DogCardProps> = ({ dog, onPress, showDistance = t
       <View style={styles.content}>
         <View style={styles.headerRow}>
           <Text style={styles.name} numberOfLines={1}>
-            🐕 {dog.name}
+            {dog.name}
           </Text>
           <Text style={styles.dogId}>{dog.dogId}</Text>
         </View>
@@ -62,13 +62,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
     overflow: 'hidden',
-    borderWidth: 1.2,
+    borderWidth: 1,
     borderColor: colors.border,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
     marginBottom: spacing.md,
   },
   image: {

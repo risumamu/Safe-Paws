@@ -242,6 +242,21 @@ interface AuthContextType {
 
 const AUTH_USER_STORAGE_KEY = 'safepaws_active_user';
 
+const applyProfileOverrides = async (profile: UserProfile): Promise<UserProfile> => {
+  try {
+    const raw = await AsyncStorage.getItem('safepaws_profile_overrides');
+    if (raw) {
+      const overrides = JSON.parse(raw);
+      if (overrides[profile.uid]) {
+        return { ...profile, ...overrides[profile.uid] };
+      }
+    }
+  } catch (e) {
+    console.warn('Error reading profile overrides:', e);
+  }
+  return profile;
+};
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -254,7 +269,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await initializeLocalData();
         const stored = await AsyncStorage.getItem(AUTH_USER_STORAGE_KEY);
         if (stored) {
-          setUser(JSON.parse(stored));
+          const parsed = JSON.parse(stored);
+          const active = await applyProfileOverrides(parsed);
+          setUser(active);
         }
         // Trigger background cloud sync if connected
         syncCloudToLocal().catch(() => {});
@@ -321,9 +338,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // 2. Match against demo accounts
       for (const [key, profile] of Object.entries(DEMO_PROFILES)) {
         if (profile.email.toLowerCase() === normalizedEmail) {
-          setUser(profile);
-          await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(profile));
-          return profile;
+          const active = await applyProfileOverrides(profile);
+          setUser(active);
+          await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(active));
+          return active;
         }
       }
 
@@ -481,7 +499,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchDemoProfile = async (key: string): Promise<UserProfile> => {
-    const profile = DEMO_PROFILES[key] || DEMO_PROFILES.citizen_approved;
+    const rawProfile = DEMO_PROFILES[key] || DEMO_PROFILES.citizen_approved;
+    const profile = await applyProfileOverrides(rawProfile);
     setUser(profile);
     await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(profile));
     return profile;

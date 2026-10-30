@@ -13,18 +13,24 @@ import { useAuth } from '../../src/context/AuthContext';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
 import { Report } from '../../src/types';
 import { getAllReports } from '../../src/services/reports/reportService';
+import { getAllAdoptionApplications } from '../../src/services/adoption/adoptionService';
 import { ReportCard } from '../../src/components/ReportCard';
 
 export default function NgoDashboardScreen() {
   const router = useRouter();
-  const { user, switchRole } = useAuth();
+  const { user, logout } = useAuth();
   const [reports, setReports] = useState<Report[]>([]);
+  const [adoptionCount, setAdoptionCount] = useState<number>(0);
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchNgoData = async () => {
     try {
-      const all = await getAllReports();
-      setReports(all);
+      const [allReports, allAdoptions] = await Promise.all([
+        getAllReports(),
+        getAllAdoptionApplications(),
+      ]);
+      setReports(allReports);
+      setAdoptionCount(allAdoptions.length);
     } catch (e) {
       console.warn('Error fetching NGO reports:', e);
     }
@@ -59,19 +65,19 @@ export default function NgoDashboardScreen() {
 
         <TouchableOpacity
           style={styles.switchRoleBtn}
-          onPress={() => {
-            switchRole('citizen');
-            router.replace('/(citizen)/home');
+          onPress={async () => {
+            await logout();
+            router.replace('/(auth)/login');
           }}
         >
-          <Ionicons name="repeat" size={14} color={colors.primary} />
-          <Text style={styles.switchRoleText}>Citizen View</Text>
+          <Ionicons name="log-out-outline" size={14} color={colors.textSecondary} />
+          <Text style={[styles.switchRoleText, { color: colors.textSecondary }]}>Sign Out</Text>
         </TouchableOpacity>
       </View>
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
         {/* KPI Metrics */}
         <Text style={styles.sectionHeader}>Rescue Operations Overview</Text>
@@ -94,12 +100,39 @@ export default function NgoDashboardScreen() {
             <Text style={styles.kpiLabel}>Completed</Text>
           </View>
 
-          <View style={[styles.kpiCard, { borderColor: colors.status.blue }]}>
-            <Ionicons name="home" size={22} color={colors.status.blue} />
-            <Text style={styles.kpiVal}>8</Text>
-            <Text style={styles.kpiLabel}>Adoption Ready</Text>
-          </View>
+          <TouchableOpacity
+            style={[styles.kpiCard, { borderColor: colors.secondary }]}
+            onPress={() => router.push('/ngo/adoptions')}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="home" size={22} color={colors.secondary} />
+            <Text style={[styles.kpiVal, { color: colors.secondary }]}>{adoptionCount || 8}</Text>
+            <Text style={styles.kpiLabel}>Adoptions Desk →</Text>
+          </TouchableOpacity>
         </View>
+
+        {/* Dedicated Adoption Coordination Desk Banner */}
+        <TouchableOpacity
+          style={styles.adoptionActionBanner}
+          onPress={() => router.push('/ngo/adoptions')}
+          activeOpacity={0.85}
+        >
+          <View style={styles.adoptionBannerIcon}>
+            <Ionicons name="heart-circle" size={28} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={styles.adoptionBannerTitleRow}>
+              <Text style={styles.adoptionBannerTitle}>Citizen Adoption Desk</Text>
+              <View style={styles.newBadge}>
+                <Text style={styles.newBadgeText}>{adoptionCount} Applications</Text>
+              </View>
+            </View>
+            <Text style={styles.adoptionBannerSub}>
+              Review verified citizen IDs, authenticated phone numbers, living setups, and schedule home verification visits.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+        </TouchableOpacity>
 
         {/* Assigned & Active Rescue Cases */}
         <View style={styles.sectionHeaderRow}>
@@ -205,7 +238,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   kpiCard: {
     width: '48%',
@@ -225,6 +258,54 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 2,
     fontWeight: '500',
+  },
+  adoptionActionBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 210, 158, 0.35)',
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    gap: 12,
+    marginBottom: spacing.lg,
+  },
+  adoptionBannerIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primaryMuted,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 210, 158, 0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  adoptionBannerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  adoptionBannerTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  newBadge: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: borderRadius.full,
+  },
+  newBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#08131F',
+  },
+  adoptionBannerSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 3,
+    lineHeight: 15,
   },
   emptyNotice: {
     backgroundColor: colors.surface,

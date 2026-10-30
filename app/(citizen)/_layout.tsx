@@ -8,25 +8,25 @@ export default function CitizenTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primaryLight,
-        tabBarInactiveTintColor: colors.textMuted,
+        tabBarActiveTintColor: '#00D29E', // Mint Teal from official design
+        tabBarInactiveTintColor: '#627D98',
         tabBarStyle: {
           position: 'absolute',
-          bottom: 24,
-          left: 18,
-          right: 18,
-          backgroundColor: 'rgba(11, 15, 29, 0.85)',
-          borderRadius: 40,
-          borderWidth: 1.2,
-          borderColor: 'rgba(255, 255, 255, 0.22)',
-          height: 68,
-          paddingBottom: 10,
+          bottom: 16,
+          left: 16,
+          right: 16,
+          backgroundColor: '#0B1B2C',
+          borderRadius: 22,
+          borderWidth: 1.5,
+          borderColor: '#1B3858',
+          height: 66,
+          paddingBottom: 8,
           paddingTop: 8,
-          shadowColor: '#00E5FF',
-          shadowOffset: { width: 0, height: 10 },
-          shadowOpacity: 0.22,
-          shadowRadius: 22,
-          elevation: 12,
+          shadowColor: '#000000',
+          shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: 0.35,
+          shadowRadius: 14,
+          elevation: 8,
         },
         tabBarLabelStyle: {
           fontSize: 11,
@@ -83,7 +83,7 @@ export default function CitizenTabsLayout() {
       <Tabs.Screen
         name="notifications"
         options={{
-          href: null, // accessible via top bell icon
+          href: null,
         }}
       />
     </Tabs>

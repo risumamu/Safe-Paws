@@ -12,7 +12,8 @@ import {
 import { db, isFirebaseConfigured } from '../../config/firebase';
 import { Report, ReportStatus, UserRole, StatusTimelineEvent } from '../../types';
 import { generateReportId, getStatusLabel } from '../../utils/formatters';
-import { getLocalReports, saveLocalReports } from '../storage/localStore';
+import { getLocalReports, saveLocalReports, getLocalDogs, saveLocalDogs } from '../storage/localStore';
+import { createNotification } from '../notifications/notificationService';
 
 const COLLECTION = 'reports';
 
@@ -264,4 +265,168 @@ export async function assignReport(
       console.warn('Firestore assignReport error:', e);
     }
   }
+}
+
+export interface RescueVerificationPayload {
+  status: ReportStatus;
+  arrivalPhotoUrl?: string;
+  arrivalNotes?: string;
+  arrivedAt?: string;
+  treatmentPhotoUrl?: string;
+  treatmentNotes?: string;
+  treatedAt?: string;
+  rescueNotes?: string;
+  rescuedByNgo?: string;
+  rescuerName?: string;
+  verificationProofSentToCitizen?: boolean;
+}
+
+export async function updateReportRescueVerification(
+  reportId: string,
+  payload: RescueVerificationPayload
+): Promise<Report | null> {
+  const reports = await getLocalReports();
+  const index = reports.findIndex((r) => r.reportId === reportId);
+  if (index === -1) return null;
+
+  const now = new Date().toISOString();
+  const currentReport = reports[index];
+
+  // Update timeline events
+  const updatedTimeline = currentReport.timeline.map((event) => {
+    // If arriving at location / rescue in progress
+    if (payload.arrivalPhotoUrl && (event.status === 'rescue_in_progress' || event.status === 'ngo_assigned')) {
+      return {
+        ...event,
+        completed: true,
+        timestamp: payload.arrivedAt || now,
+        actorRole: 'ngo' as UserRole,
+        actorName: payload.rescuerName || payload.rescuedByNgo || 'NGO Rescuer',
+        description: payload.arrivalNotes || 'Rescuer arrived at incident coordinates. Dog located and on-site photo verified.',
+      };
+    }
+    // If treatment administered
+    if (payload.treatmentPhotoUrl && event.status === 'medical_treatment') {
+      return {
+        ...event,
+        completed: true,
+        timestamp: payload.treatedAt || now,
+        actorRole: 'ngo' as UserRole,
+        actorName: payload.rescuerName || payload.rescuedByNgo || 'NGO Rescuer',
+        description: payload.treatmentNotes || 'Dog received antiseptic treatment, vaccination booster, and rehabilitation care.',
+      };
+    }
+    // If resolved / closed
+    if (payload.status === 'resolved' && event.status === 'resolved') {
+      return {
+        ...event,
+        completed: true,
+        timestamp: now,
+        actorRole: 'ngo' as UserRole,
+        actorName: payload.rescuerName || payload.rescuedByNgo || 'NGO Rescuer',
+        description: 'Rescue and medical treatment completed. Photo verification delivered to reporting citizen.',
+      };
+    }
+    if (event.status === payload.status) {
+      return {
+        ...event,
+        completed: true,
+        timestamp: now,
+        actorRole: 'ngo' as UserRole,
+        actorName: payload.rescuerName || payload.rescuedByNgo || 'NGO Rescuer',
+        description: payload.rescueNotes || event.description,
+      };
+    }
+    return event;
+  });
+
+  const updatedReport: Report = {
+    ...currentReport,
+    status: payload.status,
+    timeline: updatedTimeline,
+    arrivalPhotoUrl: payload.arrivalPhotoUrl || currentReport.arrivalPhotoUrl,
+    arrivalNotes: payload.arrivalNotes || currentReport.arrivalNotes,
+    arrivedAt: payload.arrivedAt || currentReport.arrivedAt || (payload.arrivalPhotoUrl ? now : undefined),
+    treatmentPhotoUrl: payload.treatmentPhotoUrl || currentReport.treatmentPhotoUrl,
+    treatmentNotes: payload.treatmentNotes || currentReport.treatmentNotes,
+    treatedAt: payload.treatedAt || currentReport.treatedAt || (payload.treatmentPhotoUrl ? now : undefined),
+    rescueNotes: payload.rescueNotes || currentReport.rescueNotes || payload.arrivalNotes,
+    rescuedByNgo: payload.rescuedByNgo || currentReport.rescuedByNgo || currentReport.assignedNgo,
+    rescuerName: payload.rescuerName || currentReport.rescuerName,
+    verificationProofSentToCitizen: payload.verificationProofSentToCitizen ?? currentReport.verificationProofSentToCitizen,
+    updatedAt: now,
+  };
+
+  reports[index] = updatedReport;
+  await saveLocalReports(reports);
+
+  // Update dog health & rescue status if dogId is linked
+  if (updatedReport.dogId) {
+    try {
+      const dogs = await getLocalDogs();
+      const dogIdx = dogs.findIndex((d) => d.dogId === updatedReport.dogId);
+      if (dogIdx !== -1) {
+        dogs[dogIdx] = {
+          ...dogs[dogIdx],
+          rescueStatus: payload.status === 'resolved' ? 'rescued' : 'in_progress',
+          healthStatus: payload.treatmentPhotoUrl ? 'healthy' : 'under_treatment',
+          vaccinationStatus: payload.treatmentPhotoUrl ? 'vaccinated' : dogs[dogIdx].vaccinationStatus,
+          updatedAt: now,
+        };
+        await saveLocalDogs(dogs);
+      }
+    } catch (e) {
+      console.warn('Could not update local dog status:', e);
+    }
+  }
+
+  // Create real-time in-app notification for the reporting Citizen
+  try {
+    if (payload.verificationProofSentToCitizen || payload.status === 'resolved') {
+      await createNotification({
+        userId: updatedReport.reportedBy,
+        title: `🐾 Rescue & Treatment Verified! (#${updatedReport.reportId})`,
+        message: `${updatedReport.assignedNgo || updatedReport.rescuedByNgo || 'The rescue team'} has reached the location, provided full medical treatment, and uploaded verified photo proof. Tap to view!`,
+        type: 'rescue',
+        relatedReportId: updatedReport.reportId,
+        relatedDogId: updatedReport.dogId,
+      });
+    } else if (payload.arrivalPhotoUrl && !currentReport.arrivalPhotoUrl) {
+      await createNotification({
+        userId: updatedReport.reportedBy,
+        title: `📍 Rescuer Arrived at Location (#${updatedReport.reportId})`,
+        message: `${updatedReport.assignedNgo || updatedReport.rescuedByNgo || 'The rescue team'} has reached the exact coordinates and located the dog. On-site photo verification uploaded.`,
+        type: 'rescue',
+        relatedReportId: updatedReport.reportId,
+        relatedDogId: updatedReport.dogId,
+      });
+    }
+  } catch (notifErr) {
+    console.warn('Could not dispatch notification to citizen:', notifErr);
+  }
+
+  // Save to Firebase Firestore if configured
+  if (isFirebaseConfigured) {
+    try {
+      await updateDoc(doc(db, COLLECTION, reportId), {
+        status: updatedReport.status,
+        timeline: updatedReport.timeline,
+        arrivalPhotoUrl: updatedReport.arrivalPhotoUrl,
+        arrivalNotes: updatedReport.arrivalNotes,
+        arrivedAt: updatedReport.arrivedAt,
+        treatmentPhotoUrl: updatedReport.treatmentPhotoUrl,
+        treatmentNotes: updatedReport.treatmentNotes,
+        treatedAt: updatedReport.treatedAt,
+        rescueNotes: updatedReport.rescueNotes,
+        rescuedByNgo: updatedReport.rescuedByNgo,
+        rescuerName: updatedReport.rescuerName,
+        verificationProofSentToCitizen: updatedReport.verificationProofSentToCitizen,
+        updatedAt: now,
+      });
+    } catch (e) {
+      console.warn('Firestore updateReportRescueVerification error:', e);
+    }
+  }
+
+  return updatedReport;
 }

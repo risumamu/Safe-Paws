@@ -1,9 +1,37 @@
-import { collection, doc, getDocs, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../../config/firebase';
 import { AppNotification } from '../../types';
 import { getLocalNotifications, saveLocalNotifications } from '../storage/localStore';
 
 const COLLECTION = 'notifications';
+
+export async function createNotification(
+  notification: Omit<AppNotification, 'notificationId' | 'createdAt' | 'isRead'>
+): Promise<AppNotification> {
+  const notifs = await getLocalNotifications();
+  const id = `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const now = new Date().toISOString();
+
+  const newNotif: AppNotification = {
+    ...notification,
+    notificationId: id,
+    isRead: false,
+    createdAt: now,
+  };
+
+  notifs.unshift(newNotif);
+  await saveLocalNotifications(notifs);
+
+  if (isFirebaseConfigured && db && db.type === 'firestore') {
+    try {
+      await setDoc(doc(db, COLLECTION, id), newNotif);
+    } catch (e) {
+      console.warn('Firestore createNotification error:', e);
+    }
+  }
+
+  return newNotif;
+}
 
 export async function getUserNotifications(userId: string): Promise<AppNotification[]> {
   if (isFirebaseConfigured) {

@@ -11,30 +11,34 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
-import { Report, Dog, BiteIncident } from '../../src/types';
+import { Report, Dog, BiteIncident, VerificationRequest } from '../../src/types';
 import { getAllReports } from '../../src/services/reports/reportService';
 import { getAllDogs } from '../../src/services/dogs/dogService';
 import { getAllIncidents } from '../../src/services/incidents/incidentService';
+import { getVerificationRequests } from '../../src/services/verification/verificationService';
 
 export default function GovernmentDashboardScreen() {
   const router = useRouter();
-  const { user, switchRole } = useAuth();
+  const { user, logout } = useAuth();
 
   const [reports, setReports] = useState<Report[]>([]);
   const [dogs, setDogs] = useState<Dog[]>([]);
   const [incidents, setIncidents] = useState<BiteIncident[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<VerificationRequest[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadData = async () => {
     try {
-      const [r, d, inc] = await Promise.all([
+      const [r, d, inc, reqs] = await Promise.all([
         getAllReports(),
         getAllDogs(),
         getAllIncidents(),
+        getVerificationRequests('pending'),
       ]);
       setReports(r);
       setDogs(d);
       setIncidents(inc);
+      setPendingRequests(reqs.filter((i) => i.role === 'ngo' || i.role === 'veterinary'));
     } catch (e) {
       console.warn('Error fetching government data:', e);
     }
@@ -65,18 +69,18 @@ export default function GovernmentDashboardScreen() {
       <View style={styles.topBar}>
         <View>
           <Text style={styles.govTitle}>{user?.name || 'R. Senthil Nathan'}</Text>
-          <Text style={styles.govSubtitle}>Municipal Public Health & Animal Control</Text>
+          <Text style={styles.govSubtitle}>Municipal Public Health & Animal Control Directorate</Text>
         </View>
 
         <TouchableOpacity
-          style={styles.switchBtn}
-          onPress={() => {
-            switchRole('citizen');
-            router.replace('/(citizen)/home');
+          style={styles.signOutBtn}
+          onPress={async () => {
+            await logout();
+            router.replace('/(auth)/login');
           }}
         >
-          <Ionicons name="repeat" size={14} color={colors.primary} />
-          <Text style={styles.switchText}>Citizen View</Text>
+          <Ionicons name="log-out-outline" size={16} color={colors.textSecondary} />
+          <Text style={styles.signOutText}>Sign Out</Text>
         </TouchableOpacity>
       </View>
 
@@ -84,14 +88,53 @@ export default function GovernmentDashboardScreen() {
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
+        {/* Statutory Approvals Desk Banner */}
+        <TouchableOpacity
+          style={styles.approvalsBanner}
+          onPress={() => router.push('/government/approvals')}
+          activeOpacity={0.88}
+        >
+          <View style={styles.approvalsBannerLeft}>
+            <View style={styles.approvalsIconBox}>
+              <Ionicons name="checkmark-done-circle" size={26} color={colors.primaryLight} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <View style={styles.approvalsHeaderRow}>
+                <Text style={styles.approvalsBannerTitle}>NGO & Vet Statutory Approvals</Text>
+                {pendingRequests.length > 0 && (
+                  <View style={styles.pendingBadge}>
+                    <Text style={styles.pendingBadgeText}>{pendingRequests.length} PENDING</Text>
+                  </View>
+                )}
+              </View>
+              <Text style={styles.approvalsBannerSub}>
+                {pendingRequests.length > 0
+                  ? `${pendingRequests.length} application(s) awaiting municipal authorization & license verification.`
+                  : 'All NGO and Veterinary applications reviewed and up to date.'}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.reviewBtn}>
+            <Text style={styles.reviewBtnText}>Review Applications →</Text>
+          </View>
+        </TouchableOpacity>
+
         {/* Quick Nav Row */}
         <View style={styles.navRow}>
+          <TouchableOpacity
+            style={styles.navBtn}
+            onPress={() => router.push('/government/approvals')}
+          >
+            <Ionicons name="shield-checkmark" size={18} color={colors.primaryLight} />
+            <Text style={styles.navBtnText}>Approvals Desk ({pendingRequests.length})</Text>
+          </TouchableOpacity>
+
           <TouchableOpacity
             style={styles.navBtn}
             onPress={() => router.push('/government/reports')}
           >
             <Ionicons name="list" size={18} color={colors.primary} />
-            <Text style={styles.navBtnText}>Dispatch Management</Text>
+            <Text style={styles.navBtnText}>Field Dispatches</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -99,7 +142,7 @@ export default function GovernmentDashboardScreen() {
             onPress={() => router.push('/(citizen)/map')}
           >
             <Ionicons name="map" size={18} color={colors.status.red} />
-            <Text style={styles.navBtnText}>Hotspot GIS Map</Text>
+            <Text style={styles.navBtnText}>GIS Heatmap</Text>
           </TouchableOpacity>
         </View>
 
@@ -232,19 +275,88 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 1,
   },
-  switchBtn: {
+  signOutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: colors.primaryMuted,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: colors.border,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: borderRadius.sm,
   },
-  switchText: {
+  signOutText: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.primaryDark,
+    color: colors.textSecondary,
+  },
+  approvalsBanner: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    marginBottom: spacing.base,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  approvalsBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  approvalsIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primaryMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  approvalsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  approvalsBannerTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  pendingBadge: {
+    backgroundColor: colors.status.orange,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: borderRadius.full,
+  },
+  pendingBadgeText: {
+    color: '#000000',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  approvalsBannerSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 4,
+    lineHeight: 15,
+  },
+  reviewBtn: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: borderRadius.md,
+    marginTop: 10,
+  },
+  reviewBtnText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
   },
   scrollContent: {
     padding: spacing.base,

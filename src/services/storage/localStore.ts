@@ -5,6 +5,7 @@ import {
   INITIAL_VACCINATIONS,
   INITIAL_MEDICAL_RECORDS,
   INITIAL_NOTIFICATIONS,
+  INITIAL_ADOPTIONS,
 } from '../../data/seedData';
 import { Dog, Report, VaccineRecord, MedicalRecord, AdoptionApplication, AppNotification } from '../../types';
 
@@ -43,6 +44,11 @@ export async function initializeLocalData(): Promise<void> {
     const existingNotifs = await AsyncStorage.getItem(KEYS.NOTIFICATIONS);
     if (!existingNotifs) {
       await AsyncStorage.setItem(KEYS.NOTIFICATIONS, JSON.stringify(INITIAL_NOTIFICATIONS));
+    }
+
+    const existingAdoptions = await AsyncStorage.getItem(KEYS.ADOPTIONS);
+    if (!existingAdoptions) {
+      await AsyncStorage.setItem(KEYS.ADOPTIONS, JSON.stringify(INITIAL_ADOPTIONS));
     }
   } catch (error) {
     console.error('Error initializing local data:', error);
@@ -104,9 +110,13 @@ export async function saveLocalMedical(records: MedicalRecord[]): Promise<void> 
 export async function getLocalAdoptions(): Promise<AdoptionApplication[]> {
   try {
     const data = await AsyncStorage.getItem(KEYS.ADOPTIONS);
-    return data ? JSON.parse(data) : [];
+    if (data) {
+      const parsed = JSON.parse(data);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+    return INITIAL_ADOPTIONS;
   } catch {
-    return [];
+    return INITIAL_ADOPTIONS;
   }
 }
 

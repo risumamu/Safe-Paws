@@ -33,7 +33,7 @@ const ROLES: RoleOption[] = [
     subtitle: 'Report dogs, request rescue, scan dog QR IDs, and apply for adoptions.',
     icon: 'person-outline',
     badge: 'Instant Access',
-    badgeColor: '#0284C7',
+    badgeColor: '#00D29E',
   },
   {
     id: 'ngo',
@@ -41,7 +41,7 @@ const ROLES: RoleOption[] = [
     subtitle: 'Manage shelter intake, accept rescue alerts, update dog profiles, and adoptions.',
     icon: 'heart-outline',
     badge: 'Verification Required',
-    badgeColor: '#D97706',
+    badgeColor: '#FF6B6B',
   },
   {
     id: 'veterinary',
@@ -49,7 +49,7 @@ const ROLES: RoleOption[] = [
     subtitle: 'Record clinical treatments, vaccinations, sterilization, and digital passports.',
     icon: 'medkit-outline',
     badge: 'License Verification',
-    badgeColor: '#D97706',
+    badgeColor: '#38BDF8',
   },
   {
     id: 'government',
@@ -57,7 +57,7 @@ const ROLES: RoleOption[] = [
     subtitle: 'Oversee regional dog telemetry, bite hotspots, ABC drives, and verify NGOs.',
     icon: 'business-outline',
     badge: 'Official Authorization',
-    badgeColor: '#7C3AED',
+    badgeColor: '#A78BFA',
   },
 ];
 
@@ -242,7 +242,7 @@ export default function RegisterScreen() {
               else router.back();
             }}
           >
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
+            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
           </TouchableOpacity>
 
           <View style={styles.stepBadge}>
@@ -283,7 +283,7 @@ export default function RegisterScreen() {
                     <View
                       style={[
                         styles.roleIconCircle,
-                        isSelected && { backgroundColor: colors.primaryMuted },
+                        isSelected && { backgroundColor: 'rgba(0, 210, 158, 0.2)' },
                       ]}
                     >
                       <Ionicons
@@ -292,12 +292,12 @@ export default function RegisterScreen() {
                         color={isSelected ? colors.primary : colors.textSecondary}
                       />
                     </View>
-                    <View style={[styles.badgePill, { backgroundColor: `${r.badgeColor}18` }]}>
+                    <View style={[styles.badgePill, { backgroundColor: `${r.badgeColor}22` }]}>
                       <Text style={[styles.badgePillText, { color: r.badgeColor }]}>{r.badge}</Text>
                     </View>
                   </View>
 
-                  <Text style={[styles.roleTitle, isSelected && { color: colors.primaryDark }]}>
+                  <Text style={[styles.roleTitle, isSelected && { color: colors.primary }]}>
                     {r.title}
                   </Text>
                   <Text style={styles.roleDesc}>{r.subtitle}</Text>
@@ -311,7 +311,7 @@ export default function RegisterScreen() {
               activeOpacity={0.88}
             >
               <Text style={styles.buttonText}>Continue with {selectedRole.toUpperCase()}</Text>
-              <Ionicons name="arrow-forward" size={18} color="#FFFFFF" style={{ marginLeft: 8 }} />
+              <Ionicons name="arrow-forward" size={18} color="#08131F" style={{ marginLeft: 8 }} />
             </TouchableOpacity>
           </View>
         )}
@@ -420,7 +420,7 @@ export default function RegisterScreen() {
                     <Text style={styles.docUploadTitle}>NGO Registration Certificate</Text>
                     <Text style={styles.docUploadSub}>certificate_80g_scanned.pdf (Attached)</Text>
                   </View>
-                  <Ionicons name="checkmark-circle" size={20} color={colors.status.green} />
+                  <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
                 </View>
               </>
             )}
@@ -468,7 +468,7 @@ export default function RegisterScreen() {
                     <Text style={styles.docUploadTitle}>State Veterinary License</Text>
                     <Text style={styles.docUploadSub}>state_council_license.pdf (Attached)</Text>
                   </View>
-                  <Ionicons name="checkmark-circle" size={20} color={colors.status.green} />
+                  <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
                 </View>
               </>
             )}
@@ -516,7 +516,7 @@ export default function RegisterScreen() {
                     <Text style={styles.docUploadTitle}>Department Authorization Letter</Text>
                     <Text style={styles.docUploadSub}>official_deputation_order.pdf (Attached)</Text>
                   </View>
-                  <Ionicons name="checkmark-circle" size={20} color={colors.status.green} />
+                  <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
                 </View>
               </>
             )}
@@ -579,7 +579,7 @@ export default function RegisterScreen() {
               </TouchableOpacity>
             ) : (
               <View style={styles.privilegedNotice}>
-                <Ionicons name="shield-checkmark-outline" size={18} color="#92400E" />
+                <Ionicons name="shield-checkmark-outline" size={18} color="#FBBF24" />
                 <Text style={styles.privilegedNoticeText}>
                   By submitting, you certify that all uploaded credentials and registry numbers are authentic and subject to municipal verification.
                 </Text>
@@ -594,13 +594,13 @@ export default function RegisterScreen() {
               activeOpacity={0.88}
             >
               {loading ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <ActivityIndicator color="#08131F" size="small" />
               ) : (
                 <>
                   <Text style={styles.buttonText}>
                     {selectedRole === 'citizen' ? 'Create Account' : 'Submit Application for Verification'}
                   </Text>
-                  <Ionicons name="arrow-forward" size={18} color="#FFFFFF" style={{ marginLeft: 8 }} />
+                  <Ionicons name="arrow-forward" size={18} color="#08131F" style={{ marginLeft: 8 }} />
                 </>
               )}
             </TouchableOpacity>
@@ -614,7 +614,7 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#000000',
   },
   scrollContent: {
     paddingHorizontal: spacing.lg,
@@ -628,14 +628,18 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: '#0F2236',
+    borderWidth: 1,
+    borderColor: '#1B3858',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: spacing.md,
   },
   stepBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.primaryMuted,
+    backgroundColor: 'rgba(0, 210, 158, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 210, 158, 0.35)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 12,
@@ -644,26 +648,26 @@ const styles = StyleSheet.create({
   stepBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: colors.primaryDark,
+    color: '#00D29E',
     letterSpacing: 0.5,
   },
   title: {
     fontSize: 24,
     fontWeight: '800',
-    color: colors.text,
+    color: '#FFFFFF',
   },
   subtitle: {
     fontSize: 13,
-    color: colors.textSecondary,
+    color: '#94A8C0',
     marginTop: 4,
     lineHeight: 18,
   },
   errorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF2F2',
+    backgroundColor: 'rgba(255, 107, 107, 0.12)',
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: 'rgba(255, 107, 107, 0.35)',
     borderRadius: borderRadius.md,
     padding: spacing.md,
     marginBottom: spacing.md,
@@ -679,20 +683,20 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   roleCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#0F2236',
     borderRadius: borderRadius.lg,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: '#1B3858',
     padding: spacing.md,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.2,
     shadowRadius: 6,
     elevation: 2,
   },
   roleCardSelected: {
-    borderColor: colors.primary,
-    backgroundColor: '#F0FDF4',
+    borderColor: '#00D29E',
+    backgroundColor: 'rgba(0, 210, 158, 0.12)',
   },
   roleCardTop: {
     flexDirection: 'row',
@@ -704,7 +708,9 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: '#0C1B2B',
+    borderWidth: 1,
+    borderColor: '#1B3858',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -720,12 +726,12 @@ const styles = StyleSheet.create({
   roleTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.text,
+    color: '#FFFFFF',
     marginTop: 4,
   },
   roleDesc: {
     fontSize: 13,
-    color: colors.textSecondary,
+    color: '#94A8C0',
     marginTop: 3,
     lineHeight: 18,
   },
@@ -738,25 +744,25 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.text,
+    color: '#FFFFFF',
     marginBottom: 6,
   },
   input: {
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: '#0C1B2B',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#1B3858',
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.md,
     height: 48,
     fontSize: 14,
-    color: colors.text,
+    color: '#FFFFFF',
   },
   docUploadBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F0FDF4',
+    backgroundColor: 'rgba(0, 210, 158, 0.12)',
     borderRadius: borderRadius.md,
-    borderColor: '#BBF7D0',
+    borderColor: 'rgba(0, 210, 158, 0.35)',
     borderWidth: 1,
     padding: spacing.md,
     marginVertical: spacing.xs,
@@ -764,11 +770,11 @@ const styles = StyleSheet.create({
   docUploadTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.text,
+    color: '#FFFFFF',
   },
   docUploadSub: {
     fontSize: 11,
-    color: colors.textSecondary,
+    color: '#94A8C0',
     marginTop: 1,
   },
   termsRow: {
@@ -780,14 +786,14 @@ const styles = StyleSheet.create({
   termsText: {
     flex: 1,
     fontSize: 12,
-    color: colors.textSecondary,
+    color: '#94A8C0',
     lineHeight: 16,
   },
   privilegedNotice: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFBEB',
-    borderColor: '#FDE68A',
+    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+    borderColor: 'rgba(245, 158, 11, 0.35)',
     borderWidth: 1,
     borderRadius: borderRadius.md,
     padding: spacing.md,
@@ -797,26 +803,26 @@ const styles = StyleSheet.create({
   privilegedNoticeText: {
     flex: 1,
     fontSize: 11,
-    color: '#92400E',
+    color: '#FBBF24',
     lineHeight: 15,
   },
   primaryButton: {
     flexDirection: 'row',
-    backgroundColor: colors.primary,
+    backgroundColor: '#00D29E',
     height: 52,
     borderRadius: borderRadius.md,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: spacing.md,
-    shadowColor: colors.primary,
+    shadowColor: '#00D29E',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 4,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: '#08131F',
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 });

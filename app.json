@@ -1,17 +1,23 @@
 {
   "expo": {
-    "name": "SafePaws AI",
+    "name": "SAFEPAWS",
     "slug": "safepaws-ai",
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "safepaws",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/images/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B1F2A"
+    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0D9488"
+        "foregroundImage": "./assets/images/logo.png",
+        "backgroundColor": "#0B1F2A"
       },
       "permissions": [
         "CAMERA",
@@ -39,7 +45,15 @@
         }
       ],
       "expo-asset",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B1F2A",
+          "image": "./assets/images/logo.png",
+          "imageWidth": 160
+        }
+      ]
     ]
   }
 }

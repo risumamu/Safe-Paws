@@ -18,7 +18,7 @@ import { ReportCard } from '../../src/components/ReportCard';
 
 export default function VeterinaryDashboardScreen() {
   const router = useRouter();
-  const { user, switchRole } = useAuth();
+  const { user, logout } = useAuth();
   const [reports, setReports] = useState<Report[]>([]);
   const [medicalList, setMedicalList] = useState<MedicalRecord[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -60,13 +60,13 @@ export default function VeterinaryDashboardScreen() {
 
         <TouchableOpacity
           style={styles.switchBtn}
-          onPress={() => {
-            switchRole('citizen');
-            router.replace('/(citizen)/home');
+          onPress={async () => {
+            await logout();
+            router.replace('/(auth)/login');
           }}
         >
-          <Ionicons name="repeat" size={14} color={colors.primary} />
-          <Text style={styles.switchText}>Citizen View</Text>
+          <Ionicons name="log-out-outline" size={14} color={colors.textSecondary} />
+          <Text style={[styles.switchText, { color: colors.textSecondary }]}>Sign Out</Text>
         </TouchableOpacity>
       </View>
 

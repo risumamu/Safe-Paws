@@ -7,53 +7,50 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../../src/context/AuthContext';
 import { colors, borderRadius, spacing } from '../../../src/theme/colors';
-import { UserRole } from '../../../src/types';
 import { Button } from '../../../src/components/Button';
 import { CloudStatusBadge } from '../../../src/components/CloudStatusBadge';
 
 export default function CitizenProfileScreen() {
   const router = useRouter();
-  const { user, logout, switchRole } = useAuth();
+  const { user, logout } = useAuth();
 
   const handleLogout = async () => {
+    const executeLogout = async () => {
+      try {
+        await logout();
+        router.replace('/(auth)/login');
+      } catch (e: any) {
+        console.warn('Logout error:', e);
+        router.replace('/(auth)/login');
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined') {
+        const confirmed = window.confirm('Are you sure you want to sign out of SafePaws?');
+        if (confirmed) {
+          await executeLogout();
+        }
+      } else {
+        await executeLogout();
+      }
+      return;
+    }
+
     Alert.alert('Sign Out', 'Are you sure you want to sign out of SafePaws?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Sign Out',
         style: 'destructive',
-        onPress: async () => {
-          await logout();
-          router.replace('/(auth)/login');
-        },
+        onPress: executeLogout,
       },
     ]);
-  };
-
-  const handleSwitchRole = async (targetRole: UserRole) => {
-    await switchRole(targetRole);
-    switch (targetRole) {
-      case 'ngo':
-        router.replace('/ngo/dashboard');
-        break;
-      case 'veterinary':
-        router.replace('/veterinary/dashboard');
-        break;
-      case 'government':
-        router.replace('/government/dashboard');
-        break;
-      case 'admin':
-        router.replace('/admin/dashboard');
-        break;
-      case 'citizen':
-      default:
-        router.replace('/(citizen)/home');
-        break;
-    }
   };
 
   return (
@@ -61,6 +58,14 @@ export default function CitizenProfileScreen() {
       {/* Header */}
       <View style={styles.topBar}>
         <Text style={styles.topTitle}>My Profile</Text>
+        <TouchableOpacity
+          style={styles.topSignOutBtn}
+          onPress={handleLogout}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="log-out-outline" size={16} color={colors.status.red} />
+          <Text style={styles.topSignOutText}>Sign Out</Text>
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -71,11 +76,11 @@ export default function CitizenProfileScreen() {
               <Image source={{ uri: user.profileImage }} style={styles.avatar} />
             ) : (
               <View style={styles.avatarPlaceholder}>
-                <Ionicons name="person" size={36} color={colors.primaryLight} />
+                <Ionicons name="person" size={36} color={colors.primary} />
               </View>
             )}
             <View style={styles.verifiedDot}>
-              <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+              <Ionicons name="checkmark" size={12} color={colors.textInverse} />
             </View>
           </View>
 
@@ -88,76 +93,79 @@ export default function CitizenProfileScreen() {
           </View>
         </View>
 
-        {/* Demo Fast Role Switcher for Evaluation */}
+        {/* Citizen Quick Access */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Project Evaluation: Switch Persona</Text>
+          <Text style={styles.sectionTitle}>Citizen Animal Guardian Portal</Text>
           <Text style={styles.sectionDesc}>
-            Test role-based permissions and dashboards directly:
+            Quick access to your street animal welfare actions:
           </Text>
 
-          <View style={styles.rolesRow}>
+          <View style={styles.citizenActionsCol}>
             <TouchableOpacity
-              style={[styles.roleSwitchBtn, user?.role === 'citizen' && styles.roleSwitchActive]}
-              onPress={() => handleSwitchRole('citizen')}
+              style={styles.citizenActionBtn}
+              onPress={() => router.push('/(citizen)/reports')}
             >
-              <Ionicons name="person" size={14} color={user?.role === 'citizen' ? '#FFFFFF' : colors.textPrimary} />
-              <Text style={[styles.roleSwitchText, user?.role === 'citizen' && styles.roleSwitchTextActive]}>
-                Citizen
-              </Text>
+              <Ionicons name="document-text-outline" size={20} color={colors.primary} />
+              <View style={styles.citizenActionText}>
+                <Text style={styles.citizenActionTitle}>My Submitted Reports</Text>
+                <Text style={styles.citizenActionSub}>Track dispatch, arrival photos, and treatment verification</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.roleSwitchBtn, user?.role === 'ngo' && styles.roleSwitchActive]}
-              onPress={() => handleSwitchRole('ngo')}
+              style={styles.citizenActionBtn}
+              onPress={() => router.push('/adoption/my-applications')}
             >
-              <Ionicons name="heart" size={14} color={user?.role === 'ngo' ? '#FFFFFF' : colors.textPrimary} />
-              <Text style={[styles.roleSwitchText, user?.role === 'ngo' && styles.roleSwitchTextActive]}>
-                NGO
-              </Text>
+              <Ionicons name="heart-outline" size={20} color={colors.primary} />
+              <View style={styles.citizenActionText}>
+                <Text style={styles.citizenActionTitle}>My Adoption Applications</Text>
+                <Text style={styles.citizenActionSub}>Track citizen verification, home visits & digital certificate</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.roleSwitchBtn, user?.role === 'veterinary' && styles.roleSwitchActive]}
-              onPress={() => handleSwitchRole('veterinary')}
+              style={styles.citizenActionBtn}
+              onPress={() => router.push('/(citizen)/map')}
             >
-              <Ionicons name="medkit" size={14} color={user?.role === 'veterinary' ? '#FFFFFF' : colors.textPrimary} />
-              <Text style={[styles.roleSwitchText, user?.role === 'veterinary' && styles.roleSwitchTextActive]}>
-                Veterinary
-              </Text>
+              <Ionicons name="map-outline" size={20} color={colors.secondary} />
+              <View style={styles.citizenActionText}>
+                <Text style={styles.citizenActionTitle}>Community GIS Heatmap</Text>
+                <Text style={styles.citizenActionSub}>View verified packs and safety zones</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.roleSwitchBtn, user?.role === 'government' && styles.roleSwitchActive]}
-              onPress={() => handleSwitchRole('government')}
+              style={[styles.citizenActionBtn, { borderBottomWidth: 0 }]}
+              onPress={() => router.push('/emergency/bite-report')}
             >
-              <Ionicons name="business" size={14} color={user?.role === 'government' ? '#FFFFFF' : colors.textPrimary} />
-              <Text style={[styles.roleSwitchText, user?.role === 'government' && styles.roleSwitchTextActive]}>
-                Govt
-              </Text>
+              <Ionicons name="warning-outline" size={20} color={colors.status.red} />
+              <View style={styles.citizenActionText}>
+                <Text style={styles.citizenActionTitle}>Emergency Hotline & Bite SOS</Text>
+                <Text style={styles.citizenActionSub}>Instant alert for dog bites & severe trauma</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Elite Glassmorphism & Jewel Theme Badge */}
-        <View style={styles.themeShowcaseCard}>
-          <View style={styles.themeShowcaseHeader}>
-            <View style={styles.themeTitleRow}>
-              <Text style={styles.themePalm}>💎</Text>
+        {/* Civic Verification Badge */}
+        <View style={styles.civicRegistryCard}>
+          <View style={styles.civicRegistryHeader}>
+            <View style={styles.civicTitleRow}>
+              <View style={styles.civicIconBox}>
+                <Ionicons name="shield-checkmark" size={18} color={colors.primary} />
+              </View>
               <View>
-                <Text style={styles.themeTitle}>ELITE GLASS & LUXURY JEWEL</Text>
-                <Text style={styles.themeSub}>Frosted Crystal & Obsidian Design System</Text>
+                <Text style={styles.civicTitle}>Municipal Animal Welfare Registry</Text>
+                <Text style={styles.civicSub}>Authorized Citizen Guardian • Active Safety Network</Text>
               </View>
             </View>
-            <View style={styles.themeActivePill}>
-              <Text style={styles.themeActiveText}>ACTIVE</Text>
+            <View style={styles.civicActivePill}>
+              <Text style={styles.civicActiveText}>ACTIVE</Text>
             </View>
-          </View>
-          <View style={styles.paletteDotsRow}>
-            <View style={[styles.paletteDot, { backgroundColor: '#6366F1' }]} />
-            <View style={[styles.paletteDot, { backgroundColor: '#10B981' }]} />
-            <View style={[styles.paletteDot, { backgroundColor: '#38BDF8' }]} />
-            <View style={[styles.paletteDot, { backgroundColor: '#F59E0B' }]} />
-            <Text style={styles.paletteText}>Cyber Indigo • Emerald • Sapphire • Ruby</Text>
           </View>
         </View>
 
@@ -256,15 +264,33 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.base,
     paddingTop: 48,
     paddingBottom: spacing.md,
-    backgroundColor: 'rgba(11, 15, 25, 0.92)',
-    borderBottomWidth: 1.2,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
   topTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: '#FFFFFF',
+  },
+  topSignOutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: borderRadius.sm,
+    backgroundColor: 'rgba(255, 107, 107, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 107, 107, 0.3)',
+  },
+  topSignOutText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.status.red,
   },
   scrollContent: {
     padding: spacing.base,
@@ -275,14 +301,14 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.xl,
     padding: spacing.lg,
     alignItems: 'center',
-    borderWidth: 1.2,
+    borderWidth: 1,
     borderColor: colors.border,
     marginBottom: spacing.base,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 2,
   },
   avatarContainer: {
     position: 'relative',
@@ -292,14 +318,16 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
+    borderWidth: 2,
+    borderColor: colors.primary,
   },
   avatarPlaceholder: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(99, 102, 241, 0.16)',
+    backgroundColor: colors.surfaceSubtle,
     borderWidth: 1,
-    borderColor: 'rgba(99, 102, 241, 0.35)',
+    borderColor: colors.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -310,16 +338,16 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: colors.status.green,
+    backgroundColor: colors.primary,
     borderWidth: 2,
-    borderColor: '#080B14',
+    borderColor: colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
   },
   userName: {
     fontSize: 19,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: '#FFFFFF',
     marginBottom: 2,
   },
   userEmail: {
@@ -333,37 +361,37 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   roleBadge: {
-    backgroundColor: 'rgba(99, 102, 241, 0.16)',
+    backgroundColor: colors.primaryMuted,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: borderRadius.full,
     borderWidth: 1,
-    borderColor: 'rgba(99, 102, 241, 0.4)',
+    borderColor: 'rgba(0, 210, 158, 0.35)',
     marginTop: 4,
   },
   roleBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: colors.primaryLight,
+    color: colors.primary,
     letterSpacing: 0.8,
   },
   sectionCard: {
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
     padding: spacing.base,
-    borderWidth: 1.2,
+    borderWidth: 1,
     borderColor: colors.border,
     marginBottom: spacing.base,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 2,
   },
   sectionTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.textPrimary,
+    color: '#FFFFFF',
     marginBottom: 2,
   },
   sectionDesc: {
@@ -371,126 +399,109 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginBottom: spacing.md,
   },
-  rolesRow: {
-    flexDirection: 'row',
+  citizenActionsCol: {
     gap: 8,
   },
-  roleSwitchBtn: {
-    flex: 1,
+  citizenActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderWidth: 1.2,
-    borderColor: colors.border,
-    paddingVertical: 8,
-    borderRadius: borderRadius.md,
-    gap: 4,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderSubtle,
   },
-  roleSwitchActive: {
-    backgroundColor: colors.primary,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+  citizenActionText: {
+    flex: 1,
+    marginLeft: 12,
   },
-  roleSwitchText: {
-    fontSize: 11,
+  citizenActionTitle: {
+    fontSize: 13,
     fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  roleSwitchTextActive: {
     color: '#FFFFFF',
+  },
+  citizenActionSub: {
+    fontSize: 11,
+    color: colors.textMuted,
+    marginTop: 1,
   },
   settingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+    borderBottomColor: colors.borderSubtle,
     gap: 12,
   },
   settingIconBox: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(99, 102, 241, 0.14)',
+    backgroundColor: colors.surfaceSubtle,
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   settingLabel: {
     flex: 1,
     fontSize: 14,
-    color: colors.textPrimary,
+    color: '#FFFFFF',
     fontWeight: '500',
   },
   logoutBtn: {
     marginTop: spacing.sm,
+    borderColor: colors.border,
   },
-  themeShowcaseCard: {
+  civicRegistryCard: {
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
     padding: spacing.base,
-    borderWidth: 1.2,
-    borderColor: 'rgba(99, 102, 241, 0.4)',
+    borderWidth: 1,
+    borderColor: colors.border,
     marginBottom: spacing.base,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 4,
   },
-  themeShowcaseHeader: {
+  civicRegistryHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.sm,
   },
-  themeTitleRow: {
+  civicTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flex: 1,
   },
-  themePalm: {
-    fontSize: 24,
+  civicIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.primaryMuted,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 210, 158, 0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  themeTitle: {
+  civicTitle: {
     fontSize: 13,
-    fontWeight: '900',
-    color: colors.primaryLight,
-    letterSpacing: 0.8,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
-  themeSub: {
+  civicSub: {
     fontSize: 11,
     color: colors.textSecondary,
-    marginTop: 1,
+    marginTop: 2,
   },
-  themeActivePill: {
-    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+  civicActivePill: {
+    backgroundColor: colors.primaryMuted,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.4)',
+    borderColor: 'rgba(0, 210, 158, 0.4)',
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 10,
+    borderRadius: 8,
   },
-  themeActiveText: {
+  civicActiveText: {
     fontSize: 10,
-    fontWeight: '800',
-    color: '#34D399',
+    fontWeight: '700',
+    color: colors.primary,
     letterSpacing: 0.5,
-  },
-  paletteDotsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 4,
-  },
-  paletteDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-  },
-  paletteText: {
-    fontSize: 11,
-    color: colors.textMuted,
-    marginLeft: 6,
-    fontWeight: '600',
   },
 });

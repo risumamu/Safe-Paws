@@ -11,6 +11,7 @@ export default function GovernmentLayout() {
       }}
     >
       <Stack.Screen name="dashboard" />
+      <Stack.Screen name="approvals" />
       <Stack.Screen name="reports" />
       <Stack.Screen name="analytics" />
     </Stack>
