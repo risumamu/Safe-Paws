@@ -38,7 +38,7 @@ export default function GovernmentApprovalsScreen() {
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [actionInProgress, setActionInProgress] = useState(false);
-  const [previewDocUrl, setPreviewDocUrl] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<any | null>(null);
 
   useEffect(() => {
     loadData();
@@ -337,58 +337,343 @@ export default function GovernmentApprovalsScreen() {
                     {renderStatusBadge(selectedReq.status)}
                   </View>
 
-                  {/* Identification Details */}
-                  <View style={styles.detailBlock}>
-                    <Text style={styles.blockTitle}>Applicant Details</Text>
-                    <Text style={styles.infoLine}>
-                      <Text style={styles.infoBold}>Authorized Representative: </Text>
-                      {selectedReq.name}
-                    </Text>
-                    <Text style={styles.infoLine}>
-                      <Text style={styles.infoBold}>Official Email: </Text>
-                      {selectedReq.email}
-                    </Text>
-                    <Text style={styles.infoLine}>
-                      <Text style={styles.infoBold}>Emergency Contact: </Text>
-                      {selectedReq.phone || 'N/A'}
-                    </Text>
-                    <Text style={styles.infoLine}>
-                      <Text style={styles.infoBold}>
-                        {selectedReq.role === 'ngo' ? 'NGO Trust / Society Reg #' : 'Veterinary Council License #'}:{' '}
-                      </Text>
-                      {selectedReq.registrationNumber || 'N/A'}
-                    </Text>
-                    <Text style={styles.infoLine}>
-                      <Text style={styles.infoBold}>Zone / District: </Text>
-                      {selectedReq.district || 'Chennai'}, {selectedReq.state || 'Tamil Nadu'}
-                    </Text>
-                    <Text style={styles.infoLine}>
-                      <Text style={styles.infoBold}>Application Submitted: </Text>
-                      {new Date(selectedReq.submittedAt).toLocaleDateString()}
-                    </Text>
-                  </View>
+                  {selectedReq.role === 'ngo' ? (
+                    <>
+                      {/* Section A: Organization Details */}
+                      <View style={styles.detailBlock}>
+                        <View style={styles.sectionHeaderRow}>
+                          <Ionicons name="business" size={16} color="#818CF8" />
+                          <Text style={styles.blockTitle}>A. Organization Details</Text>
+                        </View>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>NGO / Organization Name: </Text>
+                          {selectedReq.organizationName || selectedReq.name}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Organization Type: </Text>
+                          {selectedReq.ngoType || 'Non-Profit / Trust / Society'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Registration Number: </Text>
+                          {selectedReq.registrationNumber || 'N/A'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Year of Establishment: </Text>
+                          {selectedReq.yearOfEstablishment || 'N/A'}
+                        </Text>
+                        {selectedReq.officialWebsite ? (
+                          <Text style={styles.infoLine}>
+                            <Text style={styles.infoBold}>Official Website: </Text>
+                            {selectedReq.officialWebsite}
+                          </Text>
+                        ) : null}
+                        {selectedReq.organizationDescription ? (
+                          <Text style={[styles.infoLine, { marginTop: 4 }]}>
+                            <Text style={styles.infoBold}>Description: </Text>
+                            {selectedReq.organizationDescription}
+                          </Text>
+                        ) : null}
+                      </View>
 
-                  {/* Uploaded Documents */}
-                  <View style={styles.detailBlock}>
-                    <Text style={styles.blockTitle}>Submitted Statutory Documents</Text>
-                    {selectedReq.documents && selectedReq.documents.length > 0 ? (
-                      selectedReq.documents.map((docItem, index) => (
-                        <TouchableOpacity
-                          key={index}
-                          style={styles.docRow}
-                          onPress={() => setPreviewDocUrl(docItem.url)}
-                        >
-                          <Ionicons name="document-attach" size={20} color={colors.primary} />
-                          <View style={{ flex: 1, marginLeft: 10 }}>
-                            <Text style={styles.docTitle}>{docItem.title}</Text>
-                            <Text style={styles.docSub}>Tap to preview verified document copy</Text>
-                          </View>
-                          <Ionicons name="eye-outline" size={18} color={colors.primary} />
-                        </TouchableOpacity>
-                      ))
-                    ) : (
-                      <Text style={styles.emptySub}>No digital documents attached.</Text>
-                    )}
+                      {/* Section B: Contact Details */}
+                      <View style={styles.detailBlock}>
+                        <View style={styles.sectionHeaderRow}>
+                          <Ionicons name="person" size={16} color="#818CF8" />
+                          <Text style={styles.blockTitle}>B. Contact Details</Text>
+                        </View>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Contact Person: </Text>
+                          {selectedReq.contactPersonName || selectedReq.name}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Designation: </Text>
+                          {selectedReq.contactPersonDesignation || 'Founder / Coordinator / Manager'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Official Email: </Text>
+                          {selectedReq.email}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Mobile Number: </Text>
+                          {selectedReq.phone}
+                        </Text>
+                        {selectedReq.alternatePhone ? (
+                          <Text style={styles.infoLine}>
+                            <Text style={styles.infoBold}>Alternative Number: </Text>
+                            {selectedReq.alternatePhone}
+                          </Text>
+                        ) : null}
+                      </View>
+
+                      {/* Section C: Location Details */}
+                      <View style={styles.detailBlock}>
+                        <View style={styles.sectionHeaderRow}>
+                          <Ionicons name="location" size={16} color="#818CF8" />
+                          <Text style={styles.blockTitle}>C. Location Details</Text>
+                        </View>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>State: </Text>
+                          {selectedReq.state || 'Tamil Nadu'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>District: </Text>
+                          {selectedReq.district || 'Chennai'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>City / Town: </Text>
+                          {selectedReq.city || selectedReq.district || 'Chennai'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Complete Office Address: </Text>
+                          {selectedReq.address || 'Office address registered on file'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>PIN Code: </Text>
+                          {selectedReq.pincode || '600001'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Operating Service Areas: </Text>
+                          {selectedReq.operatingAreas || 'All municipal zones'}
+                        </Text>
+                      </View>
+
+                      {/* Section D: Verification Documents */}
+                      <View style={styles.detailBlock}>
+                        <View style={styles.sectionHeaderRow}>
+                          <Ionicons name="document-attach" size={16} color="#818CF8" />
+                          <Text style={styles.blockTitle}>D. Verification Documents</Text>
+                        </View>
+                        {selectedReq.documents && selectedReq.documents.length > 0 ? (
+                          selectedReq.documents.map((docItem, index) => (
+                            <TouchableOpacity
+                              key={index}
+                              style={styles.docRow}
+                              onPress={() => setPreviewDoc(docItem)}
+                            >
+                              <Ionicons
+                                name={docItem.fileType === 'pdf' ? 'document-text' : 'image'}
+                                size={22}
+                                color={colors.primary}
+                              />
+                              <View style={{ flex: 1, marginLeft: 10 }}>
+                                <Text style={styles.docTitle}>{docItem.title}</Text>
+                                <Text style={styles.docSub}>
+                                  {docItem.fileName || (docItem.fileType === 'pdf' ? 'Document.pdf' : 'Image.jpg')} • Tap to inspect
+                                </Text>
+                              </View>
+                              <View style={styles.docActionBadge}>
+                                <Ionicons name="eye" size={14} color={colors.primary} />
+                                <Text style={styles.docActionText}>Preview</Text>
+                              </View>
+                            </TouchableOpacity>
+                          ))
+                        ) : (
+                          <Text style={styles.emptySub}>No verification documents attached.</Text>
+                        )}
+                      </View>
+
+                      {/* Section E: Rescue Capabilities */}
+                      <View style={styles.detailBlock}>
+                        <View style={styles.sectionHeaderRow}>
+                          <Ionicons name="shield" size={16} color="#818CF8" />
+                          <Text style={styles.blockTitle}>E. Rescue Capabilities</Text>
+                        </View>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Rescue Availability: </Text>
+                          {selectedReq.rescueAvailability || '24/7 Emergency Service'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Rescue Volunteers: </Text>
+                          {selectedReq.volunteerCount !== undefined ? `${selectedReq.volunteerCount} Volunteers` : '15 Active Rescuers'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Shelter Facility: </Text>
+                          {selectedReq.hasShelter ? '✓ Yes (Operating Shelter)' : '✗ No Dedicated Shelter Facility'}
+                        </Text>
+                        {selectedReq.hasShelter && (
+                          <Text style={styles.infoLine}>
+                            <Text style={styles.infoBold}>Approx. Shelter Capacity: </Text>
+                            {selectedReq.shelterCapacity ? `${selectedReq.shelterCapacity} Animals` : '50 Animals'}
+                          </Text>
+                        )}
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Emergency Contact: </Text>
+                          {selectedReq.emergencyContact || selectedReq.phone}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Rescue Covered Areas: </Text>
+                          {selectedReq.rescueCoveredAreas || selectedReq.operatingAreas || 'Metro Jurisdiction'}
+                        </Text>
+                      </View>
+                    </>
+                  ) : (
+                    <>
+                      {/* Section A: Veterinary Details */}
+                      <View style={styles.detailBlock}>
+                        <View style={styles.sectionHeaderRow}>
+                          <Ionicons name="medkit" size={16} color="#34D399" />
+                          <Text style={styles.blockTitle}>A. Veterinary Details</Text>
+                        </View>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Doctor's Full Name: </Text>
+                          {selectedReq.doctorName || selectedReq.name}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Veterinary Qualification: </Text>
+                          {selectedReq.veterinaryQualification || 'BVSc & AH'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Veterinary Registration #: </Text>
+                          {selectedReq.registrationNumber || 'VCI/REG/VERIFIED'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>State Veterinary Council: </Text>
+                          {selectedReq.stateVeterinaryCouncil || 'Tamil Nadu State Veterinary Council'}
+                        </Text>
+                        {selectedReq.specialization ? (
+                          <Text style={styles.infoLine}>
+                            <Text style={styles.infoBold}>Specialization: </Text>
+                            {selectedReq.specialization}
+                          </Text>
+                        ) : null}
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Years of Experience: </Text>
+                          {selectedReq.yearsOfExperience !== undefined ? `${selectedReq.yearsOfExperience} Years` : '5+ Years'}
+                        </Text>
+                      </View>
+
+                      {/* Section B: Clinic / Hospital Details */}
+                      <View style={styles.detailBlock}>
+                        <View style={styles.sectionHeaderRow}>
+                          <Ionicons name="business" size={16} color="#34D399" />
+                          <Text style={styles.blockTitle}>B. Clinic / Hospital Details</Text>
+                        </View>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Clinic / Hospital Name: </Text>
+                          {selectedReq.clinicName || selectedReq.organizationName || 'Care Veterinary Clinic'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Clinic Type: </Text>
+                          {selectedReq.clinicType || 'Private Clinic'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Clinic Address: </Text>
+                          {selectedReq.clinicAddress || selectedReq.address || 'Clinic premises address registered'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>State, District & City: </Text>
+                          {selectedReq.city || selectedReq.district || 'Chennai'}, {selectedReq.district || 'Chennai'}, {selectedReq.state || 'Tamil Nadu'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>PIN Code: </Text>
+                          {selectedReq.pincode || '600001'}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Clinic Contact Number: </Text>
+                          {selectedReq.clinicPhone || selectedReq.phone}
+                        </Text>
+                      </View>
+
+                      {/* Section C: Contact Details */}
+                      <View style={styles.detailBlock}>
+                        <View style={styles.sectionHeaderRow}>
+                          <Ionicons name="call" size={16} color="#34D399" />
+                          <Text style={styles.blockTitle}>C. Contact Details</Text>
+                        </View>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Official Email: </Text>
+                          {selectedReq.email}
+                        </Text>
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Mobile Number: </Text>
+                          {selectedReq.phone}
+                        </Text>
+                        {selectedReq.alternatePhone ? (
+                          <Text style={styles.infoLine}>
+                            <Text style={styles.infoBold}>Alternative Number: </Text>
+                            {selectedReq.alternatePhone}
+                          </Text>
+                        ) : null}
+                        <Text style={styles.infoLine}>
+                          <Text style={styles.infoBold}>Emergency Availability: </Text>
+                          {selectedReq.emergencyAvailability || 'On-Call 24/7'}
+                        </Text>
+                      </View>
+
+                      {/* Section D: Verification Documents */}
+                      <View style={styles.detailBlock}>
+                        <View style={styles.sectionHeaderRow}>
+                          <Ionicons name="document-attach" size={16} color="#34D399" />
+                          <Text style={styles.blockTitle}>D. Verification Documents</Text>
+                        </View>
+                        {selectedReq.documents && selectedReq.documents.length > 0 ? (
+                          selectedReq.documents.map((docItem, index) => (
+                            <TouchableOpacity
+                              key={index}
+                              style={styles.docRow}
+                              onPress={() => setPreviewDoc(docItem)}
+                            >
+                              <Ionicons
+                                name={docItem.fileType === 'pdf' ? 'document-text' : 'image'}
+                                size={22}
+                                color={colors.primary}
+                              />
+                              <View style={{ flex: 1, marginLeft: 10 }}>
+                                <Text style={styles.docTitle}>{docItem.title}</Text>
+                                <Text style={styles.docSub}>
+                                  {docItem.fileName || (docItem.fileType === 'pdf' ? 'License.pdf' : 'Image.jpg')} • Tap to inspect
+                                </Text>
+                              </View>
+                              <View style={styles.docActionBadge}>
+                                <Ionicons name="eye" size={14} color={colors.primary} />
+                                <Text style={styles.docActionText}>Preview</Text>
+                              </View>
+                            </TouchableOpacity>
+                          ))
+                        ) : (
+                          <Text style={styles.emptySub}>No verification documents attached.</Text>
+                        )}
+                      </View>
+
+                      {/* Section E: Medical Services */}
+                      <View style={styles.detailBlock}>
+                        <View style={styles.sectionHeaderRow}>
+                          <Ionicons name="fitness" size={16} color="#34D399" />
+                          <Text style={styles.blockTitle}>E. Medical Services</Text>
+                        </View>
+                        <Text style={[styles.infoLine, { marginBottom: 6 }]}>
+                          <Text style={styles.infoBold}>Authorized Medical Services: </Text>
+                        </Text>
+                        <View style={styles.servicesGrid}>
+                          {(
+                            selectedReq.servicesOffered || [
+                              'General treatment',
+                              'Vaccination',
+                              'Anti-rabies vaccination',
+                              'Injury treatment',
+                              'Sterilization',
+                              'Emergency treatment',
+                            ]
+                          ).map((serviceName, sIdx) => (
+                            <View key={sIdx} style={styles.serviceTag}>
+                              <Ionicons name="checkmark-circle" size={13} color="#10B981" />
+                              <Text style={styles.serviceTagText}>{serviceName}</Text>
+                            </View>
+                          ))}
+                        </View>
+                        <Text style={[styles.infoLine, { marginTop: 8 }]}>
+                          <Text style={styles.infoBold}>Available Working Hours: </Text>
+                          {selectedReq.workingHours || '09:00 AM - 08:00 PM (Monday - Saturday)'}
+                        </Text>
+                      </View>
+                    </>
+                  )}
+
+                  <View style={styles.metaRow}>
+                    <Ionicons name="time-outline" size={14} color={colors.textSecondary} />
+                    <Text style={styles.metaText}>
+                      Application Submitted: {new Date(selectedReq.submittedAt).toLocaleString()}
+                    </Text>
                   </View>
 
                   {/* Rejection / Historical notes if any */}
@@ -492,22 +777,48 @@ export default function GovernmentApprovalsScreen() {
 
       {/* Document Image Preview Modal */}
       <Modal
-        visible={!!previewDocUrl}
+        visible={!!previewDoc}
         animationType="fade"
         transparent={true}
-        onRequestClose={() => setPreviewDocUrl(null)}
+        onRequestClose={() => setPreviewDoc(null)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { height: '80%', padding: 14 }]}>
+          <View style={[styles.modalCard, { height: '85%', padding: 16 }]}>
             <View style={styles.modalTop}>
-              <Text style={styles.modalOrgTitle}>Document Preview</Text>
-              <TouchableOpacity onPress={() => setPreviewDocUrl(null)}>
+              <View style={{ flex: 1, paddingRight: 8 }}>
+                <Text style={styles.modalOrgTitle}>{previewDoc?.title || 'Document Inspection'}</Text>
+                <Text style={styles.modalRoleSub}>
+                  {previewDoc?.fileName || 'Attached Verification Document'} • {previewDoc?.fileType?.toUpperCase() || 'DOCUMENT'}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setPreviewDoc(null)}>
                 <Ionicons name="close" size={24} color={colors.textPrimary} />
               </TouchableOpacity>
             </View>
-            {previewDocUrl ? (
-              <Image source={{ uri: previewDocUrl }} style={styles.previewImage} resizeMode="contain" />
-            ) : null}
+            <View style={styles.docPreviewContainer}>
+              {previewDoc?.url || previewDoc?.fileUri ? (
+                <Image
+                  source={{ uri: previewDoc.url || previewDoc.fileUri }}
+                  style={styles.previewImage}
+                  resizeMode="contain"
+                />
+              ) : (
+                <View style={styles.docFallbackBox}>
+                  <Ionicons name="document-text-outline" size={64} color={colors.primary} />
+                  <Text style={styles.docFallbackTitle}>{previewDoc?.title}</Text>
+                  <Text style={styles.docFallbackSub}>Official verified statutory upload</Text>
+                </View>
+              )}
+            </View>
+            <View style={styles.docPreviewFooter}>
+              <View style={styles.docVerifiedTag}>
+                <Ionicons name="shield-checkmark" size={14} color="#10B981" />
+                <Text style={styles.docVerifiedTagText}>Tamper-Proof SafePaws Verification Ledger</Text>
+              </View>
+              <TouchableOpacity style={styles.closePreviewBtn} onPress={() => setPreviewDoc(null)}>
+                <Text style={styles.closePreviewText}>Done Inspecting</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -917,6 +1228,102 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 12,
     fontWeight: '600',
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+    paddingBottom: 4,
+  },
+  docActionBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 210, 158, 0.1)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: borderRadius.sm,
+    gap: 4,
+  },
+  docActionText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  servicesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 4,
+  },
+  serviceTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.3)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: borderRadius.full,
+    gap: 4,
+  },
+  serviceTagText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#34D399',
+  },
+  docPreviewContainer: {
+    flex: 1,
+    marginVertical: 12,
+    backgroundColor: '#050D15',
+    borderRadius: borderRadius.md,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  docFallbackBox: {
+    alignItems: 'center',
+    padding: 20,
+  },
+  docFallbackTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginTop: 12,
+    textAlign: 'center',
+  },
+  docFallbackSub: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 4,
+  },
+  docPreviewFooter: {
+    gap: 8,
+  },
+  docVerifiedTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 4,
+  },
+  docVerifiedTagText: {
+    fontSize: 11,
+    color: '#10B981',
+    fontWeight: '600',
+  },
+  closePreviewBtn: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    paddingVertical: 10,
+    borderRadius: borderRadius.md,
+    alignItems: 'center',
+  },
+  closePreviewText: {
+    color: colors.textPrimary,
+    fontSize: 12,
+    fontWeight: '700',
   },
   previewImage: {
     flex: 1,

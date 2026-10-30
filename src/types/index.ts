@@ -21,9 +21,21 @@ export interface UserProfile {
   ngoRegistrationNumber?: string;
   ngoType?: string;
   contactPerson?: string;
+  contactPersonDesignation?: string;
+  yearOfEstablishment?: string;
+  officialWebsite?: string;
+  organizationDescription?: string;
   address?: string;
   district?: string;
   state?: string;
+  pincode?: string;
+  operatingAreas?: string;
+  rescueAvailability?: string;
+  volunteerCount?: number;
+  hasShelter?: boolean;
+  shelterCapacity?: number;
+  emergencyContact?: string;
+  rescueCoveredAreas?: string;
   certificateUrl?: string;
   officialIdUrl?: string;
   logoUrl?: string;
@@ -31,8 +43,17 @@ export interface UserProfile {
   // Veterinary specific
   doctorName?: string;
   clinicName?: string;
+  clinicType?: string;
+  clinicAddress?: string;
+  clinicPhone?: string;
   licenseNumber?: string;
   veterinaryQualification?: string;
+  stateVeterinaryCouncil?: string;
+  specialization?: string;
+  yearsOfExperience?: number;
+  emergencyAvailability?: string;
+  servicesOffered?: string[];
+  workingHours?: string;
   licenseDocUrl?: string;
   
   // Government specific
@@ -48,6 +69,18 @@ export interface UserProfile {
   verifiedBy?: string;
   verifiedAt?: string;
 
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RegisteredUserAccount {
+  uid: string;
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  role: UserRole;
+  profile: UserProfile;
   createdAt: string;
   updatedAt: string;
 }
@@ -392,6 +425,16 @@ export interface AuditLog {
   timestamp: string;
 }
 
+export interface VerificationDocumentItem {
+  id?: string;
+  title: string;
+  url: string;
+  fileName?: string;
+  fileType?: 'image' | 'pdf' | 'document';
+  fileUri?: string;
+  uploadedAt?: string;
+}
+
 export interface VerificationRequest {
   requestId: string;
   userId: string;
@@ -401,9 +444,43 @@ export interface VerificationRequest {
   registrationNumber?: string;
   email: string;
   phone: string;
+  alternatePhone?: string;
   district?: string;
   state?: string;
-  documents: { title: string; url: string }[];
+  city?: string;
+  address?: string;
+  pincode?: string;
+
+  // NGO details
+  ngoType?: string;
+  yearOfEstablishment?: string;
+  officialWebsite?: string;
+  organizationDescription?: string;
+  contactPersonName?: string;
+  contactPersonDesignation?: string;
+  operatingAreas?: string;
+  rescueAvailability?: string;
+  volunteerCount?: number;
+  hasShelter?: boolean;
+  shelterCapacity?: number;
+  emergencyContact?: string;
+  rescueCoveredAreas?: string;
+
+  // Veterinary details
+  doctorName?: string;
+  veterinaryQualification?: string;
+  stateVeterinaryCouncil?: string;
+  specialization?: string;
+  yearsOfExperience?: number;
+  clinicName?: string;
+  clinicType?: string;
+  clinicAddress?: string;
+  clinicPhone?: string;
+  emergencyAvailability?: string;
+  servicesOffered?: string[];
+  workingHours?: string;
+
+  documents: VerificationDocumentItem[];
   status: VerificationStatus;
   rejectionReason?: string;
   submittedAt: string;

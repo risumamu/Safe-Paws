@@ -6,8 +6,17 @@ import {
   INITIAL_MEDICAL_RECORDS,
   INITIAL_NOTIFICATIONS,
   INITIAL_ADOPTIONS,
+  INITIAL_REGISTERED_USERS,
 } from '../../data/seedData';
-import { Dog, Report, VaccineRecord, MedicalRecord, AdoptionApplication, AppNotification } from '../../types';
+import {
+  Dog,
+  Report,
+  VaccineRecord,
+  MedicalRecord,
+  AdoptionApplication,
+  AppNotification,
+  RegisteredUserAccount,
+} from '../../types';
 
 const KEYS = {
   DOGS: 'safepaws_dogs',
@@ -16,6 +25,7 @@ const KEYS = {
   MEDICAL: 'safepaws_medical',
   ADOPTIONS: 'safepaws_adoptions',
   NOTIFICATIONS: 'safepaws_notifications',
+  USERS: 'safepaws_registered_users',
 };
 
 // Seed initial demo data into AsyncStorage if empty
@@ -49,6 +59,11 @@ export async function initializeLocalData(): Promise<void> {
     const existingAdoptions = await AsyncStorage.getItem(KEYS.ADOPTIONS);
     if (!existingAdoptions) {
       await AsyncStorage.setItem(KEYS.ADOPTIONS, JSON.stringify(INITIAL_ADOPTIONS));
+    }
+
+    const existingUsers = await AsyncStorage.getItem(KEYS.USERS);
+    if (!existingUsers) {
+      await AsyncStorage.setItem(KEYS.USERS, JSON.stringify(INITIAL_REGISTERED_USERS));
     }
   } catch (error) {
     console.error('Error initializing local data:', error);
@@ -135,4 +150,58 @@ export async function getLocalNotifications(): Promise<AppNotification[]> {
 
 export async function saveLocalNotifications(notifs: AppNotification[]): Promise<void> {
   await AsyncStorage.setItem(KEYS.NOTIFICATIONS, JSON.stringify(notifs));
+}
+
+
+export async function getLocalRegisteredUsers(): Promise<RegisteredUserAccount[]> {
+  try {
+    const data = await AsyncStorage.getItem(KEYS.USERS);
+    if (data) {
+      const parsed = JSON.parse(data);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+    return INITIAL_REGISTERED_USERS;
+  } catch {
+    return INITIAL_REGISTERED_USERS;
+  }
+}
+
+export async function saveLocalRegisteredUsers(users: RegisteredUserAccount[]): Promise<void> {
+  await AsyncStorage.setItem(KEYS.USERS, JSON.stringify(users));
+}
+
+export async function addLocalRegisteredUser(account: RegisteredUserAccount): Promise<void> {
+  const users = await getLocalRegisteredUsers();
+  const filtered = users.filter(
+    (u) =>
+      u.uid !== account.uid &&
+      u.email.toLowerCase() !== account.email.toLowerCase() &&
+      u.phone !== account.phone
+  );
+  filtered.push(account);
+  await saveLocalRegisteredUsers(filtered);
+}
+
+export async function findLocalRegisteredUser(identifier: string): Promise<RegisteredUserAccount | null> {
+  const users = await getLocalRegisteredUsers();
+  const cleanId = identifier.trim().toLowerCase();
+  const digitsOnly = identifier.replace(/[^0-9]/g, '');
+
+  return (
+    users.find((u) => {
+      const userEmail = u.email.toLowerCase();
+      const userName = u.name.toLowerCase();
+      const userPhone = u.phone.replace(/[^0-9]/g, '');
+
+      if (userEmail === cleanId) return true;
+      if (userName === cleanId) return true;
+      if (u.uid.toLowerCase() === cleanId) return true;
+      if (digitsOnly.length >= 10 && userPhone.endsWith(digitsOnly.slice(-10))) return true;
+
+      const emailPrefix = userEmail.split('@')[0];
+      if (emailPrefix === cleanId) return true;
+
+      return false;
+    }) || null
+  );
 }

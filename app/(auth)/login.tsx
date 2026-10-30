@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useAuth, DEMO_PROFILES } from '../../src/context/AuthContext';
+import { useAuth } from '../../src/context/AuthContext';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
 import { UserProfile } from '../../src/types';
 
@@ -63,8 +63,9 @@ export default function LoginScreen() {
   };
 
   const handleLogin = async () => {
-    if (!email.trim()) {
-      setErrorMessage('Please enter your email or phone number.');
+    const trimmedId = email.trim();
+    if (!trimmedId) {
+      setErrorMessage('Please enter your username, email, or mobile number.');
       return;
     }
     if (!password) {
@@ -75,13 +76,19 @@ export default function LoginScreen() {
     setErrorMessage('');
     setLoading(true);
     try {
-      const loggedInProfile = await login(email.trim(), password);
+      const loggedInProfile = await login(trimmedId, password);
       routeByProfile(loggedInProfile);
     } catch (err: any) {
       setErrorMessage(err.message || 'Login failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleFillCredentials = (userIdentifier: string, defaultPass: string = 'password123') => {
+    setEmail(userIdentifier);
+    setPassword(defaultPass);
+    setErrorMessage('');
   };
 
   const handleSelectDemoProfile = async (key: string) => {
@@ -108,7 +115,7 @@ export default function LoginScreen() {
           </View>
           <Text style={styles.brandTitle}>SafePaws AI</Text>
           <Text style={styles.welcomeTitle}>Welcome Back</Text>
-          <Text style={styles.subtitle}>Login to your account</Text>
+          <Text style={styles.subtitle}>Enter your account credentials to login</Text>
         </View>
 
         {/* Error Banner */}
@@ -119,21 +126,20 @@ export default function LoginScreen() {
           </View>
         ) : null}
 
-        {/* Input: Email / Mobile */}
+        {/* Input: Username / Email / Mobile */}
         <View style={styles.inputGroup}>
-          <Text style={styles.label}>Email Address or Mobile</Text>
+          <Text style={styles.label}>Username, Email or Mobile Number</Text>
           <View style={styles.inputWrapper}>
-            <Ionicons name="mail-outline" size={20} color={colors.textMuted} style={styles.inputIcon} />
+            <Ionicons name="person-outline" size={20} color={colors.textMuted} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="e.g. arjun.citizen@safepaws.org"
+              placeholder="e.g. arjun, user@safepaws.org, or 9876543210"
               placeholderTextColor={colors.textMuted}
               value={email}
               onChangeText={(text) => {
                 setEmail(text);
                 if (errorMessage) setErrorMessage('');
               }}
-              keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
             />
@@ -147,7 +153,7 @@ export default function LoginScreen() {
             <Ionicons name="lock-closed-outline" size={20} color={colors.textMuted} style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Enter your password"
+              placeholder="Enter the password you created"
               placeholderTextColor={colors.textMuted}
               value={password}
               onChangeText={(text) => {
@@ -213,57 +219,78 @@ export default function LoginScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Quick Demo Access Buttons */}
+        {/* Government System Portal Info Banner */}
+        <View style={styles.govNoticeCard}>
+          <View style={styles.govNoticeHeader}>
+            <Ionicons name="business" size={18} color="#A78BFA" />
+            <Text style={styles.govNoticeTitle}>Government / Municipal Module</Text>
+            <View style={styles.govRestrictedBadge}>
+              <Text style={styles.govRestrictedText}>System Only</Text>
+            </View>
+          </View>
+          <Text style={styles.govNoticeText}>
+            Public registration for government accounts is disabled. Only pre-configured municipal officer accounts have access to the government triage and bite telemetry module.
+          </Text>
+          <TouchableOpacity
+            style={styles.govFillBtn}
+            onPress={() => handleFillCredentials('publichealth@corporation.gov', 'password123')}
+          >
+            <Text style={styles.govFillBtnText}>Fill Official Government Credentials</Text>
+            <Ionicons name="arrow-up-circle-outline" size={16} color="#DDD6FE" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Quick Credentials / Fast Autofill */}
         <View style={styles.quickAccessSection}>
-          <Text style={styles.quickAccessTitle}>FAST ROLE SIGN-IN</Text>
+          <Text style={styles.quickAccessTitle}>PRE-CONFIGURED SYSTEM PERSONAS (TAP TO FILL)</Text>
           <View style={styles.quickAccessGrid}>
             <TouchableOpacity
               style={[styles.quickPill, { borderColor: colors.primaryLight }]}
-              onPress={() => handleSelectDemoProfile('citizen_approved')}
+              onPress={() => handleFillCredentials('arjun.citizen@safepaws.org', 'password123')}
             >
               <View style={[styles.quickPillIconBox, { backgroundColor: colors.primaryMuted }]}>
                 <Ionicons name="person" size={16} color={colors.primaryLight} />
               </View>
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.quickPillRole}>Citizen</Text>
-                <Text style={styles.quickPillName}>Arjun</Text>
+                <Text style={styles.quickPillName}>Arjun (user: arjun)</Text>
               </View>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[styles.quickPill, { borderColor: colors.status.green }]}
-              onPress={() => handleSelectDemoProfile('ngo_approved')}
+              onPress={() => handleFillCredentials('rescue@bluecross.org', 'password123')}
             >
               <View style={[styles.quickPillIconBox, { backgroundColor: colors.status.greenLight }]}>
                 <Ionicons name="business" size={16} color={colors.status.green} />
               </View>
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.quickPillRole}>NGO</Text>
-                <Text style={styles.quickPillName}>Blue Cross</Text>
+                <Text style={styles.quickPillName}>Blue Cross Society</Text>
               </View>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[styles.quickPill, { borderColor: colors.secondary }]}
-              onPress={() => handleSelectDemoProfile('vet_approved')}
+              onPress={() => handleFillCredentials('dr.priya@safepaws.org', 'password123')}
             >
               <View style={[styles.quickPillIconBox, { backgroundColor: colors.secondaryLight }]}>
                 <Ionicons name="medkit" size={16} color={colors.secondary} />
               </View>
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.quickPillRole}>Veterinary</Text>
-                <Text style={styles.quickPillName}>Dr. Priya</Text>
+                <Text style={styles.quickPillName}>Dr. Priya Ramesh</Text>
               </View>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.quickPill, { borderColor: colors.accentAmethyst }]}
-              onPress={() => handleSelectDemoProfile('gov_approved')}
+              style={[styles.quickPill, { borderColor: '#A78BFA' }]}
+              onPress={() => handleFillCredentials('publichealth@corporation.gov', 'password123')}
             >
               <View style={[styles.quickPillIconBox, { backgroundColor: 'rgba(124, 58, 237, 0.12)' }]}>
-                <Ionicons name="shield" size={16} color={colors.accentAmethyst} />
+                <Ionicons name="shield" size={16} color="#A78BFA" />
               </View>
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.quickPillRole}>Government</Text>
                 <Text style={styles.quickPillName}>Officer Nathan</Text>
               </View>
@@ -271,11 +298,11 @@ export default function LoginScreen() {
           </View>
         </View>
 
-        {/* Demo Persona Evaluator Switcher */}
+        {/* Demo Persona Switcher */}
         <View style={styles.evaluatorSection}>
           <View style={styles.dividerRow}>
             <View style={styles.divider} />
-            <Text style={styles.dividerText}>ALL 9 TEST PERSONAS & GATES</Text>
+            <Text style={styles.dividerText}>ONE-TAP EVALUATION PERSONAS</Text>
             <View style={styles.divider} />
           </View>
 
@@ -287,8 +314,8 @@ export default function LoginScreen() {
             <View style={styles.demoButtonLeft}>
               <Ionicons name="people-circle" size={24} color={colors.primary} />
               <View>
-                <Text style={styles.demoButtonTitle}>One-Tap Test Personas</Text>
-                <Text style={styles.demoButtonSub}>Switch between 9 roles & verification states</Text>
+                <Text style={styles.demoButtonTitle}>One-Tap Direct Persona Login</Text>
+                <Text style={styles.demoButtonSub}>Switch between all 9 verification states</Text>
               </View>
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.primary} />
@@ -360,8 +387,8 @@ export default function LoginScreen() {
                 <View style={[styles.personaBadge, { backgroundColor: 'rgba(245, 158, 11, 0.14)', borderColor: 'rgba(245, 158, 11, 0.4)', borderWidth: 1 }]}>
                   <Text style={[styles.personaBadgeText, { color: '#FBBF24' }]}>VET (PENDING REVIEW)</Text>
                 </View>
-                <Text style={styles.personaName}>Dr. Anand Ramanathan (CarePaws Clinic)</Text>
-                <Text style={styles.personaDesc}>Tests privileged clinical gating before license verification</Text>
+                <Text style={styles.personaName}>Dr. Anand Ramanathan (Pending Vet)</Text>
+                <Text style={styles.personaDesc}>Tests clinic credential verification hold screen</Text>
               </TouchableOpacity>
 
               {/* Vet Approved */}
@@ -369,23 +396,11 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('vet_approved')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(56, 189, 248, 0.14)', borderColor: 'rgba(56, 189, 248, 0.4)', borderWidth: 1 }]}>
+                <View style={[styles.personaBadge, { backgroundColor: 'rgba(14, 165, 233, 0.14)', borderColor: 'rgba(14, 165, 233, 0.4)', borderWidth: 1 }]}>
                   <Text style={[styles.personaBadgeText, { color: '#38BDF8' }]}>VET (APPROVED)</Text>
                 </View>
-                <Text style={styles.personaName}>Dr. Priya Ramesh (M.V.Sc)</Text>
-                <Text style={styles.personaDesc}>Can record vaccinations, surgeries, medical cases & issue QR passports</Text>
-              </TouchableOpacity>
-
-              {/* Gov Pending */}
-              <TouchableOpacity
-                style={styles.personaCard}
-                onPress={() => handleSelectDemoProfile('gov_pending')}
-              >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(245, 158, 11, 0.14)', borderColor: 'rgba(245, 158, 11, 0.4)', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#FBBF24' }]}>GOV (PENDING REVIEW)</Text>
-                </View>
-                <Text style={styles.personaName}>K. Meenakshi Sundaram (Health Officer)</Text>
-                <Text style={styles.personaDesc}>Tests municipal authorization gate before telemetry access</Text>
+                <Text style={styles.personaName}>Dr. Priya Ramesh (Approved Vet)</Text>
+                <Text style={styles.personaDesc}>Full access to issue vaccination records & digital pet passports</Text>
               </TouchableOpacity>
 
               {/* Gov Approved */}
@@ -393,35 +408,11 @@ export default function LoginScreen() {
                 style={styles.personaCard}
                 onPress={() => handleSelectDemoProfile('gov_approved')}
               >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(168, 85, 247, 0.14)', borderColor: 'rgba(168, 85, 247, 0.4)', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#C084FC' }]}>GOV / MUNICIPAL (APPROVED)</Text>
+                <View style={[styles.personaBadge, { backgroundColor: 'rgba(167, 139, 250, 0.16)', borderColor: 'rgba(167, 139, 250, 0.4)', borderWidth: 1 }]}>
+                  <Text style={[styles.personaBadgeText, { color: '#A78BFA' }]}>GOVERNMENT (SYSTEM ONLY)</Text>
                 </View>
                 <Text style={styles.personaName}>R. Senthil Nathan (Senior Zonal Officer)</Text>
                 <Text style={styles.personaDesc}>Monitors bite hotspots, GIS map, dog population data & verifies NGOs</Text>
-              </TouchableOpacity>
-
-              {/* Account Rejected */}
-              <TouchableOpacity
-                style={styles.personaCard}
-                onPress={() => handleSelectDemoProfile('account_rejected')}
-              >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(244, 63, 94, 0.16)', borderColor: 'rgba(244, 63, 94, 0.4)', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#FB7185' }]}>APPLICATION REJECTED</Text>
-                </View>
-                <Text style={styles.personaName}>Urban Animal Helpers (Rejected NGO)</Text>
-                <Text style={styles.personaDesc}>Tests rejection feedback screen and reapplication appeal flow</Text>
-              </TouchableOpacity>
-
-              {/* Account Suspended */}
-              <TouchableOpacity
-                style={styles.personaCard}
-                onPress={() => handleSelectDemoProfile('account_suspended')}
-              >
-                <View style={[styles.personaBadge, { backgroundColor: 'rgba(244, 63, 94, 0.16)', borderColor: 'rgba(244, 63, 94, 0.4)', borderWidth: 1 }]}>
-                  <Text style={[styles.personaBadgeText, { color: '#FB7185' }]}>ACCOUNT SUSPENDED</Text>
-                </View>
-                <Text style={styles.personaName}>Dr. R. K. Varma (Suspended Vet)</Text>
-                <Text style={styles.personaDesc}>Tests strict regulatory compliance suspension and blocking</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -508,7 +499,7 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0C1B2B',
+    backgroundColor: '#0F2236',
     borderWidth: 1,
     borderColor: '#1B3858',
     borderRadius: borderRadius.md,
@@ -581,8 +572,60 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#00D29E',
   },
+  govNoticeCard: {
+    marginTop: spacing.lg,
+    backgroundColor: 'rgba(167, 139, 250, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(167, 139, 250, 0.3)',
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+  },
+  govNoticeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
+  },
+  govNoticeTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#DDD6FE',
+    flex: 1,
+  },
+  govRestrictedBadge: {
+    backgroundColor: 'rgba(167, 139, 250, 0.2)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  govRestrictedText: {
+    color: '#A78BFA',
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  govNoticeText: {
+    fontSize: 12,
+    color: '#C4B5FD',
+    lineHeight: 16,
+    marginBottom: 8,
+  },
+  govFillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(167, 139, 250, 0.16)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: borderRadius.md,
+  },
+  govFillBtnText: {
+    color: '#DDD6FE',
+    fontSize: 12,
+    fontWeight: '600',
+  },
   quickAccessSection: {
-    marginTop: spacing.xl,
+    marginTop: spacing.lg,
     backgroundColor: '#0F2236',
     borderRadius: borderRadius.lg,
     padding: spacing.md,

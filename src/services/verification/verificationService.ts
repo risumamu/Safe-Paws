@@ -3,6 +3,7 @@ import { doc, getDoc, updateDoc, setDoc, collection, getDocs, query, where } fro
 import { db, isFirebaseConfigured } from '../../config/firebase';
 import { UserProfile, VerificationStatus, VerificationRequest, UserRole } from '../../types';
 import { logAuditAction } from '../audit/auditService';
+import { getLocalRegisteredUsers, saveLocalRegisteredUsers } from '../storage/localStore';
 
 const VERIFICATION_REQUESTS_KEY = 'safepaws_verification_requests';
 const REGISTERED_USERS_KEY = 'safepaws_all_users';
@@ -185,6 +186,24 @@ export async function approveVerification(
       console.warn('Could not save profile overrides:', e);
     }
 
+    // Update registered user account in safepaws_registered_users so future logins authenticate directly as approved
+    try {
+      const users = await getLocalRegisteredUsers();
+      const idx = users.findIndex(
+        (u) => u.uid === targetReq.userId || (targetReq.email && u.email.toLowerCase() === targetReq.email.toLowerCase())
+      );
+      if (idx !== -1) {
+        users[idx].profile.verificationStatus = 'approved';
+        users[idx].profile.isApproved = true;
+        users[idx].profile.isVerified = true;
+        users[idx].profile.verifiedBy = reviewer.name;
+        users[idx].profile.verifiedAt = now;
+        await saveLocalRegisteredUsers(users);
+      }
+    } catch (e) {
+      console.warn('Could not update registered user store:', e);
+    }
+
     // Also update target user document in Firebase if configured
     if (isFirebaseConfigured) {
       try {
@@ -252,6 +271,23 @@ export async function rejectVerification(
       await AsyncStorage.setItem('safepaws_profile_overrides', JSON.stringify(overrides));
     } catch (e) {
       console.warn('Could not save rejection profile override:', e);
+    }
+
+    try {
+      const users = await getLocalRegisteredUsers();
+      const idx = users.findIndex(
+        (u) => u.uid === targetReq.userId || (targetReq.email && u.email.toLowerCase() === targetReq.email.toLowerCase())
+      );
+      if (idx !== -1) {
+        users[idx].profile.verificationStatus = 'rejected';
+        users[idx].profile.isApproved = false;
+        users[idx].profile.rejectionReason = reason;
+        users[idx].profile.verifiedBy = reviewer.name;
+        users[idx].profile.verifiedAt = now;
+        await saveLocalRegisteredUsers(users);
+      }
+    } catch (e) {
+      console.warn('Could not update registered user store:', e);
     }
 
     if (isFirebaseConfigured) {

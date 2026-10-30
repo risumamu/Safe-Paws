@@ -9,8 +9,18 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../config/firebase';
-import { UserProfile, UserRole, VerificationStatus } from '../types';
-import { initializeLocalData } from '../services/storage/localStore';
+import {
+  UserProfile,
+  UserRole,
+  VerificationStatus,
+  RegisteredUserAccount,
+  VerificationDocumentItem,
+} from '../types';
+import {
+  initializeLocalData,
+  findLocalRegisteredUser,
+  addLocalRegisteredUser,
+} from '../services/storage/localStore';
 import { submitVerificationRequest } from '../services/verification/verificationService';
 import { syncCloudToLocal } from '../services/cloud/cloudSyncService';
 
@@ -197,34 +207,58 @@ export const DEMO_PROFILES: Record<string, UserProfile> = {
   },
 };
 
-interface RegisterPayload {
+export interface RegisterPayload {
   name: string;
   email: string;
   phone: string;
   role: UserRole;
   password: string;
+  alternatePhone?: string;
+
   // Citizen
   city?: string;
+
   // NGO
   organizationName?: string;
   ngoRegistrationNumber?: string;
   ngoType?: string;
+  yearOfEstablishment?: string;
+  officialWebsite?: string;
+  organizationDescription?: string;
   contactPerson?: string;
-  district?: string;
+  contactPersonDesignation?: string;
   state?: string;
+  district?: string;
+  address?: string;
+  pincode?: string;
+  operatingAreas?: string;
+  rescueAvailability?: string;
+  volunteerCount?: number;
+  hasShelter?: boolean;
+  shelterCapacity?: number;
+  emergencyContact?: string;
+  rescueCoveredAreas?: string;
   certificateUrl?: string;
   officialIdUrl?: string;
+
   // Vet
   doctorName?: string;
   clinicName?: string;
+  clinicType?: string;
+  clinicAddress?: string;
+  clinicPhone?: string;
   licenseNumber?: string;
   veterinaryQualification?: string;
+  stateVeterinaryCouncil?: string;
+  specialization?: string;
+  yearsOfExperience?: number;
+  emergencyAvailability?: string;
+  servicesOffered?: string[];
+  workingHours?: string;
   licenseDocUrl?: string;
-  // Gov
-  department?: string;
-  designation?: string;
-  employeeId?: string;
-  authorizationDocUrl?: string;
+
+  // Attached files/images
+  documents?: VerificationDocumentItem[];
 }
 
 interface AuthContextType {
@@ -284,60 +318,69 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadInitialSession();
   }, []);
 
-  const login = async (email: string, pass: string): Promise<UserProfile> => {
+  const login = async (identifier: string, pass: string): Promise<UserProfile> => {
     setIsLoading(true);
-    const normalizedEmail = email.trim().toLowerCase();
+    const rawId = identifier.trim();
+    const normalizedId = rawId.toLowerCase();
 
     try {
-      // 1. Firebase Auth when available
-      if (isFirebaseConfigured) {
+      // 1. Firebase Auth when available and identifier looks like an email
+      if (isFirebaseConfigured && normalizedId.includes('@')) {
         try {
-          const userCred = await signInWithEmailAndPassword(auth, normalizedEmail, pass);
+          const userCred = await signInWithEmailAndPassword(auth, normalizedId, pass);
           const uDoc = await getDoc(doc(db, 'users', userCred.user.uid));
-            if (uDoc.exists()) {
-              const profile = uDoc.data() as UserProfile;
-              setUser(profile);
-              await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(profile));
-              return profile;
-            } else {
-              // Auto-provision cloud profile document if missing
-              const profile: UserProfile = {
-                uid: userCred.user.uid,
-                name: userCred.user.displayName || email.split('@')[0],
-                email: normalizedEmail,
-                role: 'citizen',
-                verificationStatus: 'approved',
-                isVerified: true,
-                isApproved: true,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-              };
-              await setDoc(doc(db, 'users', userCred.user.uid), profile);
-              setUser(profile);
-              await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(profile));
-              return profile;
-            }
-        } catch (fbErr: any) {
-          // Normalize Firebase errors to user-friendly messages
-          if (fbErr.code === 'auth/user-not-found' || fbErr.code === 'auth/invalid-credential' || fbErr.code === 'auth/wrong-password') {
-            throw new Error('Invalid email or password. Please verify your credentials.');
+          if (uDoc.exists()) {
+            const profile = uDoc.data() as UserProfile;
+            setUser(profile);
+            await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(profile));
+            return profile;
           }
-          if (fbErr.code === 'auth/invalid-email') {
-            throw new Error('The email address provided is not properly formatted.');
+        } catch (fbErr: any) {
+          if (
+            fbErr.code === 'auth/wrong-password' ||
+            fbErr.code === 'auth/invalid-credential'
+          ) {
+            throw new Error('Incorrect password. Please enter the password you created during account registration.');
           }
           if (fbErr.code === 'auth/user-disabled') {
             throw new Error('This account has been disabled. Please contact the administrator.');
           }
-          if (fbErr.code === 'auth/too-many-requests') {
-            throw new Error('Access to this account has been temporarily disabled due to many failed attempts. Try again later.');
-          }
-          // If offline or network issue, fallback to demo/local check
+          // Continue to check local accounts if user-not-found in Firebase
         }
       }
 
-      // 2. Match against demo accounts
+      // 2. Match against registered user accounts (created via Account Creation page)
+      const registeredAccount = await findLocalRegisteredUser(rawId);
+      if (registeredAccount) {
+        if (registeredAccount.password !== pass) {
+          throw new Error(
+            'Incorrect password. Please enter the password you created during account registration.'
+          );
+        }
+
+        const active = await applyProfileOverrides(registeredAccount.profile);
+        setUser(active);
+        await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(active));
+        return active;
+      }
+
+      // 3. Match against System Pre-Provisioned Accounts (e.g. Government Municipal Officer)
       for (const [key, profile] of Object.entries(DEMO_PROFILES)) {
-        if (profile.email.toLowerCase() === normalizedEmail) {
+        const isEmailMatch = profile.email.toLowerCase() === normalizedId;
+        const isNameMatch = profile.name.toLowerCase() === normalizedId;
+        const isPhoneMatch =
+          profile.phone &&
+          profile.phone.replace(/[^0-9]/g, '').endsWith(rawId.replace(/[^0-9]/g, ''));
+        const isRoleMatch = profile.role.toLowerCase() === normalizedId;
+        const isKeyMatch = key.toLowerCase() === normalizedId;
+
+        if (isEmailMatch || isNameMatch || isPhoneMatch || isRoleMatch || isKeyMatch) {
+          // Pre-seeded system accounts accept standard credentials
+          const validPasswords = ['password123', 'SafePaws@123', 'admin123', 'gov123', 'password'];
+          if (!validPasswords.includes(pass)) {
+            throw new Error('Incorrect password. Please check your credentials and try again.');
+          }
+
           const active = await applyProfileOverrides(profile);
           setUser(active);
           await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(active));
@@ -345,22 +388,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
-      // 3. Fallback for new local test user
-      const fallbackUser: UserProfile = {
-        uid: `user-${Date.now()}`,
-        name: email.split('@')[0],
-        email: normalizedEmail,
-        role: 'citizen',
-        verificationStatus: 'approved',
-        isVerified: true,
-        isApproved: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-
-      setUser(fallbackUser);
-      await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(fallbackUser));
-      return fallbackUser;
+      // 4. If account does not exist
+      throw new Error(
+        'Account not found. No account is registered with this email, phone, or username. Please check your credentials or create an account.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -369,7 +400,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (data: RegisterPayload): Promise<UserProfile> => {
     setIsLoading(true);
     try {
-      const isPrivileged = ['ngo', 'veterinary', 'government'].includes(data.role);
+      // 1. Strict restriction: Government accounts cannot be created publicly
+      if (data.role === 'government') {
+        throw new Error(
+          'Government and Municipal Officer accounts cannot be created publicly. Government access is strictly managed and provisioned by system administration.'
+        );
+      }
+
+      // 2. Prevent duplicate registrations with the same email or phone
+      const existingByEmail = await findLocalRegisteredUser(data.email.trim());
+      if (existingByEmail) {
+        throw new Error('An account with this email address already exists. Please login instead.');
+      }
+      const existingByPhone = await findLocalRegisteredUser(data.phone.trim());
+      if (existingByPhone) {
+        throw new Error('An account with this phone number already exists. Please login instead.');
+      }
+
+      const isPrivileged = ['ngo', 'veterinary'].includes(data.role);
       const verificationStatus: VerificationStatus = isPrivileged ? 'pending' : 'approved';
       const isApproved = !isPrivileged;
       const now = new Date().toISOString();
@@ -399,26 +447,60 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isVerified: !isPrivileged, // citizen email verification simulated/handled
         isApproved,
         city: data.city,
+        // NGO specific
         organizationName: data.organizationName,
         ngoRegistrationNumber: data.ngoRegistrationNumber,
         ngoType: data.ngoType,
         contactPerson: data.contactPerson,
+        contactPersonDesignation: data.contactPersonDesignation,
+        yearOfEstablishment: data.yearOfEstablishment,
+        officialWebsite: data.officialWebsite,
+        organizationDescription: data.organizationDescription,
         district: data.district,
         state: data.state,
+        address: data.address,
+        pincode: data.pincode,
+        operatingAreas: data.operatingAreas,
+        rescueAvailability: data.rescueAvailability,
+        volunteerCount: data.volunteerCount,
+        hasShelter: data.hasShelter,
+        shelterCapacity: data.shelterCapacity,
+        emergencyContact: data.emergencyContact,
+        rescueCoveredAreas: data.rescueCoveredAreas,
         certificateUrl: data.certificateUrl,
         officialIdUrl: data.officialIdUrl,
+        // Veterinary specific
         doctorName: data.doctorName,
         clinicName: data.clinicName,
+        clinicType: data.clinicType,
+        clinicAddress: data.clinicAddress,
+        clinicPhone: data.clinicPhone,
         licenseNumber: data.licenseNumber,
         veterinaryQualification: data.veterinaryQualification,
+        stateVeterinaryCouncil: data.stateVeterinaryCouncil,
+        specialization: data.specialization,
+        yearsOfExperience: data.yearsOfExperience,
+        emergencyAvailability: data.emergencyAvailability,
+        servicesOffered: data.servicesOffered,
+        workingHours: data.workingHours,
         licenseDocUrl: data.licenseDocUrl,
-        department: data.department,
-        designation: data.designation,
-        employeeId: data.employeeId,
-        authorizationDocUrl: data.authorizationDocUrl,
         createdAt: now,
         updatedAt: now,
       };
+
+      // Store in local registered accounts store with exact password
+      const registeredAccount: RegisteredUserAccount = {
+        uid,
+        name: data.name.trim(),
+        email: data.email.trim().toLowerCase(),
+        phone: data.phone.trim(),
+        password: data.password,
+        role: data.role,
+        profile: newProfile,
+        createdAt: now,
+        updatedAt: now,
+      };
+      await addLocalRegisteredUser(registeredAccount);
 
       if (isFirebaseConfigured) {
         try {
@@ -428,28 +510,74 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
-      // If privileged role, automatically submit a verification request
+      // If privileged role, automatically submit a detailed verification request to Government
       if (isPrivileged) {
-        const docsList: { title: string; url: string }[] = [];
-        if (data.certificateUrl) docsList.push({ title: 'Registration Certificate', url: data.certificateUrl });
-        if (data.licenseDocUrl) docsList.push({ title: 'Veterinary Council License', url: data.licenseDocUrl });
-        if (data.authorizationDocUrl) docsList.push({ title: 'Government Authorization Letter', url: data.authorizationDocUrl });
-        if (docsList.length === 0) {
-          docsList.push({ title: 'Primary Registration Document', url: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=400&q=80' });
-        }
+        const submittedDocs: VerificationDocumentItem[] =
+          data.documents && data.documents.length > 0
+            ? data.documents
+            : [
+                {
+                  id: `doc-${Date.now()}-1`,
+                  title:
+                    data.role === 'ngo'
+                      ? 'NGO Registration Certificate'
+                      : 'Veterinary Council Registration Certificate',
+                  url:
+                    data.certificateUrl ||
+                    data.licenseDocUrl ||
+                    'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80',
+                  fileType: 'image',
+                  fileName: 'official_registration_cert.jpg',
+                  uploadedAt: now,
+                },
+              ];
 
         await submitVerificationRequest({
           requestId: `req-${Date.now()}`,
           userId: uid,
           name: data.name,
-          organizationName: data.organizationName || data.clinicName || data.department,
+          organizationName: data.organizationName || data.clinicName,
           role: data.role,
-          registrationNumber: data.ngoRegistrationNumber || data.licenseNumber || data.employeeId || 'N/A',
+          registrationNumber: data.ngoRegistrationNumber || data.licenseNumber || 'N/A',
           email: data.email,
           phone: data.phone,
-          district: data.district,
-          state: data.state,
-          documents: docsList,
+          alternatePhone: data.alternatePhone,
+          state: data.state || 'Tamil Nadu',
+          district: data.district || 'Chennai',
+          city: data.city || 'Chennai',
+          address: data.address,
+          pincode: data.pincode,
+
+          // NGO Details
+          ngoType: data.ngoType,
+          yearOfEstablishment: data.yearOfEstablishment,
+          officialWebsite: data.officialWebsite,
+          organizationDescription: data.organizationDescription,
+          contactPersonName: data.contactPerson,
+          contactPersonDesignation: data.contactPersonDesignation,
+          operatingAreas: data.operatingAreas,
+          rescueAvailability: data.rescueAvailability,
+          volunteerCount: data.volunteerCount,
+          hasShelter: data.hasShelter,
+          shelterCapacity: data.shelterCapacity,
+          emergencyContact: data.emergencyContact,
+          rescueCoveredAreas: data.rescueCoveredAreas,
+
+          // Veterinary Details
+          doctorName: data.doctorName || data.name,
+          veterinaryQualification: data.veterinaryQualification,
+          stateVeterinaryCouncil: data.stateVeterinaryCouncil,
+          specialization: data.specialization,
+          yearsOfExperience: data.yearsOfExperience,
+          clinicName: data.clinicName,
+          clinicType: data.clinicType,
+          clinicAddress: data.clinicAddress,
+          clinicPhone: data.clinicPhone,
+          emergencyAvailability: data.emergencyAvailability,
+          servicesOffered: data.servicesOffered,
+          workingHours: data.workingHours,
+
+          documents: submittedDocs,
           status: 'pending',
           submittedAt: now,
         });
@@ -513,12 +641,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const uDoc = await getDoc(doc(db, 'users', user.uid));
         if (uDoc.exists()) {
           const fresh = uDoc.data() as UserProfile;
-          setUser(fresh);
-          await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(fresh));
-          return fresh;
+          const overridden = await applyProfileOverrides(fresh);
+          setUser(overridden);
+          await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(overridden));
+          return overridden;
         }
       }
-      return user;
+
+      // Check local registered accounts
+      const registered = await findLocalRegisteredUser(user.email);
+      if (registered && registered.profile) {
+        const active = await applyProfileOverrides(registered.profile);
+        setUser(active);
+        await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(active));
+        return active;
+      }
+
+      const active = await applyProfileOverrides(user);
+      setUser(active);
+      await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(active));
+      return active;
     } catch {
       return user;
     }

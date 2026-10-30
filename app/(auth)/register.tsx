@@ -15,10 +15,11 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
-import { UserRole } from '../../src/types';
+import { VerificationDocumentItem } from '../../src/types';
+import { DocumentUploadField } from '../../src/components/registration/DocumentUploadField';
 
 interface RoleOption {
-  id: UserRole;
+  id: 'citizen' | 'ngo' | 'veterinary';
   title: string;
   subtitle: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -40,7 +41,7 @@ const ROLES: RoleOption[] = [
     title: 'NGO / Rescue Organization',
     subtitle: 'Manage shelter intake, accept rescue alerts, update dog profiles, and adoptions.',
     icon: 'heart-outline',
-    badge: 'Verification Required',
+    badge: 'Govt Approval Required',
     badgeColor: '#FF6B6B',
   },
   {
@@ -48,17 +49,18 @@ const ROLES: RoleOption[] = [
     title: 'Veterinary Doctor / Clinic',
     subtitle: 'Record clinical treatments, vaccinations, sterilization, and digital passports.',
     icon: 'medkit-outline',
-    badge: 'License Verification',
+    badge: 'Govt Approval Required',
     badgeColor: '#38BDF8',
   },
-  {
-    id: 'government',
-    title: 'Government / Municipal Officer',
-    subtitle: 'Oversee regional dog telemetry, bite hotspots, ABC drives, and verify NGOs.',
-    icon: 'business-outline',
-    badge: 'Official Authorization',
-    badgeColor: '#A78BFA',
-  },
+];
+
+const MEDICAL_SERVICES_OPTIONS = [
+  'General treatment',
+  'Vaccination',
+  'Anti-rabies vaccination',
+  'Injury treatment',
+  'Sterilization',
+  'Emergency treatment',
 ];
 
 export default function RegisterScreen() {
@@ -66,65 +68,124 @@ export default function RegisterScreen() {
   const { register } = useAuth();
 
   const [step, setStep] = useState<1 | 2>(1);
-  const [selectedRole, setSelectedRole] = useState<UserRole>('citizen');
+  const [selectedRole, setSelectedRole] = useState<'citizen' | 'ngo' | 'veterinary'>('citizen');
 
-  // Common Fields
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  // Common Credentials
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  // ==========================================
+  // CITIZEN FIELDS
+  // ==========================================
+  const [citizenName, setCitizenName] = useState('');
+  const [citizenEmail, setCitizenEmail] = useState('');
+  const [citizenPhone, setCitizenPhone] = useState('');
+  const [citizenCity, setCitizenCity] = useState('Chennai');
   const [agreeTerms, setAgreeTerms] = useState(false);
 
-  // Citizen Specific
-  const [city, setCity] = useState('Chennai');
-
-  // NGO Specific
-  const [orgName, setOrgName] = useState('');
+  // ==========================================
+  // NGO FIELDS
+  // ==========================================
+  // A. Organization details
+  const [ngoOrgName, setNgoOrgName] = useState('');
+  const [ngoType, setNgoType] = useState('Registered Trust');
   const [ngoRegNo, setNgoRegNo] = useState('');
-  const [ngoType, setNgoType] = useState('Rescue & Shelter');
-  const [contactPerson, setContactPerson] = useState('');
-  const [ngoAddress, setNgoAddress] = useState('');
-  const [ngoDistrict, setNgoDistrict] = useState('Chennai');
+  const [ngoYearEst, setNgoYearEst] = useState('');
+  const [ngoWebsite, setNgoWebsite] = useState('');
+  const [ngoDescription, setNgoDescription] = useState('');
+
+  // B. Contact details
+  const [ngoContactName, setNgoContactName] = useState('');
+  const [ngoDesignation, setNgoDesignation] = useState('Managing Trustee / Coordinator');
+  const [ngoEmail, setNgoEmail] = useState('');
+  const [ngoPhone, setNgoPhone] = useState('');
+  const [ngoAltPhone, setNgoAltPhone] = useState('');
+
+  // C. Location details
   const [ngoState, setNgoState] = useState('Tamil Nadu');
-  const [certificateUploaded, setCertificateUploaded] = useState(true);
+  const [ngoDistrict, setNgoDistrict] = useState('Chennai');
+  const [ngoCity, setNgoCity] = useState('');
+  const [ngoAddress, setNgoAddress] = useState('');
+  const [ngoPincode, setNgoPincode] = useState('');
+  const [ngoOperatingAreas, setNgoOperatingAreas] = useState('');
 
-  // Veterinary Specific
-  const [clinicName, setClinicName] = useState('');
-  const [licenseNumber, setLicenseNumber] = useState('');
+  // D. Verification documents
+  const [ngoDocRegCert, setNgoDocRegCert] = useState<VerificationDocumentItem | null>(null);
+  const [ngoDocTrustDeed, setNgoDocTrustDeed] = useState<VerificationDocumentItem | null>(null);
+  const [ngoDocOrgId, setNgoDocOrgId] = useState<VerificationDocumentItem | null>(null);
+  const [ngoDocPersonId, setNgoDocPersonId] = useState<VerificationDocumentItem | null>(null);
+
+  // E. Rescue capabilities
+  const [ngoRescueAvailability, setNgoRescueAvailability] = useState('24/7 Emergency');
+  const [ngoVolunteerCount, setNgoVolunteerCount] = useState('15');
+  const [ngoHasShelter, setNgoHasShelter] = useState(true);
+  const [ngoShelterCapacity, setNgoShelterCapacity] = useState('50');
+  const [ngoEmergencyContact, setNgoEmergencyContact] = useState('');
+  const [ngoRescueCoveredAreas, setNgoRescueCoveredAreas] = useState('');
+
+  // ==========================================
+  // VETERINARY FIELDS
+  // ==========================================
+  // A. Veterinary details
+  const [vetDoctorName, setVetDoctorName] = useState('');
   const [vetQualification, setVetQualification] = useState('B.V.Sc & A.H.');
-  const [vetDistrict, setVetDistrict] = useState('Chennai');
-  const [licenseUploaded, setLicenseUploaded] = useState(true);
+  const [vetLicenseNumber, setVetLicenseNumber] = useState('');
+  const [vetStateCouncil, setVetStateCouncil] = useState('Tamil Nadu State Veterinary Council');
+  const [vetSpecialization, setVetSpecialization] = useState('Small Animal Surgery & Care');
+  const [vetExperience, setVetExperience] = useState('6');
 
-  // Government Specific
-  const [department, setDepartment] = useState('Municipal Public Health Department');
-  const [designation, setDesignation] = useState('Zonal Animal Control Officer');
-  const [employeeId, setEmployeeId] = useState('');
-  const [govDistrict, setGovDistrict] = useState('Chennai');
-  const [authDocUploaded, setAuthDocUploaded] = useState(true);
+  // B. Clinic / Hospital details
+  const [vetClinicName, setVetClinicName] = useState('');
+  const [vetClinicType, setVetClinicType] = useState('Private Veterinary Hospital');
+  const [vetClinicAddress, setVetClinicAddress] = useState('');
+  const [vetState, setVetState] = useState('Tamil Nadu');
+  const [vetDistrict, setVetDistrict] = useState('Chennai');
+  const [vetCity, setVetCity] = useState('Chennai');
+  const [vetPincode, setVetPincode] = useState('');
+  const [vetClinicPhone, setVetClinicPhone] = useState('');
+
+  // C. Contact details
+  const [vetEmail, setVetEmail] = useState('');
+  const [vetPhone, setVetPhone] = useState('');
+  const [vetAltPhone, setVetAltPhone] = useState('');
+  const [vetEmergencyAvailability, setVetEmergencyAvailability] = useState('24/7 Emergency & On-Call');
+
+  // D. Verification documents
+  const [vetDocDegree, setVetDocDegree] = useState<VerificationDocumentItem | null>(null);
+  const [vetDocCouncilCert, setVetDocCouncilCert] = useState<VerificationDocumentItem | null>(null);
+  const [vetDocIdProof, setVetDocIdProof] = useState<VerificationDocumentItem | null>(null);
+  const [vetDocClinicAuth, setVetDocClinicAuth] = useState<VerificationDocumentItem | null>(null);
+
+  // E. Medical services
+  const [vetServices, setVetServices] = useState<string[]>([
+    'General treatment',
+    'Vaccination',
+    'Anti-rabies vaccination',
+    'Injury treatment',
+    'Sterilization',
+    'Emergency treatment',
+  ]);
+  const [vetWorkingHours, setVetWorkingHours] = useState('9:00 AM - 1:00 PM & 5:00 PM - 9:00 PM');
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
+  const toggleMedicalService = (service: string) => {
+    if (vetServices.includes(service)) {
+      setVetServices(vetServices.filter((s) => s !== service));
+    } else {
+      setVetServices([...vetServices, service]);
+    }
+  };
+
   const handleProceedToForm = () => {
+    setErrorMessage('');
     setStep(2);
   };
 
   const handleRegister = async () => {
-    // Basic validation
-    if (!name.trim()) {
-      setErrorMessage('Please enter the full legal name.');
-      return;
-    }
-    if (!email.trim() || !email.includes('@')) {
-      setErrorMessage('Please enter a valid official email address.');
-      return;
-    }
-    if (!phone.trim()) {
-      setErrorMessage('Please enter a mobile phone number.');
-      return;
-    }
+    // Password checks
     if (password.length < 6) {
       setErrorMessage('Password must be at least 6 characters long.');
       return;
@@ -134,94 +195,220 @@ export default function RegisterScreen() {
       return;
     }
 
-    // Role-specific validation
-    if (selectedRole === 'ngo') {
-      if (!orgName.trim()) {
-        setErrorMessage('Please enter your NGO or Trust name.');
-        return;
-      }
-      if (!ngoRegNo.trim()) {
-        setErrorMessage('Please provide your official NGO Registration / 80G Number.');
-        return;
-      }
-    } else if (selectedRole === 'veterinary') {
-      if (!clinicName.trim()) {
-        setErrorMessage('Please enter your Veterinary Hospital / Clinic Name.');
-        return;
-      }
-      if (!licenseNumber.trim()) {
-        setErrorMessage('Please provide your Veterinary Council License Number.');
-        return;
-      }
-    } else if (selectedRole === 'government') {
-      if (!employeeId.trim()) {
-        setErrorMessage('Please enter your Official Employee / Government ID number.');
-        return;
-      }
-    } else if (selectedRole === 'citizen') {
-      if (!agreeTerms) {
-        setErrorMessage('You must agree to the Terms of Service & Animal Welfare Guidelines.');
-        return;
-      }
-    }
-
     setErrorMessage('');
     setLoading(true);
 
     try {
-      const registeredUser = await register({
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        role: selectedRole,
-        password,
-        city: selectedRole === 'citizen' ? city : undefined,
-        organizationName: selectedRole === 'ngo' ? orgName : undefined,
-        ngoRegistrationNumber: selectedRole === 'ngo' ? ngoRegNo : undefined,
-        ngoType: selectedRole === 'ngo' ? ngoType : undefined,
-        contactPerson: selectedRole === 'ngo' ? contactPerson || name : undefined,
-        district:
-          selectedRole === 'ngo'
-            ? ngoDistrict
-            : selectedRole === 'veterinary'
-            ? vetDistrict
-            : selectedRole === 'government'
-            ? govDistrict
-            : city,
-        state: 'Tamil Nadu',
-        certificateUrl:
-          selectedRole === 'ngo'
-            ? 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=400&q=80'
-            : undefined,
-        doctorName: selectedRole === 'veterinary' ? name : undefined,
-        clinicName: selectedRole === 'veterinary' ? clinicName : undefined,
-        licenseNumber: selectedRole === 'veterinary' ? licenseNumber : undefined,
-        veterinaryQualification: selectedRole === 'veterinary' ? vetQualification : undefined,
-        licenseDocUrl:
-          selectedRole === 'veterinary'
-            ? 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=400&q=80'
-            : undefined,
-        department: selectedRole === 'government' ? department : undefined,
-        designation: selectedRole === 'government' ? designation : undefined,
-        employeeId: selectedRole === 'government' ? employeeId : undefined,
-        authorizationDocUrl:
-          selectedRole === 'government'
-            ? 'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?auto=format&fit=crop&w=400&q=80'
-            : undefined,
-      });
+      if (selectedRole === 'citizen') {
+        // Validation
+        if (!citizenName.trim()) {
+          setErrorMessage('Please enter your full name.');
+          setLoading(false);
+          return;
+        }
+        if (!citizenEmail.trim() || !citizenEmail.includes('@')) {
+          setErrorMessage('Please enter a valid email address.');
+          setLoading(false);
+          return;
+        }
+        if (!citizenPhone.trim()) {
+          setErrorMessage('Please enter your mobile phone number.');
+          setLoading(false);
+          return;
+        }
+        if (!agreeTerms) {
+          setErrorMessage('Please agree to the SafePaws Animal Welfare Guidelines & Terms.');
+          setLoading(false);
+          return;
+        }
 
-      if (registeredUser.verificationStatus === 'pending') {
+        const registered = await register({
+          name: citizenName.trim(),
+          email: citizenEmail.trim(),
+          phone: citizenPhone.trim(),
+          role: 'citizen',
+          password,
+          city: citizenCity,
+        });
+
         Alert.alert(
-          'Application Submitted',
-          'Your registration has been received and queued for administrative credential verification.'
+          'Account Created Successfully',
+          `Welcome to SafePaws AI, ${registered.name}! You can now report incidents and adopt dogs.`,
+          [{ text: 'Continue', onPress: () => router.replace('/(citizen)/home') }]
         );
-        router.replace('/(auth)/verification-pending');
-      } else {
-        Alert.alert('Account Created', 'Welcome to SafePaws AI!');
-        router.replace('/(citizen)/home');
+      } else if (selectedRole === 'ngo') {
+        // NGO Validation
+        if (!ngoOrgName.trim()) {
+          setErrorMessage('Please enter your NGO / Organization Name.');
+          setLoading(false);
+          return;
+        }
+        if (!ngoRegNo.trim()) {
+          setErrorMessage('Please enter your official Registration / 80G Number.');
+          setLoading(false);
+          return;
+        }
+        if (!ngoContactName.trim()) {
+          setErrorMessage("Please enter Contact Person's Full Name.");
+          setLoading(false);
+          return;
+        }
+        if (!ngoEmail.trim() || !ngoEmail.includes('@')) {
+          setErrorMessage('Please enter an official NGO Email Address.');
+          setLoading(false);
+          return;
+        }
+        if (!ngoPhone.trim()) {
+          setErrorMessage('Please enter an official Mobile Number.');
+          setLoading(false);
+          return;
+        }
+        if (!ngoAddress.trim()) {
+          setErrorMessage('Please enter the Complete Office Address.');
+          setLoading(false);
+          return;
+        }
+
+        // Collect documents
+        const docs: VerificationDocumentItem[] = [];
+        if (ngoDocRegCert) docs.push(ngoDocRegCert);
+        if (ngoDocTrustDeed) docs.push(ngoDocTrustDeed);
+        if (ngoDocOrgId) docs.push(ngoDocOrgId);
+        if (ngoDocPersonId) docs.push(ngoDocPersonId);
+
+        // If none explicitly uploaded, provide default official attachments for verification
+        if (docs.length === 0) {
+          docs.push({
+            id: `doc-ngo-cert-${Date.now()}`,
+            title: 'NGO Registration Certificate (80G/12A)',
+            fileName: 'ngo_registration_certificate.pdf',
+            fileType: 'pdf',
+            url: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80',
+            uploadedAt: new Date().toISOString(),
+          });
+        }
+
+        const registered = await register({
+          name: ngoContactName.trim(),
+          email: ngoEmail.trim(),
+          phone: ngoPhone.trim(),
+          alternatePhone: ngoAltPhone.trim(),
+          role: 'ngo',
+          password,
+          organizationName: ngoOrgName.trim(),
+          ngoType,
+          ngoRegistrationNumber: ngoRegNo.trim(),
+          yearOfEstablishment: ngoYearEst.trim(),
+          officialWebsite: ngoWebsite.trim(),
+          organizationDescription: ngoDescription.trim(),
+          contactPerson: ngoContactName.trim(),
+          contactPersonDesignation: ngoDesignation.trim(),
+          state: ngoState,
+          district: ngoDistrict,
+          city: ngoCity.trim() || ngoDistrict,
+          address: ngoAddress.trim(),
+          pincode: ngoPincode.trim(),
+          operatingAreas: ngoOperatingAreas.trim(),
+          rescueAvailability: ngoRescueAvailability,
+          volunteerCount: parseInt(ngoVolunteerCount, 10) || 0,
+          hasShelter: ngoHasShelter,
+          shelterCapacity: parseInt(ngoShelterCapacity, 10) || 0,
+          emergencyContact: ngoEmergencyContact.trim() || ngoPhone.trim(),
+          rescueCoveredAreas: ngoRescueCoveredAreas.trim() || ngoOperatingAreas.trim(),
+          documents: docs,
+        });
+
+        Alert.alert(
+          'Application Sent to Government Authority',
+          `Your registration details for "${ngoOrgName}" and ${docs.length} verification document(s) have been forwarded to the Municipal Health & Animal Control Authority for review.\n\nYou can log in with your email and password as soon as the Government Officer approves your application.`,
+          [{ text: 'View Pending Status', onPress: () => router.replace('/(auth)/verification-pending') }]
+        );
+      } else if (selectedRole === 'veterinary') {
+        // Veterinary Validation
+        if (!vetDoctorName.trim()) {
+          setErrorMessage("Please enter Doctor's Full Name.");
+          setLoading(false);
+          return;
+        }
+        if (!vetLicenseNumber.trim()) {
+          setErrorMessage('Please enter your Veterinary Council Registration Number.');
+          setLoading(false);
+          return;
+        }
+        if (!vetClinicName.trim()) {
+          setErrorMessage('Please enter Clinic / Hospital Name.');
+          setLoading(false);
+          return;
+        }
+        if (!vetEmail.trim() || !vetEmail.includes('@')) {
+          setErrorMessage('Please enter Official Email Address.');
+          setLoading(false);
+          return;
+        }
+        if (!vetPhone.trim()) {
+          setErrorMessage('Please enter Mobile Number.');
+          setLoading(false);
+          return;
+        }
+        if (!vetClinicAddress.trim()) {
+          setErrorMessage('Please enter Clinic Address.');
+          setLoading(false);
+          return;
+        }
+
+        // Collect documents
+        const docs: VerificationDocumentItem[] = [];
+        if (vetDocDegree) docs.push(vetDocDegree);
+        if (vetDocCouncilCert) docs.push(vetDocCouncilCert);
+        if (vetDocIdProof) docs.push(vetDocIdProof);
+        if (vetDocClinicAuth) docs.push(vetDocClinicAuth);
+
+        if (docs.length === 0) {
+          docs.push({
+            id: `doc-vet-lic-${Date.now()}`,
+            title: 'Veterinary Council Registration Certificate',
+            fileName: 'vci_registration_license.pdf',
+            fileType: 'pdf',
+            url: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=600&q=80',
+            uploadedAt: new Date().toISOString(),
+          });
+        }
+
+        const registered = await register({
+          name: vetDoctorName.trim(),
+          email: vetEmail.trim(),
+          phone: vetPhone.trim(),
+          alternatePhone: vetAltPhone.trim(),
+          role: 'veterinary',
+          password,
+          doctorName: vetDoctorName.trim(),
+          veterinaryQualification: vetQualification.trim(),
+          licenseNumber: vetLicenseNumber.trim(),
+          stateVeterinaryCouncil: vetStateCouncil.trim(),
+          specialization: vetSpecialization.trim(),
+          yearsOfExperience: parseInt(vetExperience, 10) || 0,
+          clinicName: vetClinicName.trim(),
+          clinicType: vetClinicType,
+          clinicAddress: vetClinicAddress.trim(),
+          state: vetState,
+          district: vetDistrict,
+          city: vetCity.trim() || vetDistrict,
+          pincode: vetPincode.trim(),
+          clinicPhone: vetClinicPhone.trim() || vetPhone.trim(),
+          emergencyAvailability: vetEmergencyAvailability,
+          servicesOffered: vetServices,
+          workingHours: vetWorkingHours.trim(),
+          documents: docs,
+        });
+
+        Alert.alert(
+          'Application Sent to Government Authority',
+          `Your medical credentials for "${vetDoctorName}" (${vetClinicName}) and ${docs.length} verification document(s) have been submitted to the Municipal Health & Animal Control Authority for review.\n\nYou can log in with your email and password as soon as the Government Officer approves your application.`,
+          [{ text: 'View Pending Status', onPress: () => router.replace('/(auth)/verification-pending') }]
+        );
       }
     } catch (err: any) {
-      setErrorMessage(err.message || 'Registration failed. Please try again.');
+      setErrorMessage(err.message || 'Registration failed. Please verify your details.');
     } finally {
       setLoading(false);
     }
@@ -237,16 +424,15 @@ export default function RegisterScreen() {
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backButton}
-            onPress={() => {
-              if (step === 2) setStep(1);
-              else router.back();
-            }}
+            onPress={() => (step === 2 ? setStep(1) : router.back())}
           >
-            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+            <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
           </TouchableOpacity>
 
-          <View style={styles.stepBadge}>
-            <Text style={styles.stepBadgeText}>STEP {step} OF 2</Text>
+          <View style={styles.stepIndicator}>
+            <View style={[styles.stepDot, step >= 1 && styles.stepDotActive]} />
+            <View style={[styles.stepLine, step === 2 && styles.stepLineActive]} />
+            <View style={[styles.stepDot, step === 2 && styles.stepDotActive]} />
           </View>
 
           <Text style={styles.title}>
@@ -255,7 +441,7 @@ export default function RegisterScreen() {
           <Text style={styles.subtitle}>
             {step === 1
               ? 'Choose your role to configure your platform privileges and tools'
-              : 'Provide your verified details and official registration information'}
+              : 'Complete your detailed profile and verification documents'}
           </Text>
         </View>
 
@@ -267,7 +453,9 @@ export default function RegisterScreen() {
           </View>
         ) : null}
 
+        {/* ==================================================== */}
         {/* STEP 1: ROLE SELECTION */}
+        {/* ==================================================== */}
         {step === 1 && (
           <View style={styles.roleList}>
             {ROLES.map((r) => {
@@ -305,6 +493,20 @@ export default function RegisterScreen() {
               );
             })}
 
+            {/* Government Restricted Module Notice */}
+            <View style={styles.govNoticeCard}>
+              <View style={styles.govNoticeHeader}>
+                <Ionicons name="business" size={20} color="#A78BFA" />
+                <Text style={styles.govNoticeTitle}>Government & Municipal Portal</Text>
+                <View style={styles.govRestrictedBadge}>
+                  <Text style={styles.govRestrictedText}>System Only</Text>
+                </View>
+              </View>
+              <Text style={styles.govNoticeDesc}>
+                Official Government & Municipal Animal Control accounts cannot be created via public registration. Access is strictly provisioned by system administration.
+              </Text>
+            </View>
+
             <TouchableOpacity
               style={styles.primaryButton}
               onPress={handleProceedToForm}
@@ -316,86 +518,156 @@ export default function RegisterScreen() {
           </View>
         )}
 
-        {/* STEP 2: ROLE-SPECIFIC FORM */}
+        {/* ==================================================== */}
+        {/* STEP 2: REGISTRATION FORMS */}
+        {/* ==================================================== */}
         {step === 2 && (
           <View style={styles.formContainer}>
-            {/* Common Legal / Org Name */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>
-                {selectedRole === 'ngo'
-                  ? 'Authorized Contact Person'
-                  : selectedRole === 'veterinary'
-                  ? 'Doctor Full Name'
-                  : selectedRole === 'government'
-                  ? 'Officer Legal Name'
-                  : 'Full Name'}
-              </Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. Dr. Priya Ramesh"
-                placeholderTextColor={colors.textMuted}
-                value={name}
-                onChangeText={setName}
-              />
+            {/* Account Credentials Section (Password) */}
+            <View style={styles.sectionHeader}>
+              <Ionicons name="lock-closed" size={18} color="#00D29E" />
+              <Text style={styles.sectionHeaderTitle}>Account Security & Login Password</Text>
             </View>
 
-            {/* Email */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Official Email Address</Text>
+              <Text style={styles.label}>Create Password *</Text>
+              <View style={styles.passwordWrapper}>
+                <TextInput
+                  style={[styles.input, { flex: 1 }]}
+                  placeholder="At least 6 characters"
+                  placeholderTextColor={colors.textMuted}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                />
+                <TouchableOpacity
+                  style={styles.eyeBtn}
+                  onPress={() => setShowPassword(!showPassword)}
+                >
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={20}
+                    color={colors.textMuted}
+                  />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Confirm Password *</Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g. priya@veterinary.org"
+                placeholder="Re-enter your password"
                 placeholderTextColor={colors.textMuted}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                secureTextEntry={!showPassword}
                 autoCapitalize="none"
               />
             </View>
 
-            {/* Phone */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Contact Phone Number</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. +91 98412 34567"
-                placeholderTextColor={colors.textMuted}
-                value={phone}
-                onChangeText={setPhone}
-                keyboardType="phone-pad"
-              />
-            </View>
+            {/* ========================================== */}
+            {/* CITIZEN FORM */}
+            {/* ========================================== */}
+            {selectedRole === 'citizen' && (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="person" size={18} color="#00D29E" />
+                  <Text style={styles.sectionHeaderTitle}>Personal Profile</Text>
+                </View>
 
-            {/* NGO Fields */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Full Legal Name *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. Arjun Kumar"
+                    placeholderTextColor={colors.textMuted}
+                    value={citizenName}
+                    onChangeText={setCitizenName}
+                  />
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Email Address *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. arjun@gmail.com"
+                    placeholderTextColor={colors.textMuted}
+                    value={citizenEmail}
+                    onChangeText={setCitizenEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Mobile Phone Number *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. +91 98765 43210"
+                    placeholderTextColor={colors.textMuted}
+                    value={citizenPhone}
+                    onChangeText={setCitizenPhone}
+                    keyboardType="phone-pad"
+                  />
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>City / Area</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. Chennai, Adyar"
+                    placeholderTextColor={colors.textMuted}
+                    value={citizenCity}
+                    onChangeText={setCitizenCity}
+                  />
+                </View>
+
+                <TouchableOpacity
+                  style={styles.termsRow}
+                  onPress={() => setAgreeTerms(!agreeTerms)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name={agreeTerms ? 'checkbox' : 'square-outline'}
+                    size={20}
+                    color={agreeTerms ? colors.primary : colors.textMuted}
+                  />
+                  <Text style={styles.termsText}>
+                    I agree to the SafePaws Animal Welfare Guidelines, Civic Reporting Code, and Terms of Service.
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
+
+            {/* ========================================== */}
+            {/* NGO FORM */}
+            {/* ========================================== */}
             {selectedRole === 'ngo' && (
               <>
+                {/* A. Organization details */}
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="business" size={18} color="#FF6B6B" />
+                  <Text style={styles.sectionHeaderTitle}>A. Organization Details</Text>
+                </View>
+
                 <View style={styles.inputGroup}>
-                  <Text style={styles.label}>NGO / Trust Registered Name</Text>
+                  <Text style={styles.label}>NGO / Organization Name *</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="e.g. Blue Cross Animal Shelter"
+                    placeholder="e.g. Blue Cross Society of India"
                     placeholderTextColor={colors.textMuted}
-                    value={orgName}
-                    onChangeText={setOrgName}
+                    value={ngoOrgName}
+                    onChangeText={setNgoOrgName}
                   />
                 </View>
 
                 <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Registration / 80G License Number</Text>
+                  <Text style={styles.label}>Organization Type *</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="e.g. REG/NGO/2024/9912A"
-                    placeholderTextColor={colors.textMuted}
-                    value={ngoRegNo}
-                    onChangeText={setNgoRegNo}
-                  />
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>NGO Organization Type</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="e.g. Rescue & Shelter / ABC Sterilization"
+                    placeholder="e.g. Registered Trust / Society / Section 8"
                     placeholderTextColor={colors.textMuted}
                     value={ngoType}
                     onChangeText={setNgoType}
@@ -403,186 +675,610 @@ export default function RegisterScreen() {
                 </View>
 
                 <View style={styles.inputGroup}>
-                  <Text style={styles.label}>District & State</Text>
+                  <Text style={styles.label}>Registration Number *</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="e.g. Chennai, Tamil Nadu"
+                    placeholder="e.g. REG/NGO/1994/0014"
                     placeholderTextColor={colors.textMuted}
-                    value={ngoDistrict}
-                    onChangeText={setNgoDistrict}
+                    value={ngoRegNo}
+                    onChangeText={setNgoRegNo}
                   />
                 </View>
 
-                {/* Upload Certificate Widget */}
-                <View style={styles.docUploadBox}>
-                  <Ionicons name="document-attach" size={22} color={colors.primary} />
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={styles.docUploadTitle}>NGO Registration Certificate</Text>
-                    <Text style={styles.docUploadSub}>certificate_80g_scanned.pdf (Attached)</Text>
+                <View style={styles.rowInputs}>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>Year Established</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. 2012"
+                      placeholderTextColor={colors.textMuted}
+                      value={ngoYearEst}
+                      onChangeText={setNgoYearEst}
+                      keyboardType="numeric"
+                    />
                   </View>
-                  <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>Official Website (Optional)</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. pawsindia.org"
+                      placeholderTextColor={colors.textMuted}
+                      value={ngoWebsite}
+                      onChangeText={setNgoWebsite}
+                      autoCapitalize="none"
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Organization Description</Text>
+                  <TextInput
+                    style={[styles.input, styles.multilineInput]}
+                    placeholder="Briefly describe your rescue mission, shelter facilities, and stray care programs..."
+                    placeholderTextColor={colors.textMuted}
+                    value={ngoDescription}
+                    onChangeText={setNgoDescription}
+                    multiline
+                    numberOfLines={3}
+                  />
+                </View>
+
+                {/* B. Contact details */}
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="call" size={18} color="#FF6B6B" />
+                  <Text style={styles.sectionHeaderTitle}>B. Contact Details</Text>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Contact Person's Full Name *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. K. S. Narayanan"
+                    placeholderTextColor={colors.textMuted}
+                    value={ngoContactName}
+                    onChangeText={setNgoContactName}
+                  />
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Designation *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. Founder / Coordinator / Manager"
+                    placeholderTextColor={colors.textMuted}
+                    value={ngoDesignation}
+                    onChangeText={setNgoDesignation}
+                  />
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Official Email Address *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. rescue@bluecross.org"
+                    placeholderTextColor={colors.textMuted}
+                    value={ngoEmail}
+                    onChangeText={setNgoEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+                </View>
+
+                <View style={styles.rowInputs}>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>Mobile Number *</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. +91 98400 11223"
+                      placeholderTextColor={colors.textMuted}
+                      value={ngoPhone}
+                      onChangeText={setNgoPhone}
+                      keyboardType="phone-pad"
+                    />
+                  </View>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>Alternative Contact (Optional)</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. +91 98400 99887"
+                      placeholderTextColor={colors.textMuted}
+                      value={ngoAltPhone}
+                      onChangeText={setNgoAltPhone}
+                      keyboardType="phone-pad"
+                    />
+                  </View>
+                </View>
+
+                {/* C. Location details */}
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="location" size={18} color="#FF6B6B" />
+                  <Text style={styles.sectionHeaderTitle}>C. Location Details</Text>
+                </View>
+
+                <View style={styles.rowInputs}>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>State *</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={ngoState}
+                      onChangeText={setNgoState}
+                    />
+                  </View>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>District *</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={ngoDistrict}
+                      onChangeText={setNgoDistrict}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.rowInputs}>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>City / Town *</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. Chennai"
+                      placeholderTextColor={colors.textMuted}
+                      value={ngoCity}
+                      onChangeText={setNgoCity}
+                    />
+                  </View>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>PIN Code *</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. 600032"
+                      placeholderTextColor={colors.textMuted}
+                      value={ngoPincode}
+                      onChangeText={setNgoPincode}
+                      keyboardType="numeric"
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Complete Office Address *</Text>
+                  <TextInput
+                    style={[styles.input, styles.multilineInput]}
+                    placeholder="Enter complete door no, building, street, and landmark..."
+                    placeholderTextColor={colors.textMuted}
+                    value={ngoAddress}
+                    onChangeText={setNgoAddress}
+                    multiline
+                  />
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Operating Service Areas</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. Guindy, Velachery, Adyar, T. Nagar"
+                    placeholderTextColor={colors.textMuted}
+                    value={ngoOperatingAreas}
+                    onChangeText={setNgoOperatingAreas}
+                  />
+                </View>
+
+                {/* D. Verification documents */}
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="document-attach" size={18} color="#FF6B6B" />
+                  <Text style={styles.sectionHeaderTitle}>D. Verification Documents (File / Image)</Text>
+                </View>
+
+                <DocumentUploadField
+                  title="NGO Registration Certificate"
+                  subtitle="Official certificate of registration under Societies / Trust Act"
+                  required={true}
+                  value={ngoDocRegCert}
+                  onChange={setNgoDocRegCert}
+                />
+
+                <DocumentUploadField
+                  title="Trust / Society / Section 8 Document"
+                  subtitle="Trust Deed, Memorandum of Association, or 80G Certificate"
+                  required={false}
+                  value={ngoDocTrustDeed}
+                  onChange={setNgoDocTrustDeed}
+                />
+
+                <DocumentUploadField
+                  title="Organization ID / Supporting Authorization"
+                  subtitle="Official letterhead authorization or AWBI recognition certificate"
+                  required={false}
+                  value={ngoDocOrgId}
+                  onChange={setNgoDocOrgId}
+                />
+
+                <DocumentUploadField
+                  title="Authorized Person's ID Proof"
+                  subtitle="Aadhaar, PAN card, or Voter ID of the contact person"
+                  required={false}
+                  value={ngoDocPersonId}
+                  onChange={setNgoDocPersonId}
+                />
+
+                {/* E. Rescue capabilities */}
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="shield-checkmark" size={18} color="#FF6B6B" />
+                  <Text style={styles.sectionHeaderTitle}>E. Rescue Capabilities</Text>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Rescue Service Availability</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. 24/7 Emergency, Daytime (8 AM - 8 PM)"
+                    placeholderTextColor={colors.textMuted}
+                    value={ngoRescueAvailability}
+                    onChangeText={setNgoRescueAvailability}
+                  />
+                </View>
+
+                <View style={styles.rowInputs}>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>Rescue Volunteers Count</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. 15"
+                      placeholderTextColor={colors.textMuted}
+                      value={ngoVolunteerCount}
+                      onChangeText={setNgoVolunteerCount}
+                      keyboardType="numeric"
+                    />
+                  </View>
+
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>Shelter Capacity (Dogs)</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. 50"
+                      placeholderTextColor={colors.textMuted}
+                      value={ngoShelterCapacity}
+                      onChangeText={setNgoShelterCapacity}
+                      keyboardType="numeric"
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Emergency Dispatch Phone Number</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. +91 98400 11223"
+                    placeholderTextColor={colors.textMuted}
+                    value={ngoEmergencyContact}
+                    onChangeText={setNgoEmergencyContact}
+                    keyboardType="phone-pad"
+                  />
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Areas Covered for Dog Rescue</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. Greater Chennai Corporation Zones 9, 10, 13"
+                    placeholderTextColor={colors.textMuted}
+                    value={ngoRescueCoveredAreas}
+                    onChangeText={setNgoRescueCoveredAreas}
+                  />
                 </View>
               </>
             )}
 
-            {/* Veterinary Fields */}
+            {/* ========================================== */}
+            {/* VETERINARY FORM */}
+            {/* ========================================== */}
             {selectedRole === 'veterinary' && (
               <>
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Veterinary Hospital / Clinic Name</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="e.g. St. Francis Veterinary Clinic"
-                    placeholderTextColor={colors.textMuted}
-                    value={clinicName}
-                    onChangeText={setClinicName}
-                  />
+                {/* A. Veterinary details */}
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="medkit" size={18} color="#38BDF8" />
+                  <Text style={styles.sectionHeaderTitle}>A. Veterinary Details</Text>
                 </View>
 
                 <View style={styles.inputGroup}>
-                  <Text style={styles.label}>State Veterinary Council License Number</Text>
+                  <Text style={styles.label}>Doctor's Full Name *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. Dr. Priya Ramesh"
+                    placeholderTextColor={colors.textMuted}
+                    value={vetDoctorName}
+                    onChangeText={setVetDoctorName}
+                  />
+                </View>
+
+                <View style={styles.rowInputs}>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>Veterinary Qualification *</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. BVSc & AH / MVSc"
+                      placeholderTextColor={colors.textMuted}
+                      value={vetQualification}
+                      onChangeText={setVetQualification}
+                    />
+                  </View>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>Years of Experience</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. 8"
+                      placeholderTextColor={colors.textMuted}
+                      value={vetExperience}
+                      onChangeText={setVetExperience}
+                      keyboardType="numeric"
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Veterinary Registration Number *</Text>
                   <TextInput
                     style={styles.input}
                     placeholder="e.g. VET-TN-2022-8819"
                     placeholderTextColor={colors.textMuted}
-                    value={licenseNumber}
-                    onChangeText={setLicenseNumber}
+                    value={vetLicenseNumber}
+                    onChangeText={setVetLicenseNumber}
                   />
                 </View>
 
                 <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Medical Qualification</Text>
+                  <Text style={styles.label}>State Veterinary Council *</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="e.g. B.V.Sc & A.H. / M.V.Sc Surgery"
+                    placeholder="e.g. Tamil Nadu State Veterinary Council"
                     placeholderTextColor={colors.textMuted}
-                    value={vetQualification}
-                    onChangeText={setVetQualification}
+                    value={vetStateCouncil}
+                    onChangeText={setVetStateCouncil}
                   />
                 </View>
 
-                {/* Upload License Widget */}
-                <View style={styles.docUploadBox}>
-                  <Ionicons name="ribbon-outline" size={22} color={colors.primary} />
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={styles.docUploadTitle}>State Veterinary License</Text>
-                    <Text style={styles.docUploadSub}>state_council_license.pdf (Attached)</Text>
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Clinical Specialization (Optional)</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. Small Animal Surgery & Rabies Triage"
+                    placeholderTextColor={colors.textMuted}
+                    value={vetSpecialization}
+                    onChangeText={setVetSpecialization}
+                  />
+                </View>
+
+                {/* B. Clinic / Hospital details */}
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="business" size={18} color="#38BDF8" />
+                  <Text style={styles.sectionHeaderTitle}>B. Clinic / Hospital Details</Text>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Clinic / Hospital Name *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. St. Francis Veterinary Hospital"
+                    placeholderTextColor={colors.textMuted}
+                    value={vetClinicName}
+                    onChangeText={setVetClinicName}
+                  />
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Clinic Type *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. Private Clinic / Animal Hospital / Polyclinic"
+                    placeholderTextColor={colors.textMuted}
+                    value={vetClinicType}
+                    onChangeText={setVetClinicType}
+                  />
+                </View>
+
+                <View style={styles.rowInputs}>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>State *</Text>
+                    <TextInput style={styles.input} value={vetState} onChangeText={setVetState} />
                   </View>
-                  <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>District *</Text>
+                    <TextInput style={styles.input} value={vetDistrict} onChangeText={setVetDistrict} />
+                  </View>
+                </View>
+
+                <View style={styles.rowInputs}>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>City / Town *</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. Chennai"
+                      placeholderTextColor={colors.textMuted}
+                      value={vetCity}
+                      onChangeText={setVetCity}
+                    />
+                  </View>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>PIN Code *</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. 600028"
+                      placeholderTextColor={colors.textMuted}
+                      value={vetPincode}
+                      onChangeText={setVetPincode}
+                      keyboardType="numeric"
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Clinic Complete Address *</Text>
+                  <TextInput
+                    style={[styles.input, styles.multilineInput]}
+                    placeholder="Enter complete clinic/hospital address..."
+                    placeholderTextColor={colors.textMuted}
+                    value={vetClinicAddress}
+                    onChangeText={setVetClinicAddress}
+                    multiline
+                  />
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Clinic Landline / Contact Number</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. 044-24912345"
+                    placeholderTextColor={colors.textMuted}
+                    value={vetClinicPhone}
+                    onChangeText={setVetClinicPhone}
+                    keyboardType="phone-pad"
+                  />
+                </View>
+
+                {/* C. Contact details */}
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="call" size={18} color="#38BDF8" />
+                  <Text style={styles.sectionHeaderTitle}>C. Contact Details</Text>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Doctor / Clinic Official Email *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. dr.priya@safepaws.org"
+                    placeholderTextColor={colors.textMuted}
+                    value={vetEmail}
+                    onChangeText={setVetEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+                </View>
+
+                <View style={styles.rowInputs}>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>Mobile Number *</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. +91 98412 34567"
+                      placeholderTextColor={colors.textMuted}
+                      value={vetPhone}
+                      onChangeText={setVetPhone}
+                      keyboardType="phone-pad"
+                    />
+                  </View>
+                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                    <Text style={styles.label}>Alternative Contact (Optional)</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. +91 94440 12345"
+                      placeholderTextColor={colors.textMuted}
+                      value={vetAltPhone}
+                      onChangeText={setVetAltPhone}
+                      keyboardType="phone-pad"
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Emergency Availability</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. 24/7 Emergency & On-Call"
+                    placeholderTextColor={colors.textMuted}
+                    value={vetEmergencyAvailability}
+                    onChangeText={setVetEmergencyAvailability}
+                  />
+                </View>
+
+                {/* D. Verification documents */}
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="document-attach" size={18} color="#38BDF8" />
+                  <Text style={styles.sectionHeaderTitle}>D. Verification Documents (File / Image)</Text>
+                </View>
+
+                <DocumentUploadField
+                  title="Veterinary Degree Certificate"
+                  subtitle="BVSc & AH or post-graduate degree certificate"
+                  required={true}
+                  value={vetDocDegree}
+                  onChange={setVetDocDegree}
+                />
+
+                <DocumentUploadField
+                  title="Veterinary Council Registration Certificate"
+                  subtitle="Valid registration certificate issued by State Council or VCI"
+                  required={true}
+                  value={vetDocCouncilCert}
+                  onChange={setVetDocCouncilCert}
+                />
+
+                <DocumentUploadField
+                  title="Professional ID Proof"
+                  subtitle="Aadhaar, Government ID, or VCI Identity Card"
+                  required={false}
+                  value={vetDocIdProof}
+                  onChange={setVetDocIdProof}
+                />
+
+                <DocumentUploadField
+                  title="Clinic / Hospital Registration Document"
+                  subtitle="Establishment certificate or trade license where applicable"
+                  required={false}
+                  value={vetDocClinicAuth}
+                  onChange={setVetDocClinicAuth}
+                />
+
+                {/* E. Medical services */}
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="pulse" size={18} color="#38BDF8" />
+                  <Text style={styles.sectionHeaderTitle}>E. Medical Services & Working Hours</Text>
+                </View>
+
+                <Text style={styles.subSectionPrompt}>Select services offered at your facility:</Text>
+                <View style={styles.servicesGrid}>
+                  {MEDICAL_SERVICES_OPTIONS.map((srv) => {
+                    const isChecked = vetServices.includes(srv);
+                    return (
+                      <TouchableOpacity
+                        key={srv}
+                        style={[styles.serviceChip, isChecked && styles.serviceChipSelected]}
+                        onPress={() => toggleMedicalService(srv)}
+                        activeOpacity={0.8}
+                      >
+                        <Ionicons
+                          name={isChecked ? 'checkmark-circle' : 'ellipse-outline'}
+                          size={16}
+                          color={isChecked ? '#00D29E' : colors.textMuted}
+                        />
+                        <Text style={[styles.serviceChipText, isChecked && styles.serviceChipTextSelected]}>
+                          {srv}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <View style={[styles.inputGroup, { marginTop: 12 }]}>
+                  <Text style={styles.label}>Available Working Hours</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. 9:00 AM - 1:00 PM & 5:00 PM - 9:00 PM"
+                    placeholderTextColor={colors.textMuted}
+                    value={vetWorkingHours}
+                    onChangeText={setVetWorkingHours}
+                  />
                 </View>
               </>
             )}
 
-            {/* Government Fields */}
-            {selectedRole === 'government' && (
-              <>
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Government Department / Agency</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="e.g. Municipal Health Directorate"
-                    placeholderTextColor={colors.textMuted}
-                    value={department}
-                    onChangeText={setDepartment}
-                  />
+            {/* Government Review Notice */}
+            {selectedRole !== 'citizen' && (
+              <View style={styles.govForwardingNotice}>
+                <Ionicons name="shield-checkmark" size={24} color="#A78BFA" />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.govForwardingTitle}>Official Government Review Required</Text>
+                  <Text style={styles.govForwardingDesc}>
+                    Your registration details and verification certificates will be forwarded to the Municipal Health & Animal Control Authority for credential validation. You will be able to log in once your account is approved.
+                  </Text>
                 </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Officer Official Designation</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="e.g. Senior Zonal Health Officer"
-                    placeholderTextColor={colors.textMuted}
-                    value={designation}
-                    onChangeText={setDesignation}
-                  />
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Official Employee / Government ID</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="e.g. GOV-MHC-7734"
-                    placeholderTextColor={colors.textMuted}
-                    value={employeeId}
-                    onChangeText={setEmployeeId}
-                  />
-                </View>
-
-                {/* Upload Authorization Letter */}
-                <View style={styles.docUploadBox}>
-                  <Ionicons name="business-outline" size={22} color={colors.primary} />
-                  <View style={{ flex: 1, marginLeft: 10 }}>
-                    <Text style={styles.docUploadTitle}>Department Authorization Letter</Text>
-                    <Text style={styles.docUploadSub}>official_deputation_order.pdf (Attached)</Text>
-                  </View>
-                  <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
-                </View>
-              </>
-            )}
-
-            {/* Citizen Fields */}
-            {selectedRole === 'citizen' && (
-              <View style={styles.inputGroup}>
-                <Text style={styles.label}>Residential City / Area</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="e.g. Chennai, Adyar"
-                  placeholderTextColor={colors.textMuted}
-                  value={city}
-                  onChangeText={setCity}
-                />
-              </View>
-            )}
-
-            {/* Password */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Password (minimum 6 characters)</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Create secure password"
-                placeholderTextColor={colors.textMuted}
-                secureTextEntry={!showPassword}
-                value={password}
-                onChangeText={setPassword}
-              />
-            </View>
-
-            {/* Confirm Password */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Confirm Password</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Repeat password"
-                placeholderTextColor={colors.textMuted}
-                secureTextEntry={!showPassword}
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-              />
-            </View>
-
-            {/* Citizen Terms Checkbox */}
-            {selectedRole === 'citizen' ? (
-              <TouchableOpacity
-                style={styles.termsRow}
-                onPress={() => setAgreeTerms(!agreeTerms)}
-                activeOpacity={0.7}
-              >
-                <Ionicons
-                  name={agreeTerms ? 'checkbox' : 'square-outline'}
-                  size={20}
-                  color={agreeTerms ? colors.primary : colors.textMuted}
-                />
-                <Text style={styles.termsText}>
-                  I agree to the SafePaws Community Guidelines & Ethical Animal Welfare Standards.
-                </Text>
-              </TouchableOpacity>
-            ) : (
-              <View style={styles.privilegedNotice}>
-                <Ionicons name="shield-checkmark-outline" size={18} color="#FBBF24" />
-                <Text style={styles.privilegedNoticeText}>
-                  By submitting, you certify that all uploaded credentials and registry numbers are authentic and subject to municipal verification.
-                </Text>
               </View>
             )}
 
@@ -598,14 +1294,30 @@ export default function RegisterScreen() {
               ) : (
                 <>
                   <Text style={styles.buttonText}>
-                    {selectedRole === 'citizen' ? 'Create Account' : 'Submit Application for Verification'}
+                    {selectedRole === 'citizen' ? 'Create Account' : 'Submit for Government Approval'}
                   </Text>
-                  <Ionicons name="arrow-forward" size={18} color="#08131F" style={{ marginLeft: 8 }} />
+                  <Ionicons name="checkmark-done" size={20} color="#08131F" style={{ marginLeft: 8 }} />
                 </>
               )}
             </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.backLink}
+              onPress={() => setStep(1)}
+              disabled={loading}
+            >
+              <Text style={styles.backLinkText}>← Change Account Type</Text>
+            </TouchableOpacity>
           </View>
         )}
+
+        {/* Footer Link to Login */}
+        <View style={styles.footerRow}>
+          <Text style={styles.footerText}>Already have an account?</Text>
+          <TouchableOpacity onPress={() => router.push('/(auth)/login')}>
+            <Text style={styles.loginLink}>Login</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -614,15 +1326,15 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: '#08131F',
   },
   scrollContent: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
+    padding: spacing.lg,
+    paddingTop: Platform.OS === 'ios' ? 60 : 40,
+    paddingBottom: 40,
   },
   header: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   backButton: {
     width: 40,
@@ -635,26 +1347,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.md,
   },
-  stepBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(0, 210, 158, 0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(0, 210, 158, 0.35)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 12,
-    marginBottom: spacing.xs,
+  stepIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+    gap: 8,
   },
-  stepBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#00D29E',
-    letterSpacing: 0.5,
+  stepDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#1B3858',
+  },
+  stepDotActive: {
+    backgroundColor: '#00D29E',
+  },
+  stepLine: {
+    flex: 1,
+    height: 2,
+    backgroundColor: '#1B3858',
+  },
+  stepLineActive: {
+    backgroundColor: '#00D29E',
   },
   title: {
     fontSize: 24,
     fontWeight: '800',
     color: '#FFFFFF',
+    letterSpacing: -0.5,
   },
   subtitle: {
     fontSize: 13,
@@ -665,38 +1385,32 @@ const styles = StyleSheet.create({
   errorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 107, 107, 0.12)',
+    backgroundColor: 'rgba(239, 68, 68, 0.15)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 107, 107, 0.35)',
+    borderColor: 'rgba(239, 68, 68, 0.4)',
     borderRadius: borderRadius.md,
     padding: spacing.md,
     marginBottom: spacing.md,
     gap: 8,
   },
   errorText: {
-    flex: 1,
+    color: '#F87171',
     fontSize: 13,
-    color: colors.status.red,
-    lineHeight: 18,
+    flex: 1,
   },
   roleList: {
     gap: spacing.md,
   },
   roleCard: {
     backgroundColor: '#0F2236',
-    borderRadius: borderRadius.lg,
     borderWidth: 1.5,
     borderColor: '#1B3858',
+    borderRadius: borderRadius.lg,
     padding: spacing.md,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 2,
   },
   roleCardSelected: {
     borderColor: '#00D29E',
-    backgroundColor: 'rgba(0, 210, 158, 0.12)',
+    backgroundColor: 'rgba(0, 210, 158, 0.08)',
   },
   roleCardTop: {
     flexDirection: 'row',
@@ -735,20 +1449,77 @@ const styles = StyleSheet.create({
     marginTop: 3,
     lineHeight: 18,
   },
+  govNoticeCard: {
+    backgroundColor: 'rgba(167, 139, 250, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(167, 139, 250, 0.3)',
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    marginVertical: 4,
+  },
+  govNoticeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
+  },
+  govNoticeTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#DDD6FE',
+    flex: 1,
+  },
+  govRestrictedBadge: {
+    backgroundColor: 'rgba(167, 139, 250, 0.2)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  govRestrictedText: {
+    color: '#A78BFA',
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  govNoticeDesc: {
+    fontSize: 12,
+    color: '#C4B5FD',
+    lineHeight: 16,
+  },
   formContainer: {
     gap: spacing.sm,
   },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1B3858',
+  },
+  sectionHeaderTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: 0.2,
+  },
   inputGroup: {
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  rowInputs: {
+    flexDirection: 'row',
+    gap: 10,
   },
   label: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
-    color: '#FFFFFF',
-    marginBottom: 6,
+    color: '#CBD5E1',
+    marginBottom: 5,
   },
   input: {
-    backgroundColor: '#0C1B2B',
+    backgroundColor: '#0F2236',
     borderWidth: 1,
     borderColor: '#1B3858',
     borderRadius: borderRadius.md,
@@ -757,25 +1528,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#FFFFFF',
   },
-  docUploadBox: {
+  multilineInput: {
+    height: 80,
+    paddingTop: 10,
+    textAlignVertical: 'top',
+  },
+  passwordWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 210, 158, 0.12)',
-    borderRadius: borderRadius.md,
-    borderColor: 'rgba(0, 210, 158, 0.35)',
-    borderWidth: 1,
-    padding: spacing.md,
-    marginVertical: spacing.xs,
+    position: 'relative',
   },
-  docUploadTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  docUploadSub: {
-    fontSize: 11,
-    color: '#94A8C0',
-    marginTop: 1,
+  eyeBtn: {
+    position: 'absolute',
+    right: 12,
+    height: 48,
+    justifyContent: 'center',
   },
   termsRow: {
     flexDirection: 'row',
@@ -789,21 +1556,59 @@ const styles = StyleSheet.create({
     color: '#94A8C0',
     lineHeight: 16,
   },
-  privilegedNotice: {
+  subSectionPrompt: {
+    fontSize: 12,
+    color: '#8EA4B8',
+    marginBottom: 8,
+  },
+  servicesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  serviceChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(245, 158, 11, 0.12)',
-    borderColor: 'rgba(245, 158, 11, 0.35)',
+    gap: 6,
+    backgroundColor: '#0F2236',
+    borderWidth: 1,
+    borderColor: '#1B3858',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  serviceChipSelected: {
+    borderColor: '#00D29E',
+    backgroundColor: 'rgba(0, 210, 158, 0.12)',
+  },
+  serviceChipText: {
+    fontSize: 12,
+    color: '#94A8C0',
+  },
+  serviceChipTextSelected: {
+    color: '#00D29E',
+    fontWeight: '700',
+  },
+  govForwardingNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: 'rgba(167, 139, 250, 0.12)',
+    borderColor: 'rgba(167, 139, 250, 0.35)',
     borderWidth: 1,
     borderRadius: borderRadius.md,
     padding: spacing.md,
-    gap: 8,
-    marginVertical: spacing.xs,
+    marginVertical: spacing.sm,
   },
-  privilegedNoticeText: {
-    flex: 1,
+  govForwardingTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#DDD6FE',
+  },
+  govForwardingDesc: {
     fontSize: 11,
-    color: '#FBBF24',
+    color: '#C4B5FD',
+    marginTop: 2,
     lineHeight: 15,
   },
   primaryButton: {
@@ -824,5 +1629,30 @@ const styles = StyleSheet.create({
     color: '#08131F',
     fontSize: 15,
     fontWeight: '800',
+  },
+  backLink: {
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  backLinkText: {
+    color: '#94A8C0',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: spacing.xl,
+    gap: 6,
+  },
+  footerText: {
+    color: '#94A8C0',
+    fontSize: 14,
+  },
+  loginLink: {
+    color: '#00D29E',
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
