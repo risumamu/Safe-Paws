@@ -86,7 +86,8 @@ export async function getDogById(dogId: string): Promise<Dog | null> {
     localDogs.find(
       (d) =>
         d.dogId.toLowerCase() === dogId.toLowerCase() ||
-        d.qrCode.toLowerCase() === dogId.toLowerCase()
+        (d.tagId && d.tagId.toLowerCase() === dogId.toLowerCase()) ||
+        (d.qrCode && d.qrCode.toLowerCase() === dogId.toLowerCase())
     ) || null
   );
 }

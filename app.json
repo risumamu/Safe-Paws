@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.safepaws.app",
       "adaptiveIcon": {
         "backgroundColor": "#0D9488"
       },

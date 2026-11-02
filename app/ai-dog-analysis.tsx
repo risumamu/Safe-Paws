@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -22,6 +22,8 @@ import { useReportDraft } from '../src/context/ReportDraftContext';
 import { aiService, AI_DISCLAIMER_TEXT } from '../src/services/ai/aiService';
 import { AIAnalysisResult, DogAnalysisReport } from '../src/types';
 import { getCurrentLiveLocation } from '../src/services/location/locationService';
+import { CloudSettingsModal } from '../src/components/CloudSettingsModal';
+import { isCloudAIConfigured } from '../src/services/cloud/cloudConfig';
 
 // Canonical selection choices per SafePaws AI specification
 const BREED_OPTIONS = [
@@ -78,6 +80,19 @@ export default function AIDogAnalysisScreen() {
   // Saved report state
   const [savedReport, setSavedReport] = useState<DogAnalysisReport | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
+
+  // Cloud AI & Storage Connectivity
+  const [hasCloudAI, setHasCloudAI] = useState<boolean>(false);
+  const [cloudModalVisible, setCloudModalVisible] = useState<boolean>(false);
+
+  useEffect(() => {
+    checkCloudState();
+  }, []);
+
+  const checkCloudState = async () => {
+    const ready = await isCloudAIConfigured();
+    setHasCloudAI(ready);
+  };
 
   // Step 1: Camera capture
   const handleTakePhoto = async () => {
@@ -277,6 +292,35 @@ export default function AIDogAnalysisScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        {/* Cloud AI Status / Config Bar */}
+        <TouchableOpacity
+          style={[
+            styles.cloudAiBar,
+            hasCloudAI ? styles.cloudAiBarActive : styles.cloudAiBarSetup,
+          ]}
+          onPress={() => setCloudModalVisible(true)}
+          activeOpacity={0.88}
+        >
+          <View style={styles.cloudAiBarLeft}>
+            <Ionicons
+              name={hasCloudAI ? 'sparkles' : 'cloud-upload-outline'}
+              size={18}
+              color={hasCloudAI ? '#34D399' : '#FBBF24'}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cloudAiBarTitle}>
+                {hasCloudAI ? '⚡ Gemini Cloud Vision AI Active' : '☁️ Connect Free Cloud AI & Storage'}
+              </Text>
+              <Text style={styles.cloudAiBarSub}>
+                {hasCloudAI
+                  ? 'Cloud vision recognizing all 300+ dog breeds globally'
+                  : 'Tap to connect free Gemini API key & Cloudinary in 30 seconds'}
+              </Text>
+            </View>
+          </View>
+          <Ionicons name="settings-outline" size={16} color={hasCloudAI ? '#34D399' : '#FBBF24'} />
+        </TouchableOpacity>
+
         {/* Integrated Flow Callout Banner */}
         <TouchableOpacity
           style={styles.integratedBanner}
@@ -678,6 +722,14 @@ export default function AIDogAnalysisScreen() {
           </View>
         )}
       </ScrollView>
+
+      <CloudSettingsModal
+        visible={cloudModalVisible}
+        onClose={() => {
+          setCloudModalVisible(false);
+          checkCloudState();
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -738,6 +790,41 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.status.red,
     flex: 1,
+  },
+  cloudAiBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: spacing.md,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1.2,
+    marginBottom: spacing.md,
+  },
+  cloudAiBarActive: {
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    borderColor: 'rgba(16, 185, 129, 0.35)',
+  },
+  cloudAiBarSetup: {
+    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+  },
+  cloudAiBarLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flex: 1,
+    marginRight: spacing.sm,
+  },
+  cloudAiBarTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#F8FAFC',
+  },
+  cloudAiBarSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 15,
   },
   integratedBanner: {
     flexDirection: 'row',

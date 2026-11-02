@@ -100,6 +100,23 @@ export default function AdminDashboardScreen() {
 
         <TouchableOpacity
           style={[styles.actionBanner, { borderColor: '#E2E8F0', marginTop: spacing.sm }]}
+          onPress={() => router.push('/qr-scanner')}
+          activeOpacity={0.88}
+        >
+          <View style={[styles.actionIconBox, { backgroundColor: '#FEF3C7' }]}>
+            <Ionicons name="qr-code" size={26} color="#D97706" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.actionBannerTitle}>Ear Tag Scanner & Registry</Text>
+            <Text style={styles.actionBannerSub}>
+              Scan canine QR tags, verify national ID registry, audit tag history & replace tags.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.actionBanner, { borderColor: '#E2E8F0', marginTop: spacing.sm }]}
           onPress={() => router.push('/admin/audit-logs')}
           activeOpacity={0.88}
         >

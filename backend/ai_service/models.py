@@ -89,3 +89,18 @@ class DogAnalysisReportResponse(DogAnalysisReportCreate):
     status: str = Field("confirmed", description="Report confirmation status")
     created_at: str = Field(..., description="ISO 8601 creation timestamp")
     updated_at: str = Field(..., description="ISO 8601 update timestamp")
+
+
+class TagAssignRequest(BaseModel):
+    tag_id: str = Field(..., min_length=2, max_length=36, description="Official SafePaws Ear Tag identifier (e.g. SP1025)")
+    actor_id: str = Field(..., description="UID of assigning authority")
+    actor_role: str = Field(..., description="Role of assigning authority ('admin', 'veterinary', 'ngo')")
+    reason: Optional[str] = Field("Routine field tag registration", description="Reason for tag assignment or replacement")
+
+
+class LocationUpdateRequest(BaseModel):
+    latitude: float = Field(..., description="Observed latitude coordinate")
+    longitude: float = Field(..., description="Observed longitude coordinate")
+    address: str = Field(..., description="Observed street or landmark address")
+    actor_id: str = Field(..., description="UID of reporting observer")
+

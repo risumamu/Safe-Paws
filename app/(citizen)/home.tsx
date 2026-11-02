@@ -25,6 +25,7 @@ import {
   SpatialBackground,
 } from '../../src/components/spatial';
 import { SafePawsMapView, MapPin } from '../../src/components/map';
+import { CloudStatusBadge } from '../../src/components/CloudStatusBadge';
 
 export default function CitizenHomeScreen() {
   const router = useRouter();
@@ -153,6 +154,9 @@ export default function CitizenHomeScreen() {
           }
           showsVerticalScrollIndicator={false}
         >
+          {/* Cloud & AI Status Badge */}
+          <CloudStatusBadge showSyncButton={false} />
+
           {/* 2. SPATIAL SEARCH BAR */}
           <TouchableOpacity onPress={() => router.push('/search')} activeOpacity={0.88}>
             <SpatialGlassCard zLevel={1} borderRadius={18} glowColor="#00E5FF">
@@ -243,18 +247,18 @@ export default function CitizenHomeScreen() {
               </SpatialGlassCard>
             </TouchableOpacity>
 
-            {/* Action 3: Scan QR Collar */}
+            {/* Action 3: Ear Tag Scanner */}
             <TouchableOpacity
               style={styles.actionCardTouch}
               onPress={() => router.push('/qr-scanner')}
               activeOpacity={0.85}
             >
-              <SpatialGlassCard zLevel={2} borderRadius={20} glowColor="#38BDF8" style={styles.actionGlassCard}>
-                <View style={[styles.actionIconCircle, { backgroundColor: 'rgba(56, 189, 248, 0.20)' }]}>
-                  <Ionicons name="qr-code-outline" size={24} color="#38BDF8" />
+              <SpatialGlassCard zLevel={2} borderRadius={20} glowColor="#FDE047" style={styles.actionGlassCard}>
+                <View style={[styles.actionIconCircle, { backgroundColor: 'rgba(253, 224, 71, 0.20)' }]}>
+                  <Ionicons name="pricetag" size={24} color="#FDE047" />
                 </View>
-                <Text style={styles.actionTitle}>Scan Collar Tag</Text>
-                <Text style={styles.actionSub}>Digital vaccine passport</Text>
+                <Text style={styles.actionTitle}>Ear Tag Scanner</Text>
+                <Text style={styles.actionSub}>Instant QR ID & profile</Text>
               </SpatialGlassCard>
             </TouchableOpacity>
 

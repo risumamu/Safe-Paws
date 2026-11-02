@@ -166,7 +166,18 @@ export default function CitizenProfileScreen() {
 
         {/* Settings Options */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Preferences & Account</Text>
+          <Text style={styles.sectionTitle}>Preferences & Tools</Text>
+
+          <TouchableOpacity
+            style={styles.settingRow}
+            onPress={() => router.push('/qr-scanner')}
+          >
+            <View style={[styles.settingIconBox, { backgroundColor: 'rgba(253, 224, 71, 0.15)' }]}>
+              <Ionicons name="pricetag" size={18} color="#FDE047" />
+            </View>
+            <Text style={styles.settingLabel}>Ear Tag Scanner (Canine QR ID)</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.settingRow}
