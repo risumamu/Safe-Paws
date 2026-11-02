@@ -27,7 +27,6 @@ import {
   SpatialBackground,
 } from '../../src/components/spatial';
 import { SafePawsMapView, MapPin } from '../../src/components/map';
-import { CloudStatusBadge } from '../../src/components/CloudStatusBadge';
 
 export default function CitizenHomeScreen() {
   const router = useRouter();
@@ -198,8 +197,6 @@ export default function CitizenHomeScreen() {
           }
           showsVerticalScrollIndicator={false}
         >
-          {/* Cloud & AI Status Badge */}
-          <CloudStatusBadge showSyncButton={false} />
 
           {/* 2. SPATIAL SEARCH BAR */}
           <TouchableOpacity onPress={() => router.push('/search')} activeOpacity={0.88}>
