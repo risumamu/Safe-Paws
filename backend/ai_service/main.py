@@ -23,6 +23,8 @@ from .models import (
     DogAnalysisReportCreate,
     DogAnalysisReportResponse,
     Base64AnalysisRequest,
+    TagAssignRequest,
+    LocationUpdateRequest,
 )
 from .pipeline import pipeline, MODEL_VERSION
 
@@ -36,6 +38,160 @@ ALLOWED_MIME_TYPES = {
 
 # In-memory storage for saved dog analysis reports
 REPORTS_DB: Dict[str, DogAnalysisReportResponse] = {}
+
+# Canonical SafePaws Dog & Ear Tag Registry (Seeded with standard approved community dogs)
+DOGS_REGISTRY: Dict[str, Dict[str, Any]] = {
+    "SP-DOG-0001": {
+        "dogId": "SP-DOG-0001",
+        "tagId": "SP1025",
+        "tagStatus": "active",
+        "tagAssignedAt": "2026-08-10T10:30:00Z",
+        "tagAssignedBy": "VET-TN-2022-8819",
+        "breed": "Indian Pariah Dog / Indie",
+        "name": "Bruno",
+        "photoUrl": "https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=800&q=80",
+        "age": "2 years",
+        "gender": "male",
+        "size": "medium",
+        "color": "Brown & White",
+        "latitude": 13.0827,
+        "longitude": 80.2707,
+        "address": "Anna Nagar, Chennai, Tamil Nadu",
+        "lastLocationUpdatedAt": "2026-09-01T15:30:00Z",
+        "healthStatus": "healthy",
+        "vaccinationStatus": "vaccinated",
+        "adoptionStatus": "available",
+        "rescueStatus": "rescued",
+        "qrCode": "SP1025",
+        "sterilizationStatus": True,
+        "behaviorNotes": "Friendly, calm demeanor, accustomed to community residents.",
+        "description": "Bruno was rescued during an animal care drive. He has completed full rabies vaccination, is sterilized, and is very gentle with people.",
+        "distanceKm": 1.2,
+        "createdAt": "2026-08-10T10:00:00Z",
+        "updatedAt": "2026-09-01T15:30:00Z",
+        "tagHistory": [],
+    },
+    "SP-DOG-0002": {
+        "dogId": "SP-DOG-0002",
+        "tagId": "SP1002",
+        "tagStatus": "active",
+        "tagAssignedAt": "2026-09-05T09:00:00Z",
+        "tagAssignedBy": "VET-TN-2022-8819",
+        "breed": "German Shepherd mix",
+        "name": "Rocky",
+        "photoUrl": "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=800&q=80",
+        "age": "3 years",
+        "gender": "male",
+        "size": "large",
+        "color": "Black & Tan",
+        "latitude": 13.0604,
+        "longitude": 80.2496,
+        "address": "T. Nagar, Chennai, Tamil Nadu",
+        "lastLocationUpdatedAt": "2026-09-12T11:00:00Z",
+        "healthStatus": "under_treatment",
+        "vaccinationStatus": "not_vaccinated",
+        "adoptionStatus": "not_available",
+        "rescueStatus": "in_progress",
+        "qrCode": "SP1002",
+        "sterilizationStatus": False,
+        "behaviorNotes": "Alert, cautious, responds well to food rewards.",
+        "description": "Found with minor leg abrasion near Market Road. NGO team currently administering antiseptic dressings.",
+        "distanceKm": 2.1,
+        "createdAt": "2026-09-05T08:30:00Z",
+        "updatedAt": "2026-09-12T11:00:00Z",
+        "tagHistory": [],
+    },
+    "SP-DOG-0003": {
+        "dogId": "SP-DOG-0003",
+        "tagId": "SP1003",
+        "tagStatus": "active",
+        "tagAssignedAt": "2026-07-20T14:30:00Z",
+        "tagAssignedBy": "demo-ngo-1",
+        "breed": "Golden Retriever mix",
+        "name": "Max",
+        "photoUrl": "https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=800&q=80",
+        "age": "1.5 years",
+        "gender": "male",
+        "size": "medium",
+        "color": "Golden Cream",
+        "latitude": 13.0878,
+        "longitude": 80.2785,
+        "address": "Kilpauk, Chennai, Tamil Nadu",
+        "lastLocationUpdatedAt": "2026-08-25T09:15:00Z",
+        "healthStatus": "healthy",
+        "vaccinationStatus": "vaccinated",
+        "adoptionStatus": "adopted",
+        "rescueStatus": "rescued",
+        "qrCode": "SP1003",
+        "sterilizationStatus": True,
+        "behaviorNotes": "Energetic, playful, fully leash trained.",
+        "description": "Successfully adopted by a loving family after full rehabilitation and community vaccination.",
+        "distanceKm": 3.4,
+        "createdAt": "2026-07-20T14:00:00Z",
+        "updatedAt": "2026-08-25T09:15:00Z",
+        "tagHistory": [],
+    },
+    "SP-DOG-0004": {
+        "dogId": "SP-DOG-0004",
+        "tagId": "SP1004",
+        "tagStatus": "active",
+        "tagAssignedAt": "2026-08-15T12:30:00Z",
+        "tagAssignedBy": "demo-ngo-1",
+        "breed": "Indian Pariah-type",
+        "name": "Bella",
+        "photoUrl": "https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?auto=format&fit=crop&w=800&q=80",
+        "age": "1 year",
+        "gender": "female",
+        "size": "small",
+        "color": "White & Tan Spots",
+        "latitude": 13.0418,
+        "longitude": 80.2341,
+        "address": "Mylapore, Chennai, Tamil Nadu",
+        "lastLocationUpdatedAt": "2026-09-10T16:00:00Z",
+        "healthStatus": "healthy",
+        "vaccinationStatus": "vaccinated",
+        "adoptionStatus": "available",
+        "rescueStatus": "rescued",
+        "qrCode": "SP1004",
+        "sterilizationStatus": True,
+        "behaviorNotes": "Very affectionate, loves children and other animals.",
+        "description": "Rescued as an abandoned pup. Vaccinated, dewormed, and sterilized. Ready for a permanent home.",
+        "distanceKm": 0.8,
+        "createdAt": "2026-08-15T12:00:00Z",
+        "updatedAt": "2026-09-10T16:00:00Z",
+        "tagHistory": [],
+    },
+    "SP-DOG-0005": {
+        "dogId": "SP-DOG-0005",
+        "tagId": "SP1005",
+        "tagStatus": "active",
+        "tagAssignedAt": "2026-06-10T09:30:00Z",
+        "tagAssignedBy": "VET-TN-2022-8819",
+        "breed": "Mudhol / Desi cross",
+        "name": "Daisy",
+        "photoUrl": "https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=800&q=80",
+        "age": "4 years",
+        "gender": "female",
+        "size": "medium",
+        "color": "Fawn Brown",
+        "latitude": 13.0900,
+        "longitude": 80.2100,
+        "address": "Koyambedu, Chennai, Tamil Nadu",
+        "lastLocationUpdatedAt": "2026-09-02T10:00:00Z",
+        "healthStatus": "healthy",
+        "vaccinationStatus": "due_soon",
+        "adoptionStatus": "available",
+        "rescueStatus": "not_needed",
+        "qrCode": "SP1005",
+        "sterilizationStatus": True,
+        "behaviorNotes": "Quiet, observant, docile.",
+        "description": "Community guardian dog monitored by local welfare committee. Rabies booster due next month.",
+        "distanceKm": 4.5,
+        "createdAt": "2026-06-10T09:00:00Z",
+        "updatedAt": "2026-09-02T10:00:00Z",
+        "tagHistory": [],
+    },
+}
 
 app = FastAPI(
     title="SafePaws AI Vision Service",
@@ -254,6 +410,141 @@ async def list_dog_analysis_reports():
     Lists all saved dog analysis reports.
     """
     return list(REPORTS_DB.values())
+
+
+# =========================================================================
+# EAR TAG IDENTIFICATION & REGISTRY ENDPOINTS
+# =========================================================================
+
+@app.get(
+    "/api/v1/dogs/tag/{tag_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Lookup Registered Dog by Ear Tag ID or Dog ID",
+    description="Resolves unique SafePaws ear tag or dog code and returns full profile record.",
+)
+@app.get("/api/dogs/tag/{tag_id}", include_in_schema=False)
+async def get_dog_by_tag(tag_id: str):
+    clean = tag_id.strip().lower()
+    for dog in DOGS_REGISTRY.values():
+        if (
+            dog.get("tagId", "").lower() == clean
+            or dog.get("dogId", "").lower() == clean
+            or dog.get("qrCode", "").lower() == clean
+        ):
+            return dog
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="This tag is not registered in SafePaws.",
+    )
+
+
+@app.post(
+    "/api/v1/dogs/{dog_id}/tags",
+    status_code=status.HTTP_200_OK,
+    summary="Register, Assign, or Replace Approved Ear Tag",
+    description="Authorised role-checked endpoint for assigning a physical tag. Prevents duplicate active tag IDs.",
+)
+@app.post("/api/dogs/{dog_id}/tags", include_in_schema=False)
+async def assign_or_replace_tag(dog_id: str, payload: TagAssignRequest):
+    # 1. Access Control: Only admin, veterinary, or ngo can assign/replace tags
+    if payload.actor_role.lower() not in ["admin", "veterinary", "ngo"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Unauthorized. Ordinary users cannot modify dog tags.",
+        )
+
+    clean_tag = payload.tag_id.strip()
+
+    # 2. Target dog lookup
+    target_dog = DOGS_REGISTRY.get(dog_id)
+    if not target_dog:
+        for k, v in DOGS_REGISTRY.items():
+            if k.lower() == dog_id.lower():
+                target_dog = v
+                dog_id = k
+                break
+
+    if not target_dog:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Target dog '{dog_id}' not found in registry.",
+        )
+
+    # 3. Duplicate Tag Assignment Prevention
+    for did, d in DOGS_REGISTRY.items():
+        if did != dog_id and d.get("tagId", "").lower() == clean_tag.lower() and d.get("tagStatus") == "active":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Duplicate tag assignment rejected. Tag ID '{clean_tag}' is already actively assigned to {d.get('name', 'another dog')} ({did}).",
+            )
+
+    now = datetime.now(timezone.utc).isoformat()
+    old_tag = target_dog.get("tagId")
+    is_replacement = bool(old_tag and old_tag.lower() != clean_tag.lower())
+
+    # 4. Construct Audit & Tag History
+    history_item = {
+        "historyId": f"hist-{uuid.uuid4().hex[:8]}",
+        "tagId": old_tag if is_replacement else clean_tag,
+        "action": "replaced" if is_replacement else "assigned",
+        "timestamp": now,
+        "actorId": payload.actor_id,
+        "actorRole": payload.actor_role,
+        "reason": payload.reason or ("Tag replacement" if is_replacement else "New registration"),
+    }
+
+    target_dog.setdefault("tagHistory", []).insert(0, history_item)
+    target_dog["tagId"] = clean_tag
+    target_dog["tagStatus"] = "active"
+    target_dog["tagAssignedAt"] = now
+    target_dog["tagAssignedBy"] = payload.actor_id
+    target_dog["qrCode"] = clean_tag
+    target_dog["updatedAt"] = now
+
+    return {
+        "success": True,
+        "dog": target_dog,
+        "message": f"Tag '{clean_tag}' {'replaced' if is_replacement else 'assigned'} successfully.",
+    }
+
+
+@app.patch(
+    "/api/v1/dogs/{dog_id}/location",
+    status_code=status.HTTP_200_OK,
+    summary="Update Dog Location Observation",
+    description="Updates recent observation coordinates while preserving historical provenance.",
+)
+@app.patch("/api/dogs/{dog_id}/location", include_in_schema=False)
+async def update_dog_location(dog_id: str, payload: LocationUpdateRequest):
+    target_dog = DOGS_REGISTRY.get(dog_id)
+    if not target_dog:
+        for k, v in DOGS_REGISTRY.items():
+            if k.lower() == dog_id.lower():
+                target_dog = v
+                break
+
+    if not target_dog:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Dog '{dog_id}' not found.",
+        )
+
+    now = datetime.now(timezone.utc).isoformat()
+    target_dog["latitude"] = payload.latitude
+    target_dog["longitude"] = payload.longitude
+    target_dog["address"] = payload.address
+    target_dog["lastLocationUpdatedAt"] = now
+    target_dog["updatedAt"] = now
+
+    return {
+        "success": True,
+        "dogId": dog_id,
+        "latitude": payload.latitude,
+        "longitude": payload.longitude,
+        "address": payload.address,
+        "lastLocationUpdatedAt": now,
+    }
 
 
 @app.get(

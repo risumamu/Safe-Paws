@@ -18,6 +18,7 @@ import { getMedicalRecordsForDog } from '../../src/services/medical/medicalServi
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
 import { StatusBadge } from '../../src/components/StatusBadge';
 import { Button } from '../../src/components/Button';
+import { EarTagPreviewModal } from '../../src/components/EarTagPreviewModal';
 import {
   formatDate,
   getHealthStatusLabel,
@@ -33,6 +34,7 @@ export default function DogProfileScreen() {
   const [vaccines, setVaccines] = useState<VaccineRecord[]>([]);
   const [medicalRecords, setMedicalRecords] = useState<MedicalRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [tagModalVisible, setTagModalVisible] = useState(false);
 
   useEffect(() => {
     async function loadDogDetails() {
@@ -160,6 +162,15 @@ export default function DogProfileScreen() {
 
         {/* Action Buttons Bar */}
         <View style={styles.actionsBar}>
+          <TouchableOpacity
+            style={styles.earTagCtaBtn}
+            onPress={() => setTagModalVisible(true)}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="pricetag" size={16} color="#0F172A" />
+            <Text style={styles.earTagCtaText}>Official Ear Tag</Text>
+          </TouchableOpacity>
+
           {isAvailable && (
             <Button
               title="Apply for Adoption"
@@ -286,6 +297,12 @@ export default function DogProfileScreen() {
           )}
         </View>
       </ScrollView>
+
+      <EarTagPreviewModal
+        visible={tagModalVisible}
+        dog={dog}
+        onClose={() => setTagModalVisible(false)}
+      />
     </View>
   );
 }
@@ -428,8 +445,23 @@ const styles = StyleSheet.create({
   },
   actionsBar: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
     marginBottom: spacing.base,
+    alignItems: 'center',
+  },
+  earTagCtaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FDE047',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: borderRadius.md,
+  },
+  earTagCtaText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0F172A',
   },
   actionBtnPrimary: {
     flex: 1,

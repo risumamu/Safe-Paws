@@ -2,6 +2,9 @@ import { Platform } from 'react-native';
 import { AIAnalysisResult, DogAnalysisReport } from '../../types';
 import { IAIService, AI_DISCLAIMER_TEXT, SaveDogAnalysisPayload } from './aiTypes';
 import { mockAiService } from './mockAIService';
+import { getCloudConfig } from '../cloud/cloudConfig';
+import { analyzeDogImageWithGemini } from './geminiCloudAIService';
+import { uploadImageToFreeCloud } from '../cloud/freeCloudStorage';
 
 export { IAIService, AI_DISCLAIMER_TEXT };
 
@@ -105,6 +108,18 @@ export class SafePawsAIService implements IAIService {
     imageUri: string,
     context?: { description?: string; reportType?: string }
   ): Promise<AIAnalysisResult> {
+    // 0. Cloud Vision Priority (Google Gemini Cloud Vision)
+    // Runs directly on mobile APK, web, and all devices worldwide with state-of-the-art accuracy
+    try {
+      const cloudConfig = await getCloudConfig();
+      if (cloudConfig.preferCloudAI && cloudConfig.geminiApiKey && cloudConfig.geminiApiKey.trim().length > 10) {
+        const cloudResult = await analyzeDogImageWithGemini(imageUri, context);
+        return cloudResult;
+      }
+    } catch (geminiErr: any) {
+      console.warn('[SafePaws AI] Gemini Cloud Vision unavailable or failed:', geminiErr.message);
+    }
+
     const baseUrl = getAIServiceUrl();
 
     let base64Data = imageUri.startsWith('data:image') ? imageUri : '';
@@ -135,7 +150,7 @@ export class SafePawsAIService implements IAIService {
     if (base64Data) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 3500);
+        const timeoutId = setTimeout(() => controller.abort(), 1800);
         const res = await fetch(`${baseUrl}/api/v1/dogs/analyze-base64`, {
           method: 'POST',
           headers: {
@@ -163,7 +178,7 @@ export class SafePawsAIService implements IAIService {
     if (!imageUri.startsWith('data:image')) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 3500);
+        const timeoutId = setTimeout(() => controller.abort(), 1800);
 
         const formData = new FormData();
 
@@ -219,6 +234,24 @@ export class SafePawsAIService implements IAIService {
   }
 
   async saveDogAnalysisReport(payload: SaveDogAnalysisPayload): Promise<DogAnalysisReport> {
+    // Automatically upload image to free cloud storage if not already a cloud URL
+    let finalImageUrl = payload.imageUrl;
+    if (!finalImageUrl && payload.imageUri && (payload.imageUri.startsWith('file://') || payload.imageUri.startsWith('content://') || payload.imageUri.startsWith('data:'))) {
+      try {
+        const uploadRes = await uploadImageToFreeCloud(payload.imageUri, `dog_analysis/${Date.now()}.jpg`);
+        if (uploadRes.success && uploadRes.url) {
+          finalImageUrl = uploadRes.url;
+        }
+      } catch (uploadErr) {
+        console.warn('[SafePaws AI] Free cloud storage upload for report notice:', uploadErr);
+      }
+    }
+
+    const payloadWithCloud: SaveDogAnalysisPayload = {
+      ...payload,
+      imageUrl: finalImageUrl || payload.imageUrl,
+    };
+
     const baseUrl = getAIServiceUrl();
     const endpoint = `${baseUrl}/api/v1/dogs/reports`;
 
@@ -233,24 +266,24 @@ export class SafePawsAIService implements IAIService {
           Accept: 'application/json',
         },
         body: JSON.stringify({
-          user_id: payload.userId,
-          image_uri: payload.imageUri,
-          image_url: payload.imageUrl,
-          original_predictions: payload.originalPredictions,
+          user_id: payloadWithCloud.userId,
+          image_uri: payloadWithCloud.imageUri,
+          image_url: payloadWithCloud.imageUrl,
+          original_predictions: payloadWithCloud.originalPredictions,
           confirmed_attributes: {
-            breed: payload.confirmedAttributes.breed,
-            age_group: payload.confirmedAttributes.ageGroup,
-            coat_colour: payload.confirmedAttributes.coatColour,
-            markings: payload.confirmedAttributes.markings,
+            breed: payloadWithCloud.confirmedAttributes.breed,
+            age_group: payloadWithCloud.confirmedAttributes.ageGroup,
+            coat_colour: payloadWithCloud.confirmedAttributes.coatColour,
+            markings: payloadWithCloud.confirmedAttributes.markings,
           },
           corrections: {
-            breed_corrected: payload.corrections.breedCorrected,
-            age_group_corrected: payload.corrections.ageGroupCorrected,
-            coat_colour_corrected: payload.corrections.coatColourCorrected,
+            breed_corrected: payloadWithCloud.corrections.breedCorrected,
+            age_group_corrected: payloadWithCloud.corrections.ageGroupCorrected,
+            coat_colour_corrected: payloadWithCloud.corrections.coatColourCorrected,
           },
-          notes: payload.notes,
-          location: payload.location,
-          model_version: payload.modelVersion,
+          notes: payloadWithCloud.notes,
+          location: payloadWithCloud.location,
+          model_version: payloadWithCloud.modelVersion,
         }),
         signal: controller.signal,
       });
@@ -288,7 +321,7 @@ export class SafePawsAIService implements IAIService {
       console.warn('[SafePaws AI] Remote report save failed or timed out, persisting locally:', e.message);
     }
 
-    return await mockAiService.saveDogAnalysisReport(payload);
+    return await mockAiService.saveDogAnalysisReport(payloadWithCloud);
   }
 
   async getDogAnalysisReport(reportId: string): Promise<DogAnalysisReport | null> {

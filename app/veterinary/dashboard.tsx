@@ -117,6 +117,24 @@ export default function VeterinaryDashboardScreen() {
           </View>
         </TouchableOpacity>
 
+        {/* Ear Tag Scanner & ID Verification */}
+        <TouchableOpacity
+          activeOpacity={0.9}
+          style={[styles.addRecordCta, { backgroundColor: '#1E293B', borderWidth: 1.2, borderColor: '#FDE047', marginBottom: spacing.md }]}
+          onPress={() => router.push('/qr-scanner')}
+        >
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(253, 224, 71, 0.15)', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="pricetag" size={20} color="#FDE047" />
+          </View>
+          <View style={styles.ctaTextContainer}>
+            <Text style={[styles.ctaTitle, { color: '#F8FAFC' }]}>Ear Tag Scanner & Tag Management</Text>
+            <Text style={styles.ctaSubtitle}>
+              Scan ear tag QR code to retrieve canine health passport or issue replacement tag
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#FDE047" />
+        </TouchableOpacity>
+
         {/* Medical Cases Queue */}
         <View style={styles.queueHeaderRow}>
           <Text style={styles.sectionTitle}>Patients & Assigned Trauma Cases</Text>

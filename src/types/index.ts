@@ -91,6 +91,18 @@ export type AdoptionStatus = 'available' | 'in_process' | 'adopted' | 'not_avail
 export type RescueStatus = 'not_needed' | 'reported' | 'assigned' | 'in_progress' | 'rescued' | 'treated';
 export type DogGender = 'male' | 'female' | 'unknown';
 export type DogSize = 'small' | 'medium' | 'large';
+export type TagStatus = 'active' | 'lost' | 'replaced' | 'deactivated';
+
+export interface TagHistoryItem {
+  historyId: string;
+  tagId: string;
+  action: 'assigned' | 'replaced' | 'deactivated';
+  timestamp: string;
+  actorId: string;
+  actorName?: string;
+  actorRole?: UserRole;
+  reason?: string;
+}
 
 export interface Dog {
   dogId: string;
@@ -100,20 +112,35 @@ export interface Dog {
   gender: DogGender;
   size: DogSize;
   color: string;
+  breed?: string;
   latitude: number;
   longitude: number;
   address: string;
+  lastLocationUpdatedAt?: string;
   healthStatus: HealthStatus;
   vaccinationStatus: VaccinationStatus;
   adoptionStatus: AdoptionStatus;
   rescueStatus: RescueStatus;
   qrCode: string;
+  tagId?: string;
+  tagStatus?: TagStatus;
+  tagAssignedAt?: string;
+  tagAssignedBy?: string;
+  tagHistory?: TagHistoryItem[];
   sterilizationStatus?: boolean;
   behaviorNotes?: string;
   description: string;
   distanceKm?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface TagLookupResult {
+  found: boolean;
+  dog: Dog | null;
+  tagId: string;
+  status: 'registered' | 'unregistered' | 'deactivated' | 'error';
+  message: string;
 }
 
 export type ReportType =
@@ -411,7 +438,11 @@ export type AuditAction =
   | 'REPORT_STATUS_CHANGED'
   | 'DOG_RECORD_MODIFIED'
   | 'VACCINATION_UPDATED'
-  | 'ADOPTION_APPROVED';
+  | 'ADOPTION_APPROVED'
+  | 'TAG_ASSIGNED'
+  | 'TAG_REPLACED'
+  | 'TAG_DEACTIVATED'
+  | 'DOG_LOCATION_UPDATED';
 
 export interface AuditLog {
   logId: string;

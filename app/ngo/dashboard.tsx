@@ -134,6 +134,23 @@ export default function NgoDashboardScreen() {
           <Ionicons name="chevron-forward" size={18} color={colors.primary} />
         </TouchableOpacity>
 
+        {/* Field Tools Bar */}
+        <TouchableOpacity
+          style={styles.fieldToolCard}
+          onPress={() => router.push('/qr-scanner')}
+          activeOpacity={0.88}
+        >
+          <View style={styles.fieldToolIconBox}>
+            <Ionicons name="pricetag" size={20} color="#FDE047" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.fieldToolTitle}>Ear Tag Scanner & Identification</Text>
+            <Text style={styles.fieldToolSub}>Scan street dog ear tags to verify identity & update rescue records</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#FDE047" />
+        </TouchableOpacity>
+        </TouchableOpacity>
+
         {/* Assigned & Active Rescue Cases */}
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionHeader}>Active Rescue Cases</Text>
@@ -239,6 +256,37 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 10,
     marginBottom: spacing.md,
+
+  },
+  fieldToolCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#1E293B',
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    borderWidth: 1.2,
+    borderColor: 'rgba(253, 224, 71, 0.3)',
+    marginBottom: spacing.lg,
+  },
+  fieldToolIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(253, 224, 71, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fieldToolTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#F8FAFC',
+  },
+  fieldToolSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 15,
   },
   kpiCard: {
     width: '48%',

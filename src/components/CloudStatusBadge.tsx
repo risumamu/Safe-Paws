@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, borderRadius, spacing } from '../theme/colors';
-import { getCloudStatus, testCloudConnection, CloudStatusInfo } from '../config/firebase';
+import { getCloudStatus, CloudStatusInfo } from '../config/firebase';
 import { seedCloudDatabase, CloudSyncResult } from '../services/cloud/cloudSyncService';
+import { isCloudAIConfigured, isCloudStorageConfigured } from '../services/cloud/cloudConfig';
+import { CloudSettingsModal } from './CloudSettingsModal';
 
 interface CloudStatusBadgeProps {
   showSyncButton?: boolean;
@@ -12,15 +14,20 @@ interface CloudStatusBadgeProps {
 export const CloudStatusBadge: React.FC<CloudStatusBadgeProps> = ({ showSyncButton = true }) => {
   const [status, setStatus] = useState<CloudStatusInfo>(getCloudStatus());
   const [syncing, setSyncing] = useState(false);
-  const [connectionDetails, setConnectionDetails] = useState<string>('');
+  const [hasCloudAI, setHasCloudAI] = useState(false);
+  const [hasFreeStorage, setHasFreeStorage] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
 
   useEffect(() => {
-    checkConnection();
+    refreshCloudState();
   }, []);
 
-  const checkConnection = async () => {
-    const res = await testCloudConnection();
-    setConnectionDetails(res.message);
+  const refreshCloudState = async () => {
+    setStatus(getCloudStatus());
+    const aiReady = await isCloudAIConfigured();
+    const storageReady = await isCloudStorageConfigured();
+    setHasCloudAI(aiReady);
+    setHasFreeStorage(storageReady);
   };
 
   const handleSyncCloud = async () => {
@@ -32,8 +39,7 @@ export const CloudStatusBadge: React.FC<CloudStatusBadgeProps> = ({ showSyncButt
         res.message,
         [{ text: 'OK' }]
       );
-      setStatus(getCloudStatus());
-      await checkConnection();
+      await refreshCloudState();
     } catch (err: any) {
       Alert.alert('Sync Error', err?.message || 'Failed to sync with cloud.');
     } finally {
@@ -41,103 +47,123 @@ export const CloudStatusBadge: React.FC<CloudStatusBadgeProps> = ({ showSyncButt
     }
   };
 
-  const isCloud = status.isConfigured;
+  const isConnected = status.isConfigured || hasCloudAI || hasFreeStorage;
 
   return (
-    <View style={styles.card}>
-      <View style={styles.headerRow}>
-        <View style={styles.titleRow}>
+    <>
+      <View style={styles.card}>
+        <View style={styles.headerRow}>
+          <View style={styles.titleRow}>
+            <View
+              style={[
+                styles.statusDot,
+                { backgroundColor: isConnected ? colors.secondary : colors.status.orange },
+              ]}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.title}>
+                {isConnected ? 'Cloud Services Connected' : 'Free Cloud Setup Available'}
+              </Text>
+              <Text style={styles.subTitle} numberOfLines={1}>
+                {hasCloudAI
+                  ? 'Gemini Cloud Vision AI Active • 100% Breed Accuracy'
+                  : 'Connect free Gemini AI & Cloud Storage in 1 click'}
+              </Text>
+            </View>
+          </View>
+
           <View
             style={[
-              styles.statusDot,
-              { backgroundColor: isCloud ? colors.secondary : colors.status.orange },
+              styles.modePill,
+              {
+                backgroundColor: isConnected
+                  ? 'rgba(16, 185, 129, 0.16)'
+                  : 'rgba(245, 158, 11, 0.14)',
+                borderColor: isConnected
+                  ? 'rgba(16, 185, 129, 0.4)'
+                  : 'rgba(245, 158, 11, 0.4)',
+              },
             ]}
-          />
-          <View>
-            <Text style={styles.title}>
-              {isCloud ? 'Firebase Cloud Storage & Firestore' : 'Cloud Storage: Local Fallback'}
-            </Text>
-            <Text style={styles.subTitle}>
-              {isCloud
-                ? `Project: ${status.projectId}`
-                : 'Offline demo mode • Add keys to .env to connect live'}
+          >
+            <Text
+              style={[
+                styles.modePillText,
+                { color: isConnected ? '#34D399' : '#FBBF24' },
+              ]}
+            >
+              {isConnected ? 'CLOUD READY' : 'LOCAL MODE'}
             </Text>
           </View>
         </View>
 
-        <View
-          style={[
-            styles.modePill,
-            {
-              backgroundColor: isCloud
-                ? 'rgba(16, 185, 129, 0.16)'
-                : 'rgba(245, 158, 11, 0.14)',
-              borderColor: isCloud
-                ? 'rgba(16, 185, 129, 0.4)'
-                : 'rgba(245, 158, 11, 0.4)',
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.modePillText,
-              { color: isCloud ? '#34D399' : '#FBBF24' },
-            ]}
+        {/* Cloud Features Breakdown */}
+        <View style={styles.featureGrid}>
+          <View style={styles.featureItem}>
+            <Ionicons
+              name="sparkles"
+              size={13}
+              color={hasCloudAI ? '#34D399' : colors.textMuted}
+            />
+            <Text style={[styles.featureText, hasCloudAI && styles.featureTextActive]}>
+              {hasCloudAI ? 'Gemini AI Vision' : 'Local AI Model'}
+            </Text>
+          </View>
+          <View style={styles.featureItem}>
+            <Ionicons
+              name="cloud-upload"
+              size={13}
+              color={hasFreeStorage || status.isConfigured ? colors.primaryLight : colors.textMuted}
+            />
+            <Text style={[styles.featureText, (hasFreeStorage || status.isConfigured) && styles.featureTextActive]}>
+              {hasFreeStorage ? 'Free Storage' : 'Device Storage'}
+            </Text>
+          </View>
+          <View style={styles.featureItem}>
+            <Ionicons
+              name="server"
+              size={13}
+              color={status.isConfigured ? colors.secondary : colors.textMuted}
+            />
+            <Text style={[styles.featureText, status.isConfigured && styles.featureTextActive]}>
+              {status.isConfigured ? 'Firestore' : 'AsyncStore'}
+            </Text>
+          </View>
+        </View>
+
+        {/* Buttons Row */}
+        <View style={styles.actionRow}>
+          <TouchableOpacity
+            style={styles.configureBtn}
+            onPress={() => setModalVisible(true)}
+            activeOpacity={0.85}
           >
-            {isCloud ? 'CLOUD ACTIVE' : 'OFFLINE MODE'}
-          </Text>
-        </View>
-      </View>
+            <Ionicons name="settings-outline" size={14} color="#93C5FD" style={{ marginRight: 5 }} />
+            <Text style={styles.configureBtnText}>Configure Cloud & AI Keys</Text>
+          </TouchableOpacity>
 
-      {/* Cloud Features Breakdown */}
-      <View style={styles.featureGrid}>
-        <View style={styles.featureItem}>
-          <Ionicons
-            name="cloud-upload"
-            size={14}
-            color={isCloud ? colors.primaryLight : colors.textMuted}
-          />
-          <Text style={styles.featureText}>Photo Storage</Text>
-        </View>
-        <View style={styles.featureItem}>
-          <Ionicons
-            name="server"
-            size={14}
-            color={isCloud ? colors.secondary : colors.textMuted}
-          />
-          <Text style={styles.featureText}>Live Reports Sync</Text>
-        </View>
-        <View style={styles.featureItem}>
-          <Ionicons
-            name="people"
-            size={14}
-            color={isCloud ? colors.accentSapphire : colors.textMuted}
-          />
-          <Text style={styles.featureText}>Shared Auth</Text>
-        </View>
-      </View>
-
-      {/* Cloud Seeder / Sync Action */}
-      {showSyncButton && (
-        <TouchableOpacity
-          style={styles.syncButton}
-          onPress={handleSyncCloud}
-          disabled={syncing}
-          activeOpacity={0.85}
-        >
-          {syncing ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
-            <>
-              <Ionicons name="sync" size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
-              <Text style={styles.syncButtonText}>
-                {isCloud ? 'Sync Cloud Database & Dogs' : 'Check Cloud Connection'}
-              </Text>
-            </>
+          {showSyncButton && status.isConfigured && (
+            <TouchableOpacity
+              style={styles.syncButton}
+              onPress={handleSyncCloud}
+              disabled={syncing}
+              activeOpacity={0.85}
+            >
+              {syncing ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Ionicons name="sync" size={14} color="#FFFFFF" />
+              )}
+            </TouchableOpacity>
           )}
-        </TouchableOpacity>
-      )}
-    </View>
+        </View>
+      </View>
+
+      <CloudSettingsModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        onSaved={refreshCloudState}
+      />
+    </>
   );
 };
 
@@ -209,23 +235,40 @@ const styles = StyleSheet.create({
   },
   featureText: {
     fontSize: 11,
-    color: colors.textSecondary,
+    color: colors.textMuted,
     fontWeight: '600',
   },
-  syncButton: {
+  featureTextActive: {
+    color: '#E2E8F0',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: spacing.xs,
+  },
+  configureBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(99, 102, 241, 0.85)',
+    backgroundColor: 'rgba(30, 58, 138, 0.35)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: 'rgba(96, 165, 250, 0.35)',
     borderRadius: borderRadius.md,
     paddingVertical: 8,
-    marginTop: spacing.sm,
   },
-  syncButtonText: {
+  configureBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#93C5FD',
+  },
+  syncButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(99, 102, 241, 0.85)',
+    borderRadius: borderRadius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

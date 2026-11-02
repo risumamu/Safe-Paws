@@ -9,6 +9,7 @@ dist/
 web-build/
 
 # Native builds
+*.apk
 *.orig.*
 *.jks
 *.p8
