@@ -149,7 +149,6 @@ export default function NgoDashboardScreen() {
           </View>
           <Ionicons name="chevron-forward" size={18} color="#FDE047" />
         </TouchableOpacity>
-        </TouchableOpacity>
 
         {/* Assigned & Active Rescue Cases */}
         <View style={styles.sectionHeaderRow}>
