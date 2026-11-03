@@ -1,4 +1,6 @@
 import { Platform } from 'react-native';
+import { doc, getDoc, getDocs, setDoc, collection, query, orderBy, limit } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../../config/firebase';
 import { AIAnalysisResult, DogAnalysisReport } from '../../types';
 import { IAIService, AI_DISCLAIMER_TEXT, SaveDogAnalysisPayload } from './aiTypes';
 import { mockAiService } from './mockAIService';
@@ -321,7 +323,18 @@ export class SafePawsAIService implements IAIService {
       console.warn('[SafePaws AI] Remote report save failed or timed out, persisting locally:', e.message);
     }
 
-    return await mockAiService.saveDogAnalysisReport(payloadWithCloud);
+    const savedReport = await mockAiService.saveDogAnalysisReport(payloadWithCloud);
+
+    // Persist to Cloud Firestore when connected
+    if (isFirebaseConfigured && db && db.type === 'firestore') {
+      try {
+        await setDoc(doc(db, 'dog_analysis_reports', savedReport.reportId), savedReport);
+      } catch (err) {
+        console.warn('[SafePaws AI] Firestore save dog_analysis_reports notice:', err);
+      }
+    }
+
+    return savedReport;
   }
 
   async getDogAnalysisReport(reportId: string): Promise<DogAnalysisReport | null> {
@@ -362,6 +375,17 @@ export class SafePawsAIService implements IAIService {
       }
     } catch (e: any) {
       console.warn('[SafePaws AI] Remote report fetch failed:', e.message);
+    }
+
+    if (isFirebaseConfigured && db && db.type === 'firestore') {
+      try {
+        const snap = await getDoc(doc(db, 'dog_analysis_reports', reportId));
+        if (snap.exists()) {
+          return snap.data() as DogAnalysisReport;
+        }
+      } catch (err) {
+        console.warn('[SafePaws AI] Firestore get dog_analysis_reports notice:', err);
+      }
     }
 
     return await mockAiService.getDogAnalysisReport(reportId);
@@ -405,6 +429,17 @@ export class SafePawsAIService implements IAIService {
       }
     } catch (e: any) {
       console.warn('[SafePaws AI] Remote reports listing failed:', e.message);
+    }
+
+    if (isFirebaseConfigured && db && db.type === 'firestore') {
+      try {
+        const snap = await getDocs(collection(db, 'dog_analysis_reports'));
+        if (!snap.empty) {
+          return snap.docs.map((d) => d.data() as DogAnalysisReport);
+        }
+      } catch (err) {
+        console.warn('[SafePaws AI] Firestore list dog_analysis_reports notice:', err);
+      }
     }
 
     return await mockAiService.listDogAnalysisReports();
