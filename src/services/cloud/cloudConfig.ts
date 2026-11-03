@@ -15,7 +15,7 @@ export interface SafePawsCloudConfig {
 // Default initial config derived from environment variables
 const DEFAULT_CONFIG: SafePawsCloudConfig = {
   geminiApiKey: process.env.EXPO_PUBLIC_GEMINI_API_KEY || '',
-  geminiModel: process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-2.0-flash',
+  geminiModel: process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.5-flash-lite',
   cloudinaryCloudName: process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME || '',
   cloudinaryUploadPreset: process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET || '',
   imgbbApiKey: process.env.EXPO_PUBLIC_IMGBB_API_KEY || '',

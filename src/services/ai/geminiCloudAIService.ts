@@ -89,7 +89,7 @@ export async function analyzeDogImageWithGemini(
   const base64Data = await uriToBase64(imageUri);
 
   // 2. Prepare Gemini Multimodal Request
-  const model = config.geminiModel || 'gemini-2.0-flash';
+  const model = config.geminiModel || 'gemini-3.5-flash-lite';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${config.geminiApiKey.trim()}`;
 
   const userPrompt = context?.description
