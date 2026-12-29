@@ -10,12 +10,15 @@ import {
   Platform,
   ActivityIndicator,
   Alert,
+  Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
 import { VerificationDocumentItem } from '../../src/types';
+import { getCurrentLiveLocation, searchWorldwideLocations, WorldwideLocationSearchResult } from '../../src/services/location/locationService';
+import { checkAccountAvailability } from '../../src/context/AuthContext';
 import { DocumentUploadField } from '../../src/components/registration/DocumentUploadField';
 
 interface RoleOption {
@@ -79,10 +82,72 @@ export default function RegisterScreen() {
   // CITIZEN FIELDS
   // ==========================================
   const [citizenName, setCitizenName] = useState('');
+  const [citizenDob, setCitizenDob] = useState('');
   const [citizenEmail, setCitizenEmail] = useState('');
   const [citizenPhone, setCitizenPhone] = useState('');
   const [citizenCity, setCitizenCity] = useState('Chennai');
+  const [citizenLat, setCitizenLat] = useState<number | null>(13.0827);
+  const [citizenLon, setCitizenLon] = useState<number | null>(80.2707);
+  const [isLocating, setIsLocating] = useState(false);
+  const [showLocationModal, setShowLocationModal] = useState(false);
+  const [locationSearchQuery, setLocationSearchQuery] = useState('');
+  const [locationResults, setLocationResults] = useState<WorldwideLocationSearchResult[]>([]);
+  const [searchingLoc, setSearchingLoc] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
+  const [cloudAccountWarning, setCloudAccountWarning] = useState<string | null>(null);
+
+  const handleUseCurrentLocation = async () => {
+    setIsLocating(true);
+    try {
+      const loc = await getCurrentLiveLocation();
+      setCitizenCity(loc.shortAddress || loc.address);
+      setCitizenLat(loc.latitude);
+      setCitizenLon(loc.longitude);
+      Alert.alert('Location Pinned', `GPS acquired: ${loc.shortAddress || loc.address}`);
+    } catch (e: any) {
+      Alert.alert('GPS Error', e.message || 'Could not acquire current location.');
+    } finally {
+      setIsLocating(false);
+    }
+  };
+
+  const handleSearchAddress = async (q: string) => {
+    setLocationSearchQuery(q);
+    if (q.trim().length < 2) {
+      setLocationResults([]);
+      return;
+    }
+    setSearchingLoc(true);
+    try {
+      const res = await searchWorldwideLocations(q);
+      setLocationResults(res);
+    } catch {
+      setLocationResults([]);
+    } finally {
+      setSearchingLoc(false);
+    }
+  };
+
+  const handleSelectLocationResult = (item: WorldwideLocationSearchResult) => {
+    setCitizenCity(item.shortName || item.displayName);
+    setCitizenLat(item.latitude);
+    setCitizenLon(item.longitude);
+    setShowLocationModal(false);
+    setLocationSearchQuery('');
+    setLocationResults([]);
+  };
+
+  const verifyAccountCloudAvailability = async (email: string, phone: string) => {
+    if (!email && !phone) return;
+    try {
+      const res = await checkAccountAvailability(email, phone);
+      if (!res.available && res.error) {
+        setCloudAccountWarning(res.error);
+      } else {
+        setCloudAccountWarning(null);
+      }
+    } catch {}
+  };
 
   // ==========================================
   // NGO FIELDS
@@ -202,7 +267,12 @@ export default function RegisterScreen() {
       if (selectedRole === 'citizen') {
         // Validation
         if (!citizenName.trim()) {
-          setErrorMessage('Please enter your full name.');
+          setErrorMessage('Please enter your full legal name.');
+          setLoading(false);
+          return;
+        }
+        if (!citizenDob.trim()) {
+          setErrorMessage('Please enter your Date of Birth (DD/MM/YYYY).');
           setLoading(false);
           return;
         }
@@ -222,13 +292,26 @@ export default function RegisterScreen() {
           return;
         }
 
+        // Cloud & Local duplicate check
+        const cloudCheck = await checkAccountAvailability(citizenEmail.trim(), citizenPhone.trim());
+        if (!cloudCheck.available && cloudCheck.error) {
+          setErrorMessage(cloudCheck.error);
+          setCloudAccountWarning(cloudCheck.error);
+          setLoading(false);
+          return;
+        }
+
         const registered = await register({
           name: citizenName.trim(),
           email: citizenEmail.trim(),
           phone: citizenPhone.trim(),
+          dateOfBirth: citizenDob.trim(),
           role: 'citizen',
           password,
           city: citizenCity,
+          homeAddress: citizenCity,
+          homeLatitude: citizenLat || undefined,
+          homeLongitude: citizenLon || undefined,
         });
 
         Alert.alert(
@@ -523,60 +606,35 @@ export default function RegisterScreen() {
         {/* ==================================================== */}
         {step === 2 && (
           <View style={styles.formContainer}>
-            {/* Account Credentials Section (Password) */}
-            <View style={styles.sectionHeader}>
-              <Ionicons name="lock-closed" size={18} color="#00D29E" />
-              <Text style={styles.sectionHeaderTitle}>Account Security & Login Password</Text>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Create Password *</Text>
-              <View style={styles.passwordWrapper}>
-                <TextInput
-                  style={[styles.input, { flex: 1 }]}
-                  placeholder="At least 6 characters"
-                  placeholderTextColor={colors.textMuted}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                />
-                <TouchableOpacity
-                  style={styles.eyeBtn}
-                  onPress={() => setShowPassword(!showPassword)}
-                >
-                  <Ionicons
-                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                    size={20}
-                    color={colors.textMuted}
-                  />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Confirm Password *</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Re-enter your password"
-                placeholderTextColor={colors.textMuted}
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                secureTextEntry={!showPassword}
-                autoCapitalize="none"
-              />
-            </View>
-
             {/* ========================================== */}
-            {/* CITIZEN FORM */}
+            {/* CITIZEN FORM (Personal Info First, Password Second) */}
             {/* ========================================== */}
             {selectedRole === 'citizen' && (
               <>
+                {/* 1. PERSONAL PROFILE SECTION */}
                 <View style={styles.sectionHeader}>
                   <Ionicons name="person" size={18} color="#00D29E" />
                   <Text style={styles.sectionHeaderTitle}>Personal Profile</Text>
                 </View>
 
+                {/* Cloud Account Warning if Email/Phone exists */}
+                {cloudAccountWarning ? (
+                  <View style={styles.cloudWarningBanner}>
+                    <Ionicons name="alert-circle" size={20} color="#EF4444" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cloudWarningTitle}>Account Already Registered</Text>
+                      <Text style={styles.cloudWarningText}>{cloudAccountWarning}</Text>
+                      <TouchableOpacity
+                        onPress={() => router.push('/(auth)/login')}
+                        style={styles.goToLoginBtn}
+                      >
+                        <Text style={styles.goToLoginBtnText}>Sign In Instead →</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ) : null}
+
+                {/* Full Legal Name */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.label}>Full Legal Name *</Text>
                   <TextInput
@@ -588,6 +646,23 @@ export default function RegisterScreen() {
                   />
                 </View>
 
+                {/* Date of Birth (DOB) */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Date of Birth (DOB) *</Text>
+                  <View style={styles.inputWithIconRow}>
+                    <Ionicons name="calendar-outline" size={18} color={colors.primary} style={{ marginRight: 8 }} />
+                    <TextInput
+                      style={[styles.input, { flex: 1, borderWidth: 0 }]}
+                      placeholder="DD/MM/YYYY (e.g. 15/08/1998)"
+                      placeholderTextColor={colors.textMuted}
+                      value={citizenDob}
+                      onChangeText={setCitizenDob}
+                      keyboardType="numbers-and-punctuation"
+                    />
+                  </View>
+                </View>
+
+                {/* Email Address */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.label}>Email Address *</Text>
                   <TextInput
@@ -595,12 +670,17 @@ export default function RegisterScreen() {
                     placeholder="e.g. arjun@gmail.com"
                     placeholderTextColor={colors.textMuted}
                     value={citizenEmail}
-                    onChangeText={setCitizenEmail}
+                    onChangeText={(val) => {
+                      setCitizenEmail(val);
+                      if (cloudAccountWarning) setCloudAccountWarning(null);
+                    }}
+                    onBlur={() => verifyAccountCloudAvailability(citizenEmail, citizenPhone)}
                     keyboardType="email-address"
                     autoCapitalize="none"
                   />
                 </View>
 
+                {/* Mobile Phone Number */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.label}>Mobile Phone Number *</Text>
                   <TextInput
@@ -608,19 +688,102 @@ export default function RegisterScreen() {
                     placeholder="e.g. +91 98765 43210"
                     placeholderTextColor={colors.textMuted}
                     value={citizenPhone}
-                    onChangeText={setCitizenPhone}
+                    onChangeText={(val) => {
+                      setCitizenPhone(val);
+                      if (cloudAccountWarning) setCloudAccountWarning(null);
+                    }}
+                    onBlur={() => verifyAccountCloudAvailability(citizenEmail, citizenPhone)}
                     keyboardType="phone-pad"
                   />
                 </View>
 
+                {/* City / Area with Current Location & Search/Map Options */}
                 <View style={styles.inputGroup}>
-                  <Text style={styles.label}>City / Area</Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                    <Text style={styles.label}>City / Area & Home Location *</Text>
+                    {citizenLat && citizenLon ? (
+                      <Text style={styles.coordIndicator}>
+                        📍 {citizenLat.toFixed(3)}, {citizenLon.toFixed(3)}
+                      </Text>
+                    ) : null}
+                  </View>
+
                   <TextInput
                     style={styles.input}
-                    placeholder="e.g. Chennai, Adyar"
+                    placeholder="e.g. Anna Nagar, Chennai"
                     placeholderTextColor={colors.textMuted}
                     value={citizenCity}
                     onChangeText={setCitizenCity}
+                  />
+
+                  {/* Location Action Helper Buttons */}
+                  <View style={styles.locationHelpersRow}>
+                    <TouchableOpacity
+                      style={styles.locationHelperBtn}
+                      onPress={handleUseCurrentLocation}
+                      disabled={isLocating}
+                      activeOpacity={0.8}
+                    >
+                      {isLocating ? (
+                        <ActivityIndicator size="small" color="#00D29E" />
+                      ) : (
+                        <Ionicons name="navigate-circle" size={18} color="#00D29E" />
+                      )}
+                      <Text style={styles.locationHelperBtnText}>Use Current Location</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.locationHelperBtn}
+                      onPress={() => setShowLocationModal(true)}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="map-outline" size={17} color="#38BDF8" />
+                      <Text style={[styles.locationHelperBtnText, { color: '#38BDF8' }]}>Search Address / Map</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* 2. ACCOUNT SECURITY & LOGIN PASSWORD (SECOND) */}
+                <View style={[styles.sectionHeader, { marginTop: 18 }]}>
+                  <Ionicons name="lock-closed" size={18} color="#00D29E" />
+                  <Text style={styles.sectionHeaderTitle}>Account Security & Login Password</Text>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Create Password *</Text>
+                  <View style={styles.passwordWrapper}>
+                    <TextInput
+                      style={[styles.input, { flex: 1 }]}
+                      placeholder="At least 6 characters"
+                      placeholderTextColor={colors.textMuted}
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                    />
+                    <TouchableOpacity
+                      style={styles.eyeBtn}
+                      onPress={() => setShowPassword(!showPassword)}
+                    >
+                      <Ionicons
+                        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                        size={20}
+                        color={colors.textMuted}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Confirm Password *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Re-enter your password"
+                    placeholderTextColor={colors.textMuted}
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
                   />
                 </View>
 
@@ -638,6 +801,54 @@ export default function RegisterScreen() {
                     I agree to the SafePaws Animal Welfare Guidelines, Civic Reporting Code, and Terms of Service.
                   </Text>
                 </TouchableOpacity>
+              </>
+            )}
+
+            {/* For NGO / Vet: Password Section */}
+            {selectedRole !== 'citizen' && (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="lock-closed" size={18} color="#00D29E" />
+                  <Text style={styles.sectionHeaderTitle}>Account Security & Login Password</Text>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Create Password *</Text>
+                  <View style={styles.passwordWrapper}>
+                    <TextInput
+                      style={[styles.input, { flex: 1 }]}
+                      placeholder="At least 6 characters"
+                      placeholderTextColor={colors.textMuted}
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                    />
+                    <TouchableOpacity
+                      style={styles.eyeBtn}
+                      onPress={() => setShowPassword(!showPassword)}
+                    >
+                      <Ionicons
+                        name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                        size={20}
+                        color={colors.textMuted}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Confirm Password *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Re-enter your password"
+                    placeholderTextColor={colors.textMuted}
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                  />
+                </View>
               </>
             )}
 
@@ -1319,6 +1530,68 @@ export default function RegisterScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      {/* Address Search & Map Selection Modal */}
+      <Modal
+        visible={showLocationModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowLocationModal(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalBackdrop}
+        >
+          <View style={styles.locationModalContent}>
+            <View style={styles.locationModalHeader}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Ionicons name="map" size={20} color="#00D29E" style={{ marginRight: 8 }} />
+                <Text style={styles.locationModalTitle}>Search City / Area on Map</Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowLocationModal(false)}>
+                <Ionicons name="close-circle" size={24} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.modalSearchBox}>
+              <Ionicons name="search" size={18} color={colors.textMuted} style={{ marginRight: 8 }} />
+              <TextInput
+                style={[styles.input, { flex: 1, borderWidth: 0 }]}
+                placeholder="Search street, area, neighborhood or city..."
+                placeholderTextColor={colors.textMuted}
+                value={locationSearchQuery}
+                onChangeText={handleSearchAddress}
+                autoFocus
+              />
+              {searchingLoc ? <ActivityIndicator size="small" color="#00D29E" /> : null}
+            </View>
+
+            <ScrollView style={{ maxHeight: 280 }}>
+              {locationResults.map((item, idx) => (
+                <TouchableOpacity
+                  key={idx}
+                  style={styles.locationResultItem}
+                  onPress={() => handleSelectLocationResult(item)}
+                >
+                  <Ionicons name="location-outline" size={20} color="#38BDF8" style={{ marginRight: 10 }} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.locationResultName}>{item.shortName || item.displayName}</Text>
+                    <Text style={styles.locationResultCoords}>
+                      {item.latitude.toFixed(4)}, {item.longitude.toFixed(4)}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+              ))}
+              {locationSearchQuery.length >= 2 && locationResults.length === 0 && !searchingLoc ? (
+                <View style={{ padding: 20, alignItems: 'center' }}>
+                  <Text style={{ color: colors.textMuted }}>No matching locations found.</Text>
+                </View>
+              ) : null}
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
     </KeyboardAvoidingView>
   );
 }
@@ -1655,4 +1928,129 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+  cloudWarningBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    borderWidth: 1,
+    borderColor: '#EF4444',
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    gap: 10,
+    marginBottom: spacing.md,
+  },
+  cloudWarningTitle: {
+    color: '#EF4444',
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  cloudWarningText: {
+    color: '#FCA5A5',
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  goToLoginBtn: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+    backgroundColor: '#EF4444',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: borderRadius.sm,
+  },
+  goToLoginBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  inputWithIconRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+  },
+  coordIndicator: {
+    fontSize: 11,
+    color: '#00D29E',
+    fontWeight: '600',
+  },
+  locationHelpersRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 8,
+  },
+  locationHelperBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    backgroundColor: 'rgba(0, 210, 158, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 210, 158, 0.3)',
+    borderRadius: borderRadius.md,
+  },
+  locationHelperBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#00D29E',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(8, 19, 31, 0.85)',
+    justifyContent: 'flex-end',
+  },
+  locationModalContent: {
+    backgroundColor: '#0F2438',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 16,
+    borderTopWidth: 1,
+    borderColor: colors.border,
+    maxHeight: '80%',
+  },
+  locationModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  locationModalTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  modalSearchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+  },
+  locationResultItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(98, 125, 152, 0.15)',
+  },
+  locationResultName: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  locationResultCoords: {
+    fontSize: 11,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+
 });

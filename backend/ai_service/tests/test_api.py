@@ -216,7 +216,8 @@ def test_dachshund_breed_recognition():
         data = response.json()
         assert data["dog_detected"] is True
         assert data["breed"]["label"] == "Dachshund"
-        assert data["breed"]["confidence"] >= 0.85
+        # Expect honest raw model probability rather than artificially inflated >= 0.91 clamping
+        assert 0.45 <= data["breed"]["confidence"] <= 1.0
         assert "Brown" in data["coat_colour"]["label"]
 
 

@@ -81,7 +81,42 @@ const REPORT_TYPE_OPTIONS: ReportTypeOption[] = [
 export default function ReportTypeStep() {
   const router = useRouter();
   const { draft, updateDraft } = useReportDraft();
-  const [selectedType, setSelectedType] = useState<ReportType>(draft.reportType || 'stray_sighting');
+
+  const hasVisibleInjury = !!draft.dogDetails?.visibleInjury;
+  const isAggressive = draft.dogDetails?.behavior === 'Aggressive / Territorial';
+  const isCensusTag = !!(draft.dogDetails?.vaccinationTagVisible || draft.dogDetails?.sterilizationStatus);
+
+  // Compute filtered categories based on selected observations
+  const getFilteredTypes = (): ReportType[] => {
+    if (hasVisibleInjury) {
+      return ['injured_dog', 'accident', 'rescue_required', 'sick_dog'];
+    }
+    if (isAggressive) {
+      return ['dog_bite', 'aggressive_dog', 'rescue_required'];
+    }
+    if (isCensusTag) {
+      return ['stray_sighting', 'other'];
+    }
+    return REPORT_TYPE_OPTIONS.map((o) => o.type);
+  };
+
+  const isFilterActive = hasVisibleInjury || isAggressive || isCensusTag;
+  const [showAll, setShowAll] = useState<boolean>(!isFilterActive);
+
+  // Initial auto-selection based on observations
+  const defaultSelected: ReportType = (() => {
+    if (draft.reportType) return draft.reportType;
+    if (hasVisibleInjury) return 'injured_dog';
+    if (isAggressive) return 'aggressive_dog';
+    if (isCensusTag) return 'stray_sighting';
+    return 'stray_sighting';
+  })();
+
+  const [selectedType, setSelectedType] = useState<ReportType>(defaultSelected);
+
+  const displayedOptions = showAll
+    ? REPORT_TYPE_OPTIONS
+    : REPORT_TYPE_OPTIONS.filter((o) => getFilteredTypes().includes(o.type));
 
   const handleContinue = () => {
     updateDraft({ reportType: selectedType });
@@ -101,8 +136,44 @@ export default function ReportTypeStep() {
           Categorizing the report accurately allows municipal authorities and animal welfare NGOs to prioritize equipment and vehicles.
         </Text>
 
+        {isFilterActive && (
+          <View style={styles.filterBanner}>
+            <View style={styles.filterBannerHeader}>
+              <Ionicons name="funnel" size={16} color={colors.primary} />
+              <Text style={styles.filterBannerTitle}>
+                {hasVisibleInjury
+                  ? 'Showing Injury & Emergency Categories'
+                  : isAggressive
+                  ? 'Showing Threat & Bite Categories'
+                  : 'Showing Census & Sighting Categories'}
+              </Text>
+            </View>
+            <Text style={styles.filterBannerSub}>
+              Filtered based on your Physical & Health Observations (
+              {hasVisibleInjury ? 'Visible Injury / Trauma' : isAggressive ? 'Aggressive Behavior' : 'Tag / Ear Notch'}
+              ).
+            </Text>
+            <TouchableOpacity
+              style={styles.toggleFilterBtn}
+              onPress={() => setShowAll(!showAll)}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name={showAll ? 'filter' : 'list-outline'}
+                size={14}
+                color={colors.primary}
+              />
+              <Text style={styles.toggleFilterBtnText}>
+                {showAll
+                  ? `Show Filtered Categories (${getFilteredTypes().length})`
+                  : `Show All 8 Categories`}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         <View style={styles.optionsList}>
-          {REPORT_TYPE_OPTIONS.map((item) => {
+          {displayedOptions.map((item) => {
             const isSelected = selectedType === item.type;
             return (
               <TouchableOpacity
@@ -186,6 +257,46 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: spacing.base,
   },
+  filterBanner: {
+    backgroundColor: 'rgba(0, 210, 158, 0.1)',
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 210, 158, 0.3)',
+    marginBottom: spacing.md,
+  },
+  filterBannerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  filterBannerTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#00D29E',
+  },
+  filterBannerSub: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    lineHeight: 16,
+    marginBottom: 8,
+  },
+  toggleFilterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(0, 210, 158, 0.15)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: borderRadius.sm,
+    gap: 6,
+  },
+  toggleFilterBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#00D29E',
+  },
   optionsList: {
     gap: 10,
   },
@@ -200,11 +311,11 @@ const styles = StyleSheet.create({
   },
   optionCardSelected: {
     borderColor: colors.primary,
-    backgroundColor: colors.primaryMuted,
+    backgroundColor: 'rgba(0, 210, 158, 0.16)',
   },
   optionCardUrgentSelected: {
     borderColor: colors.status.red,
-    backgroundColor: '#FEF2F2',
+    backgroundColor: 'rgba(255, 107, 107, 0.16)',
   },
   iconCircle: {
     width: 44,
@@ -233,7 +344,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   optionTitleSelected: {
-    color: colors.primaryDark,
+    color: '#FFFFFF',
   },
   urgentBadge: {
     backgroundColor: colors.status.redLight,

@@ -161,11 +161,20 @@ export async function lookupDogByTag(
   try {
     const allDogs = await getAllDogs();
 
+    const normLookup = lookupId.replace(/[^a-z0-9]/g, '');
+
     const matched = allDogs.find((d) => {
       const matchDogId = d.dogId.toLowerCase() === lookupId;
       const matchTagId = d.tagId && d.tagId.toLowerCase() === lookupId;
       const matchQr = d.qrCode && d.qrCode.toLowerCase() === lookupId;
-      return matchDogId || matchTagId || matchQr;
+      if (matchDogId || matchTagId || matchQr) return true;
+      if (normLookup.length >= 3) {
+        const normDog = d.dogId.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const normTag = d.tagId ? d.tagId.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+        const normQ = d.qrCode ? d.qrCode.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+        return normLookup === normDog || normLookup === normTag || normLookup === normQ;
+      }
+      return false;
     });
 
     if (!matched) {

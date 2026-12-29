@@ -51,6 +51,20 @@ export const CANONICAL_BREED_MAP: Record<string, string> = {
   'rampur greyhound': 'Rampur Greyhound',
   'jonangi': 'Jonangi',
   'pandikona': 'Pandikona',
+  'indian spitz': 'Indian Spitz',
+  'german spitz': 'German Spitz',
+  'japanese spitz': 'Japanese Spitz',
+  'spitz': 'Indian Spitz',
+
+  // Known Crossbreeds
+  'labradoodle': 'Labradoodle',
+  'goldendoodle': 'Goldendoodle',
+  'cockapoo': 'Cockapoo',
+  'cavapoo': 'Cavapoo',
+  'maltipoo': 'Maltipoo',
+  'pomsky': 'Pomsky',
+  'puggle': 'Puggle',
+  'chiweenie': 'Chiweenie',
 
   // Popular Global Breeds
   'golden retriever': 'Golden Retriever',
@@ -317,7 +331,7 @@ export class MockAIService implements IAIService {
     }
 
     // 2. Health Triage & Injury Screening
-    const mentionsInjury =
+    let mentionsInjury =
       type.includes('injur') ||
       type.includes('bite') ||
       type.includes('accident') ||
@@ -394,60 +408,192 @@ export class MockAIService implements IAIService {
     const aspectRatio = await this.getImageAspectRatio(imageUri);
     const isElongated = aspectRatio !== null && aspectRatio >= 1.25;
 
-    // 6. Comprehensive Worldwide Breed Classification
+    // 6. Breed Classification (Purebred vs Mixed Breed vs Unknown — no fabricated fallback alternatives)
+    let breedType: 'purebred' | 'mixed_breed' | 'unknown' = 'purebred';
+    let parentBreeds: Array<{ breed: string; confidence?: number }> = [];
+    let parentBreedsUnknown = false;
+    let alternativeCombinations: Array<{ label: string; parentBreeds?: string[]; confidence?: number }> = [];
+    let breedPredictions: Array<{ breed: string; confidence: number }> = [];
+    let isBreedUncertain = false;
+
     let breedLabel = 'Indian Pariah Dog / Indie';
-    let breedConfidence = 0.88;
-    let breedNotes = 'Phenotypic match for indigenous Desi / Pariah canine lineage.';
+    let breedConfidence = 0.72;
+    let breedNotes = 'Offline fallback estimate; connect Gemini Vision or FastAPI MobileNetV2 for full neural image screening.';
 
-    // Priority A: Explicit Breed Context Match (Longest match priority)
-    const sortedSynonyms = Object.keys(CANONICAL_BREED_MAP).sort((a, b) => b.length - a.length);
-    let matchedFromContext = false;
-
-    for (const key of sortedSynonyms) {
-      if (desc.includes(key) && key.length >= 3) {
-        breedLabel = CANONICAL_BREED_MAP[key];
-        breedConfidence = 0.95;
-        breedNotes = `Reporter context and visual screening identify ${breedLabel} lineage.`;
-        matchedFromContext = true;
-        break;
+    // Helper: extract distinct canonical breeds named in text (excluding generic mix tokens)
+    const mixOnlyTokens = new Set(['mixed breed', 'cross', 'mongrel', 'mutt']);
+    const findMentionedBreeds = (text: string): string[] => {
+      const found: string[] = [];
+      let rem = text;
+      const keys = Object.keys(CANONICAL_BREED_MAP).sort((a, b) => b.length - a.length);
+      for (const k of keys) {
+        if (k.length < 3 || mixOnlyTokens.has(k)) continue;
+        if (rem.includes(k)) {
+          const canonical = CANONICAL_BREED_MAP[k];
+          if (!found.includes(canonical)) {
+            found.push(canonical);
+          }
+          rem = rem.replace(k, ' ');
+        }
       }
-    }
+      return found;
+    };
 
-    // Priority B: Morphological Torso Analysis (Dachshund & Corgi Detection)
-    if (!matchedFromContext && isElongated) {
+    const isBlurryOrLowQuality =
+      desc.includes('blurry') ||
+      desc.includes('blur ') ||
+      desc.includes('low quality') ||
+      desc.includes('low-quality') ||
+      desc.includes('out of focus') ||
+      desc.includes('too dark') ||
+      desc.includes('unreadable');
+
+    const isExplicitUnknownBreed =
+      desc.includes('unknown breed') ||
+      desc.includes('no reliable') ||
+      desc.includes('unrecognized breed') ||
+      desc.includes('uncertain breed');
+
+    const isExplicitUnknownMix =
+      desc.includes('unknown mix') ||
+      desc.includes('unknown mixed') ||
+      desc.includes('parent breeds unknown') ||
+      desc.includes('parents unknown') ||
+      desc.includes('unidentified mix');
+
+    const hasMixCue =
+      desc.includes('mix') ||
+      desc.includes('cross') ||
+      desc.includes('hybrid') ||
+      desc.includes('mongrel') ||
+      desc.includes('mutt') ||
+      desc.includes('×') ||
+      desc.includes(' x ') ||
+      desc.includes(' + ');
+
+    const mentionedBreeds = findMentionedBreeds(desc);
+
+    if (isBlurryOrLowQuality || isExplicitUnknownBreed) {
+      breedType = 'unknown';
+      breedLabel = 'Breed Uncertain / Unknown Breed';
+      breedConfidence = 0;
+      isBreedUncertain = true;
+      breedPredictions = [];
+      breedNotes = isBlurryOrLowQuality
+        ? 'Image appears blurry or low-quality; breed cannot be reliably determined.'
+        : 'Insufficient visual evidence to reliably determine a dog breed.';
+    } else if (isExplicitUnknownMix) {
+      breedType = 'mixed_breed';
+      breedLabel = 'Mixed Breed – Parent Breeds Unknown';
+      breedConfidence = 0;
+      parentBreeds = [];
+      parentBreedsUnknown = true;
+      isBreedUncertain = true;
+      breedPredictions = [];
+      breedNotes = 'Mixed-breed canine reported, but parent breeds cannot be reliably determined.';
+    } else if ((hasMixCue || mentionedBreeds.length >= 2) && mentionedBreeds.length >= 2) {
+      const parents = mentionedBreeds.slice(0, 3);
+      breedType = 'mixed_breed';
+      parentBreeds = parents.map((b) => ({ breed: b }));
+      parentBreedsUnknown = false;
+      breedLabel = `Mixed Breed (${parents.join(' × ')})`;
+      breedConfidence = 0;
+      isBreedUncertain = true;
+      breedPredictions = [];
+      if (parents.length >= 3) {
+        alternativeCombinations = [
+          { label: `${parents[0]} × ${parents[1]}`, parentBreeds: [parents[0], parents[1]] },
+          { label: `${parents[0]} × ${parents[2]}`, parentBreeds: [parents[0], parents[2]] },
+        ];
+      }
+      breedNotes = `Offline mode notes mixed-breed combination (${parents.join(' × ')}). Connect cloud AI for image-derived confidence scores.`;
+    } else if (hasMixCue) {
+      breedType = 'mixed_breed';
+      if (mentionedBreeds.length === 1) {
+        parentBreeds = [{ breed: mentionedBreeds[0] }];
+        parentBreedsUnknown = true;
+        breedLabel = `Mixed Breed (${mentionedBreeds[0]} Mix)`;
+        breedNotes = `Mixed breed involving ${mentionedBreeds[0]}; remaining parent breed(s) unknown.`;
+      } else {
+        parentBreeds = [];
+        parentBreedsUnknown = true;
+        breedLabel = 'Mixed Breed – Parent Breeds Unknown';
+        breedNotes = 'Identified as mixed breed; parent breeds cannot be reliably determined.';
+      }
+      breedConfidence = 0;
+      isBreedUncertain = true;
+      breedPredictions = [];
+    } else if (mentionedBreeds.length === 1) {
+      breedType = 'purebred';
+      breedLabel = mentionedBreeds[0];
+      breedConfidence = 0.9;
+      breedNotes = `Offline context matches ${breedLabel}. Connect Gemini Vision or FastAPI for visual neural scoring.`;
+      breedPredictions = [{ breed: breedLabel, confidence: 90 }];
+    } else if (isElongated) {
+      // Morphological torso ratio cue (Dachshund / Corgi)
       const isCorgiCue = desc.includes('corgi') || desc.includes('pembroke') || desc.includes('cardigan') || desc.includes('erect ears');
+      breedType = 'purebred';
       if (isCorgiCue) {
         breedLabel = 'Pembroke Welsh Corgi';
-        breedConfidence = 0.92;
-        breedNotes = 'Visual morphology indicates low-set, elongated frame with erect spitz ears characteristic of Welsh Corgi.';
+        breedConfidence = 0.9;
+        breedNotes = 'Elongated frame aspect ratio with erect-ear cue consistent with Pembroke Welsh Corgi.';
       } else {
-        // Elongated body ratio >= 1.25 with hound / reddish-brown / solid coat
         breedLabel = 'Dachshund';
-        breedConfidence = 0.92;
-        breedNotes = 'Visual morphological screening identifies low-slung, elongated chondrodysplastic torso and hound traits characteristic of Dachshund (Standard/Miniature).';
+        breedConfidence = 0.9;
+        breedNotes = 'Low-slung elongated body aspect ratio consistent with Dachshund.';
         if (coatColourLabel === 'Brown and white') {
           coatColourLabel = 'Brown';
         }
       }
-    } else if (!matchedFromContext) {
-      // Priority C: Visual Feature Heuristics
-      if (coatColourLabel === 'White' && (desc.includes('slender') || desc.includes('hound') || desc.includes('indie'))) {
+      breedPredictions = [{ breed: breedLabel, confidence: Math.round(breedConfidence * 100) }];
+    } else {
+      // Honest baseline street dog offline fallback without fabricating secondary breeds
+      if (coatColourLabel === 'White' && (desc.includes('slender') || desc.includes('hound'))) {
+        breedType = 'purebred';
         breedLabel = 'Rajapalayam';
-        breedConfidence = 0.90;
-        breedNotes = 'Slender white sight-hound phenotype characteristic of Rajapalayam.';
+        breedConfidence = 0.78;
+        breedNotes = 'Slender white sight-hound cue consistent with Rajapalayam.';
+        breedPredictions = [{ breed: breedLabel, confidence: 78 }];
       } else if (coatColourLabel === 'Golden') {
+        breedType = 'purebred';
         breedLabel = 'Golden Retriever';
-        breedConfidence = 0.90;
-        breedNotes = 'Golden double-coat and retriever head structure characteristic of Golden Retriever.';
+        breedConfidence = 0.78;
+        breedNotes = 'Golden coat cue; connect cloud AI for visual neural verification.';
+        breedPredictions = [{ breed: breedLabel, confidence: 78 }];
       } else if (coatColourLabel === 'Black and tan') {
+        breedType = 'purebred';
         breedLabel = 'German Shepherd';
-        breedConfidence = 0.91;
-        breedNotes = 'Black and tan saddle markings characteristic of German Shepherd Dog.';
-      } else if (desc.includes('cross') || desc.includes('mix')) {
-        breedLabel = 'Mixed Breed / Cross';
-        breedConfidence = 0.86;
-        breedNotes = 'Multi-generational cross-breed characteristics detected.';
+        breedConfidence = 0.78;
+        breedNotes = 'Black and tan coat cue; connect cloud AI for visual neural verification.';
+        breedPredictions = [{ breed: breedLabel, confidence: 78 }];
+      } else {
+        breedType = 'purebred';
+        breedLabel = 'Indian Pariah Dog / Indie';
+        breedConfidence = 0.72;
+        breedNotes = 'Offline street-dog baseline estimate; connect Gemini Vision or FastAPI MobileNetV2 for real image analysis.';
+        breedPredictions = [{ breed: breedLabel, confidence: 72 }];
       }
+    }
+
+    // Ear tag detection (never fabricated ID unless explicitly present in text)
+    const hasTagCue = desc.includes('ear tag') || desc.includes('yellow tag') || desc.includes('tag visible');
+    const isUncertainEar = desc.includes('unclear ear') || desc.includes('blurry ear') || desc.includes('hidden ear');
+    const earTagStatus: 'found' | 'not_found' | 'unable_to_determine' = hasTagCue
+      ? 'found'
+      : (isUncertainEar ? 'unable_to_determine' : 'not_found');
+
+    let extractedTagId: string | undefined = undefined;
+    const tagMatch = desc.match(/sp-?\d{3,6}/i);
+    if (hasTagCue && tagMatch) {
+      extractedTagId = tagMatch[0].toUpperCase();
+    }
+
+    // Dog gender detection (never guessed)
+    let genderResult: 'male' | 'female' | 'unknown' = 'unknown';
+    if (desc.includes('female') || desc.includes('girl')) {
+      genderResult = 'female';
+    } else if (desc.includes('male') || desc.includes('boy')) {
+      genderResult = 'male';
     }
 
     return {
@@ -455,6 +601,7 @@ export class MockAIService implements IAIService {
         label: breedLabel,
         confidence: breedConfidence,
         notes: breedNotes,
+        is_uncertain: isBreedUncertain,
       },
       age_group: {
         label: ageGroupLabel,
@@ -473,15 +620,19 @@ export class MockAIService implements IAIService {
           ? 'Preliminary visual sweep flagged potential abrasion or reporter noted injury.'
           : 'External coat appears intact in current frame.',
       },
-      model_version: 'safepaws-client-engine-v1.4.0',
-      needs_review: mentionsInjury,
-      uncertainty_warning: undefined,
+      model_version: 'safepaws-client-engine-v2.0.0-offline',
+      needs_review: mentionsInjury || isBreedUncertain,
+      uncertainty_warning: isBlurryOrLowQuality
+        ? 'Image appears blurry or low-quality. Please upload a clearer photo or select the breed manually.'
+        : isBreedUncertain
+        ? 'Breed could not be reliably confirmed offline. Please verify manually.'
+        : undefined,
       image_quality: {
-        is_acceptable: true,
-        sharpness_score: 0.88,
-        brightness_score: 0.72,
-        lighting: 'normal',
-        warnings: [],
+        is_acceptable: !isBlurryOrLowQuality,
+        sharpness_score: isBlurryOrLowQuality ? 0.12 : 0.85,
+        brightness_score: desc.includes('too dark') ? 0.15 : 0.72,
+        lighting: desc.includes('too dark') ? 'dark' : 'normal',
+        warnings: isBlurryOrLowQuality ? ['Image appears blurry or out of focus.'] : [],
       },
       dogDetected: true,
       possibleInjury: mentionsInjury,
@@ -494,6 +645,20 @@ export class MockAIService implements IAIService {
       analyzedAt: new Date().toISOString(),
       disclaimer: AI_DISCLAIMER_TEXT,
       isMock: true,
+
+      // Upgraded Module Fields:
+      breed_type: breedType,
+      parent_breeds: parentBreeds,
+      parent_breeds_unknown: parentBreedsUnknown,
+      alternative_combinations: alternativeCombinations,
+      breed_predictions: breedPredictions,
+      selected_breed: breedLabel,
+      ear_tag: {
+        status: earTagStatus,
+        id: extractedTagId,
+      },
+      gender: genderResult,
+      model_limitation: 'Offline heuristic fallback is active (no image neural network). Connect Gemini Vision or FastAPI MobileNetV2 for actual visual analysis.',
     };
   }
 

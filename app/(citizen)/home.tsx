@@ -9,7 +9,19 @@ import {
   RefreshControl,
   Alert,
   Platform,
+  Modal,
+  TextInput,
+  ActivityIndicator,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  getCurrentLiveLocation,
+  searchWorldwideLocations,
+  WorldwideLocationSearchResult,
+} from '../../src/services/location/locationService';
+import { doc, setDoc } from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../../src/config/firebase';
+import { sanitizeForFirestore } from '../../src/utils/firestoreSanitizer';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -33,6 +45,110 @@ export default function CitizenHomeScreen() {
   const { user, logout } = useAuth();
   const [dogs, setDogs] = useState<Dog[]>([]);
   const [recentReports, setRecentReports] = useState<Report[]>([]);
+  const [allReports, setAllReports] = useState<Report[]>([]);
+  const [filterOnly5km, setFilterOnly5km] = useState(true);
+
+  // Citizen Home Location (Persistent 5 km Neighborhood Radar)
+  const [homeLocation, setHomeLocation] = useState({
+    latitude: user?.homeLatitude || 13.0827,
+    longitude: user?.homeLongitude || 80.2707,
+    address: user?.homeAddress || 'Anna Nagar, Chennai, Tamil Nadu',
+  });
+  const [showHomeModal, setShowHomeModal] = useState(false);
+  const [homeSearchQuery, setHomeSearchQuery] = useState('');
+  const [homeSearchResults, setHomeSearchResults] = useState<WorldwideLocationSearchResult[]>([]);
+  const [searchingLocation, setSearchingLocation] = useState(false);
+  const [acquiringGps, setAcquiringGps] = useState(false);
+
+  // Haversine Distance Formula
+  const calculateDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+    const R = 6371; // km
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return Math.round(R * c * 10) / 10;
+  };
+
+  // Load saved home location from AsyncStorage
+  useEffect(() => {
+    AsyncStorage.getItem('safepaws_citizen_home_location').then((saved) => {
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed.latitude && parsed.longitude) {
+            setHomeLocation(parsed);
+          }
+        } catch {}
+      } else if (user?.homeLatitude && user?.homeLongitude) {
+        setHomeLocation({
+          latitude: user.homeLatitude,
+          longitude: user.homeLongitude,
+          address: user.homeAddress || 'Anna Nagar, Chennai, Tamil Nadu',
+        });
+      }
+    });
+  }, [user]);
+
+  const saveHomeLocation = async (newLoc: { latitude: number; longitude: number; address: string }) => {
+    setHomeLocation(newLoc);
+    await AsyncStorage.setItem('safepaws_citizen_home_location', JSON.stringify(newLoc));
+    if (isFirebaseConfigured && db && user?.uid) {
+      try {
+        await setDoc(
+          doc(db, 'users', user.uid),
+          sanitizeForFirestore({
+            homeLatitude: newLoc.latitude,
+            homeLongitude: newLoc.longitude,
+            homeAddress: newLoc.address,
+            updatedAt: new Date().toISOString(),
+          }),
+          { merge: true }
+        );
+      } catch (err) {
+        console.warn('Error saving home location to Firestore:', err);
+      }
+    }
+    setShowHomeModal(false);
+  };
+
+  const handleUseCurrentGPSForHome = async () => {
+    setAcquiringGps(true);
+    try {
+      const loc = await getCurrentLiveLocation();
+      await saveHomeLocation({
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        address: loc.shortAddress || loc.address,
+      });
+    } catch (err: any) {
+      Alert.alert('GPS Location Error', err.message || 'Could not acquire current GPS location.');
+    } finally {
+      setAcquiringGps(false);
+    }
+  };
+
+  const handleSearchHomeAddress = async (query: string) => {
+    setHomeSearchQuery(query);
+    if (query.trim().length < 3) {
+      setHomeSearchResults([]);
+      return;
+    }
+    setSearchingLocation(true);
+    try {
+      const results = await searchWorldwideLocations(query);
+      setHomeSearchResults(results);
+    } catch {
+      setHomeSearchResults([]);
+    } finally {
+      setSearchingLocation(false);
+    }
+  };
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -73,7 +189,8 @@ export default function CitizenHomeScreen() {
     try {
       const [dogList, reportList] = await Promise.all([getDogs(), getReports()]);
       setDogs(dogList);
-      setRecentReports(reportList.slice(0, 3));
+      setAllReports(reportList);
+      setRecentReports(reportList);
     } catch (err) {
       console.warn('Dashboard load error:', err);
     } finally {
@@ -86,7 +203,8 @@ export default function CitizenHomeScreen() {
 
     // Subscribe to live cloud updates
     const unsubReports = subscribeToReports((reportList) => {
-      setRecentReports(reportList.slice(0, 3));
+      setAllReports(reportList);
+      setRecentReports(reportList);
     });
 
     const unsubDogs = subscribeToDogs((dogList) => {
@@ -209,33 +327,6 @@ export default function CitizenHomeScreen() {
               </View>
             </SpatialGlassCard>
           </TouchableOpacity>
-
-          {/* 3. HERO: DYNAMIC 3D GYROSCOPE VISION AI REPORT CARD */}
-          <SpatialGyroWrapper intensity={1.15} maxAngleRad={0.14}>
-            <TouchableOpacity onPress={() => router.push('/report')} activeOpacity={0.9}>
-              <SpatialGlassCard zLevel={3} borderRadius={22} style={styles.aiHeroCard}>
-                <View style={styles.aiHeroInner}>
-                  <View style={styles.aiHeroIconBox}>
-                    <Ionicons name="camera-outline" size={26} color={colors.primary} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.aiHeroTitleRow}>
-                      <Text style={styles.aiHeroTitle}>Report Dog with Vision AI</Text>
-                      <View style={styles.spatialVisionPill}>
-                        <Text style={styles.spatialVisionPillText}>AI ASSIST</Text>
-                      </View>
-                    </View>
-                    <Text style={styles.aiHeroSub}>
-                      Tilt-reactive camera inference: instantly classifies breed, estimated age & coat markings into your report.
-                    </Text>
-                  </View>
-                  <View style={styles.chevronCircle}>
-                    <Ionicons name="chevron-forward" size={18} color={colors.primary} />
-                  </View>
-                </View>
-              </SpatialGlassCard>
-            </TouchableOpacity>
-          </SpatialGyroWrapper>
 
           {/* 4. URGENT DOG BITE & INCIDENT DESK */}
           <TouchableOpacity onPress={() => router.push('/emergency/bite-report')} activeOpacity={0.9}>
@@ -429,30 +520,111 @@ export default function CitizenHomeScreen() {
             </View>
           </SpatialGlassCard>
 
-          {/* 8. RECENT REPORTS */}
+          {/* 8. RECENT REPORTS & 5 KM NEIGHBORHOOD RADAR */}
+          <View style={styles.neighborhoodRadarCard}>
+            <View style={styles.neighborhoodHeader}>
+              <View style={styles.homeIconBox}>
+                <Ionicons name="home" size={18} color="#00D29E" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={styles.radarTitleRow}>
+                  <Text style={styles.neighborhoodTitle}>Neighborhood Radar (5 km)</Text>
+                  <View style={styles.activeRadarPill}>
+                    <View style={styles.greenPulseDot} />
+                    <Text style={styles.activeRadarText}>5 KM ACTIVE</Text>
+                  </View>
+                </View>
+                <Text style={styles.neighborhoodAddress} numberOfLines={1}>
+                  🏡 {homeLocation.address}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={styles.setHomeBtn}
+                onPress={() => setShowHomeModal(true)}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="location-outline" size={14} color="#00D29E" />
+                <Text style={styles.setHomeBtnText}>Change</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionHeading}>Recent Reports & Statuses</Text>
-            <TouchableOpacity onPress={() => router.push('/(citizen)/reports')}>
-              <Text style={styles.seeAllText}>View All →</Text>
+            <View>
+              <Text style={styles.sectionHeading}>Recent Reports & Statuses</Text>
+              <Text style={styles.sectionSubHeading}>
+                {filterOnly5km
+                  ? `Showing reported dogs within 5 km of your residence`
+                  : `Showing all citywide community reports`}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => setFilterOnly5km(!filterOnly5km)}
+              style={styles.toggleRadarFilter}
+            >
+              <Ionicons
+                name={filterOnly5km ? 'globe-outline' : 'locate-outline'}
+                size={14}
+                color={colors.primary}
+              />
+              <Text style={styles.toggleRadarText}>
+                {filterOnly5km ? 'View Citywide' : '5 km Only'}
+              </Text>
             </TouchableOpacity>
           </View>
 
-          {recentReports.length === 0 ? (
-            <SpatialGlassCard zLevel={1} borderRadius={18}>
-              <View style={styles.emptyCardInner}>
-                <Ionicons name="document-text-outline" size={24} color="rgba(255, 255, 255, 0.35)" />
-                <Text style={styles.emptyText}>No reports filed recently in your community.</Text>
+          {(() => {
+            const reportsToDisplay = (allReports.length > 0 ? allReports : recentReports)
+              .map((r) => {
+                const distanceKm = calculateDistanceKm(
+                  homeLocation.latitude,
+                  homeLocation.longitude,
+                  r.latitude,
+                  r.longitude
+                );
+                return { ...r, distanceKm };
+              })
+              .filter((r) => (filterOnly5km ? r.distanceKm <= 5.0 : true));
+
+            if (reportsToDisplay.length === 0) {
+              return (
+                <SpatialGlassCard zLevel={1} borderRadius={18}>
+                  <View style={styles.emptyCardInner}>
+                    <Ionicons name="shield-checkmark" size={28} color="#00D29E" />
+                    <Text style={styles.emptyTitle}>Neighborhood Clear & Safe</Text>
+                    <Text style={styles.emptyText}>
+                      No street dog incidents or bite reports within 5 km of your home. Your immediate neighborhood is peaceful! 🐾
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.showAllEmptyBtn}
+                      onPress={() => setFilterOnly5km(false)}
+                    >
+                      <Text style={styles.showAllEmptyBtnText}>
+                        View All Reports ({allReports.length})
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </SpatialGlassCard>
+              );
+            }
+
+            return reportsToDisplay.slice(0, 4).map((report) => (
+              <View key={report.reportId} style={styles.reportCardWrapper}>
+                <View style={styles.distanceTagRow}>
+                  <View style={styles.distanceTagPill}>
+                    <Ionicons name="navigate" size={11} color="#00D29E" />
+                    <Text style={styles.distanceTagText}>
+                      {report.distanceKm !== undefined ? `${report.distanceKm} km from home` : 'Within neighborhood'}
+                    </Text>
+                  </View>
+                </View>
+                <ReportCard
+                  report={report}
+                  onPress={() => router.push(`/(citizen)/reports/${report.reportId}` as any)}
+                />
               </View>
-            </SpatialGlassCard>
-          ) : (
-            recentReports.map((report) => (
-              <ReportCard
-                key={report.reportId}
-                report={report}
-                onPress={() => router.push(`/(citizen)/reports/${report.reportId}` as any)}
-              />
-            ))
-          )}
+            ));
+          })()}
 
           {/* 9. RECENT COMMUNITY DOGS */}
           <View style={styles.sectionHeaderRow}>
@@ -471,11 +643,374 @@ export default function CitizenHomeScreen() {
           ))}
         </ScrollView>
       </SafeAreaView>
+      {/* Home Location Setup Modal */}
+      <Modal
+        visible={showHomeModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowHomeModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalDragBar} />
+            <View style={styles.modalHeaderRow}>
+              <View>
+                <Text style={styles.modalSheetTitle}>Set Home Residence Location</Text>
+                <Text style={styles.modalSheetSub}>
+                  SafePaws shows reported dogs within 5 km of your home
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowHomeModal(false)} style={styles.closeModalBtn}>
+                <Ionicons name="close" size={22} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Current GPS Button */}
+            <TouchableOpacity
+              style={styles.gpsAutoBtn}
+              onPress={handleUseCurrentGPSForHome}
+              disabled={acquiringGps}
+              activeOpacity={0.8}
+            >
+              {acquiringGps ? (
+                <ActivityIndicator size="small" color="#08131F" />
+              ) : (
+                <Ionicons name="navigate-circle" size={22} color="#08131F" />
+              )}
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <Text style={styles.gpsAutoBtnTitle}>Use Current GPS Location</Text>
+                <Text style={styles.gpsAutoBtnSub}>Accurate to device location sensors</Text>
+              </View>
+            </TouchableOpacity>
+
+            <View style={styles.orDividerRow}>
+              <View style={styles.orLine} />
+              <Text style={styles.orText}>OR SEARCH HOUSE ADDRESS</Text>
+              <View style={styles.orLine} />
+            </View>
+
+            {/* Address Search Input */}
+            <View style={styles.homeSearchInputRow}>
+              <Ionicons name="search" size={18} color="#94A8C0" style={{ marginRight: 8 }} />
+              <TextInput
+                style={styles.homeSearchInput}
+                placeholder="Type street, colony, or apartment name..."
+                placeholderTextColor="#627D98"
+                value={homeSearchQuery}
+                onChangeText={handleSearchHomeAddress}
+                autoCorrect={false}
+              />
+              {searchingLocation && <ActivityIndicator size="small" color="#00D29E" />}
+            </View>
+
+            {/* Results List */}
+            <ScrollView style={styles.searchResultsList} keyboardShouldPersistTaps="handled">
+              {homeSearchResults.map((item, idx) => (
+                <TouchableOpacity
+                  key={idx}
+                  style={styles.searchResultItem}
+                  onPress={() =>
+                    saveHomeLocation({
+                      latitude: item.latitude,
+                      longitude: item.longitude,
+                      address: item.shortName || item.displayName,
+                    })
+                  }
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="location" size={18} color="#00D29E" style={{ marginRight: 10 }} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.resultShortName}>{item.shortName}</Text>
+                    <Text style={styles.resultFullName} numberOfLines={1}>
+                      {item.displayName}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color="#627D98" />
+                </TouchableOpacity>
+              ))}
+
+              {homeSearchQuery.length >= 3 && homeSearchResults.length === 0 && !searchingLocation && (
+                <View style={styles.noResultsBox}>
+                  <Text style={styles.noResultsText}>
+                    No locations found. Try entering city name or landmark.
+                  </Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SpatialBackground>
   );
 }
 
 const styles = StyleSheet.create({
+  neighborhoodRadarCard: {
+    backgroundColor: 'rgba(15, 34, 54, 0.95)',
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    borderWidth: 1.5,
+    borderColor: 'rgba(0, 210, 158, 0.35)',
+    marginBottom: spacing.md,
+  },
+  neighborhoodHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  homeIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(0, 210, 158, 0.16)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  radarTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  neighborhoodTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  activeRadarPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 210, 158, 0.2)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: borderRadius.xs,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 210, 158, 0.4)',
+  },
+  greenPulseDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#00D29E',
+  },
+  activeRadarText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#00D29E',
+    letterSpacing: 0.5,
+  },
+  neighborhoodAddress: {
+    fontSize: 12,
+    color: '#CBD5E1',
+    marginTop: 2,
+  },
+  setHomeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 210, 158, 0.14)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: borderRadius.md,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 210, 158, 0.3)',
+  },
+  setHomeBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#00D29E',
+  },
+  sectionSubHeading: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  toggleRadarFilter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 210, 158, 0.12)',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: borderRadius.sm,
+    gap: 4,
+  },
+  toggleRadarText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginTop: 6,
+  },
+  showAllEmptyBtn: {
+    marginTop: spacing.md,
+    backgroundColor: 'rgba(0, 210, 158, 0.16)',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  showAllEmptyBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#00D29E',
+  },
+  reportCardWrapper: {
+    position: 'relative',
+    marginBottom: spacing.xs,
+  },
+  distanceTagRow: {
+    position: 'absolute',
+    top: 10,
+    right: 14,
+    zIndex: 10,
+  },
+  distanceTagPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(8, 19, 31, 0.9)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: borderRadius.xs,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 210, 158, 0.4)',
+  },
+  distanceTagText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#00D29E',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: spacing.lg,
+    maxHeight: '85%',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modalDragBar: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#234973',
+    alignSelf: 'center',
+    marginBottom: spacing.md,
+  },
+  modalHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    marginBottom: spacing.base,
+  },
+  modalSheetTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  modalSheetSub: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  closeModalBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceAlt,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  gpsAutoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#00D29E',
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    marginBottom: spacing.base,
+  },
+  gpsAutoBtnTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#08131F',
+  },
+  gpsAutoBtnSub: {
+    fontSize: 11,
+    color: '#064E3B',
+    marginTop: 1,
+  },
+  orDividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: spacing.sm,
+    gap: 10,
+  },
+  orLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: colors.border,
+  },
+  orText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.textMuted,
+    letterSpacing: 0.5,
+  },
+  homeSearchInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceSubtle,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.md,
+  },
+  homeSearchInput: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 14,
+  },
+  searchResultsList: {
+    maxHeight: 220,
+  },
+  searchResultItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
+  },
+  resultShortName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  resultFullName: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 1,
+  },
+  noResultsBox: {
+    paddingVertical: spacing.lg,
+    alignItems: 'center',
+  },
+  noResultsText: {
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
   safeArea: {
     flex: 1,
     backgroundColor: 'transparent',

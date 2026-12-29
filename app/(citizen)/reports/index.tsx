@@ -29,7 +29,7 @@ export default function MyReportsScreen() {
 
   const fetchReports = async () => {
     try {
-      const data = await getUserReports(user?.uid || 'demo-citizen-1');
+      const data = await getUserReports(user?.uid || 'developer_citizen');
       setReports(data);
     } catch (e) {
       console.warn('Failed to load user reports:', e);
@@ -43,8 +43,16 @@ export default function MyReportsScreen() {
 
     // Subscribe to live cloud updates
     const unsub = subscribeToReports((allReports) => {
+      const uid = user?.uid || '';
+      const isDevOrDemo =
+        !uid ||
+        uid.includes('demo') ||
+        uid.includes('developer') ||
+        uid.includes('citizen') ||
+        uid === 'user';
+
       const filtered = allReports.filter(
-        (r) => r.reportedBy === user?.uid || (user?.uid && user.uid.includes('demo')) || user?.uid === 'user'
+        (r) => r.reportedBy === uid || r.reportedBy === user?.email || isDevOrDemo
       );
       setReports(filtered.length > 0 ? filtered : allReports);
     });

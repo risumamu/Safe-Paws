@@ -23,12 +23,12 @@ export default function SafetyCenterScreen() {
     <SafeAreaView style={styles.safeArea}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color={colors.text} />
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.8}>
+          <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
         </TouchableOpacity>
-        <View>
-          <Text style={styles.headerTitle}>Public Safety Center</Text>
-          <Text style={styles.headerSub}>Street Dog Safety & First-Response Protocol</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.headerTitle}>Public Safety & Shelters</Text>
+          <Text style={styles.headerSub}>Street Dog Safety, Helplines & First-Response Protocol</Text>
         </View>
       </View>
 
@@ -36,8 +36,13 @@ export default function SafetyCenterScreen() {
         {/* Emergency Callout Box */}
         <View style={styles.emergencyCard}>
           <View style={styles.emergencyHeader}>
-            <Ionicons name="warning" size={24} color="#DC2626" />
-            <Text style={styles.emergencyTitle}>24/7 Emergency Helplines</Text>
+            <View style={styles.emergencyIconBox}>
+              <Ionicons name="warning" size={22} color="#EF4444" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.emergencyTitle}>24/7 Emergency Helplines</Text>
+              <Text style={styles.emergencySub}>Immediate dispatch for dog attacks & severe bite trauma</Text>
+            </View>
           </View>
           <Text style={styles.emergencyDesc}>
             For active dog attacks, severe bite injuries, or suspected rabid dogs, contact emergency squads immediately:
@@ -47,10 +52,11 @@ export default function SafetyCenterScreen() {
             <TouchableOpacity
               style={styles.helplineBtn}
               onPress={() => handleCallEmergency('1913')}
+              activeOpacity={0.8}
             >
-              <View>
+              <View style={{ flex: 1, paddingRight: 8 }}>
                 <Text style={styles.helplineName}>Municipal Dog Squad Hotline</Text>
-                <Text style={styles.helplineSub}>Toll-free 24/7 Rapid Response</Text>
+                <Text style={styles.helplineSub}>Toll-free 24/7 Rapid Response Unit</Text>
               </View>
               <View style={styles.phoneTag}>
                 <Ionicons name="call" size={14} color="#FFFFFF" />
@@ -61,8 +67,9 @@ export default function SafetyCenterScreen() {
             <TouchableOpacity
               style={styles.helplineBtn}
               onPress={() => handleCallEmergency('108')}
+              activeOpacity={0.8}
             >
-              <View>
+              <View style={{ flex: 1, paddingRight: 8 }}>
                 <Text style={styles.helplineName}>Emergency Medical Ambulance</Text>
                 <Text style={styles.helplineSub}>National Medical Trauma Response</Text>
               </View>
@@ -75,8 +82,9 @@ export default function SafetyCenterScreen() {
             <TouchableOpacity
               style={styles.helplineBtn}
               onPress={() => handleCallEmergency('04422354959')}
+              activeOpacity={0.8}
             >
-              <View>
+              <View style={{ flex: 1, paddingRight: 8 }}>
                 <Text style={styles.helplineName}>State Veterinary Hospital & ARV Clinic</Text>
                 <Text style={styles.helplineSub}>Emergency anti-rabies vaccination</Text>
               </View>
@@ -91,8 +99,8 @@ export default function SafetyCenterScreen() {
         {/* Section 1: Encountering an Aggressive Dog */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <View style={[styles.iconCircle, { backgroundColor: '#FEF3C7' }]}>
-              <Ionicons name="alert-circle" size={22} color="#D97706" />
+            <View style={[styles.iconCircle, { backgroundColor: 'rgba(245, 158, 11, 0.16)' }]}>
+              <Ionicons name="alert-circle" size={22} color="#F59E0B" />
             </View>
             <Text style={styles.cardTitle}>If Approached by an Aggressive Dog</Text>
           </View>
@@ -133,13 +141,14 @@ export default function SafetyCenterScreen() {
         {/* Section 2: Dog Bite First-Response Protocol */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <View style={[styles.iconCircle, { backgroundColor: '#FEE2E2' }]}>
-              <Ionicons name="medkit" size={22} color="#DC2626" />
+            <View style={[styles.iconCircle, { backgroundColor: 'rgba(239, 68, 68, 0.16)' }]}>
+              <Ionicons name="medkit" size={22} color="#EF4444" />
             </View>
             <Text style={styles.cardTitle}>Dog Bite First-Aid Protocol (WHO Standards)</Text>
           </View>
 
           <View style={styles.urgentNotice}>
+            <Ionicons name="flash" size={16} color="#F59E0B" style={{ marginRight: 6 }} />
             <Text style={styles.urgentNoticeText}>
               CRITICAL: Immediate first-aid within the first 15 minutes reduces the risk of rabies infection by up to 90%.
             </Text>
@@ -172,8 +181,9 @@ export default function SafetyCenterScreen() {
           <TouchableOpacity
             style={styles.actionBtn}
             onPress={() => router.push('/emergency/bite-report')}
+            activeOpacity={0.85}
           >
-            <Ionicons name="warning" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+            <Ionicons name="warning" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
             <Text style={styles.actionBtnText}>Log Bite Incident in SafePaws</Text>
           </TouchableOpacity>
         </View>
@@ -181,8 +191,8 @@ export default function SafetyCenterScreen() {
         {/* Section 3: Rabies Awareness */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <View style={[styles.iconCircle, { backgroundColor: '#E0F2FE' }]}>
-              <Ionicons name="information-circle" size={22} color="#0284C7" />
+            <View style={[styles.iconCircle, { backgroundColor: 'rgba(56, 189, 248, 0.16)' }]}>
+              <Ionicons name="information-circle" size={22} color="#38BDF8" />
             </View>
             <Text style={styles.cardTitle}>Rabies Warning Signs in Dogs</Text>
           </View>
@@ -216,14 +226,14 @@ export default function SafetyCenterScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
     gap: 12,
@@ -239,12 +249,12 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: colors.text,
+    color: '#FFFFFF',
   },
   headerSub: {
     fontSize: 12,
     color: colors.textSecondary,
-    marginTop: 1,
+    marginTop: 2,
   },
   scrollContent: {
     padding: spacing.md,
@@ -252,26 +262,39 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxl,
   },
   emergencyCard: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
-    borderColor: '#FECACA',
-    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.35)',
+    borderWidth: 1.5,
   },
   emergencyHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
+    gap: 10,
+    marginBottom: 8,
+  },
+  emergencyIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(239, 68, 68, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   emergencyTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#991B1B',
+    color: '#FF8787',
+  },
+  emergencySub: {
+    fontSize: 11,
+    color: '#FCA5A5',
+    marginTop: 1,
   },
   emergencyDesc: {
     fontSize: 13,
-    color: '#7F1D1D',
+    color: '#E2E8F0',
     lineHeight: 18,
     marginBottom: spacing.md,
   },
@@ -282,16 +305,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surfaceSubtle,
     borderRadius: borderRadius.md,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: '#FCA5A5',
+    borderColor: 'rgba(239, 68, 68, 0.3)',
   },
   helplineName: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.text,
+    color: '#FFFFFF',
   },
   helplineSub: {
     fontSize: 11,
@@ -305,7 +328,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 16,
-    gap: 4,
+    gap: 6,
   },
   phoneText: {
     color: '#FFFFFF',
@@ -313,7 +336,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     borderWidth: 1,
@@ -326,9 +349,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   iconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -336,21 +359,24 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '700',
-    color: colors.text,
+    color: '#FFFFFF',
   },
   urgentNotice: {
-    backgroundColor: '#FFFBEB',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: 'rgba(245, 158, 11, 0.12)',
     padding: spacing.sm,
     borderRadius: borderRadius.sm,
-    borderColor: '#FDE68A',
+    borderColor: 'rgba(245, 158, 11, 0.35)',
     borderWidth: 1,
     marginBottom: spacing.md,
   },
   urgentNoticeText: {
+    flex: 1,
     fontSize: 12,
     fontWeight: '700',
-    color: '#92400E',
-    lineHeight: 16,
+    color: '#FBBF24',
+    lineHeight: 17,
   },
   ruleItem: {
     flexDirection: 'row',
@@ -359,15 +385,15 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   ruleNumber: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.surfaceAlt,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0, 210, 158, 0.15)',
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 24,
     fontSize: 12,
     fontWeight: '800',
-    color: colors.primaryDark,
+    color: '#00D29E',
   },
   ruleTextGroup: {
     flex: 1,
@@ -375,7 +401,7 @@ const styles = StyleSheet.create({
   ruleHeading: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.text,
+    color: '#FFFFFF',
   },
   ruleBody: {
     fontSize: 12,
@@ -387,7 +413,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DC2626',
+    backgroundColor: '#EF4444',
     borderRadius: borderRadius.md,
     paddingVertical: 12,
     marginTop: spacing.md,
@@ -399,7 +425,7 @@ const styles = StyleSheet.create({
   },
   rabiesInfoText: {
     fontSize: 13,
-    color: colors.textSecondary,
+    color: '#CBD5E1',
     marginBottom: 8,
   },
   bulletRow: {
@@ -416,7 +442,7 @@ const styles = StyleSheet.create({
   bulletText: {
     flex: 1,
     fontSize: 13,
-    color: colors.text,
+    color: '#CBD5E1',
     lineHeight: 18,
   },
 });

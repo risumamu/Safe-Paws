@@ -16,6 +16,7 @@ import { useReportDraft } from '../../src/context/ReportDraftContext';
 import { colors, borderRadius, spacing } from '../../src/theme/colors';
 import { aiService, AI_DISCLAIMER_TEXT } from '../../src/services/ai/aiService';
 import { AIAnalysisResult } from '../../src/types';
+import { formatConfidencePct } from '../../src/utils/formatters';
 
 export default function ReportAIAnalysisStep() {
   const router = useRouter();
@@ -106,7 +107,7 @@ export default function ReportAIAnalysisStep() {
             <View style={[styles.modelBadge, analysisResult?.isMock ? styles.mockBadge : styles.liveBadge]}>
               <View style={[styles.badgeDot, analysisResult?.isMock ? styles.dotOrange : styles.dotGreen]} />
               <Text style={styles.modelBadgeText}>
-                {analysisResult?.isMock ? 'Development Model' : 'FastAPI CV Engine'}
+                {analysisResult?.model_version?.includes('gemini') ? 'Gemini Cloud Vision' : analysisResult?.isMock ? 'Development Model' : 'FastAPI CV Engine'}
               </Text>
             </View>
           </View>
@@ -150,7 +151,7 @@ export default function ReportAIAnalysisStep() {
                 </View>
                 <View style={styles.confidencePill}>
                   <Text style={styles.confidenceText}>
-                    {Math.round((analysisResult.breed?.confidence || 0.8) * 100)}% Match
+                    {formatConfidencePct(analysisResult.breed?.confidence, 80)}% Match
                   </Text>
                 </View>
               </View>
@@ -185,7 +186,7 @@ export default function ReportAIAnalysisStep() {
                 </View>
                 <View style={styles.confidencePill}>
                   <Text style={styles.confidenceText}>
-                    {Math.round((analysisResult.age_group?.confidence || 0.75) * 100)}% Match
+                    {formatConfidencePct(analysisResult.age_group?.confidence, 75)}% Match
                   </Text>
                 </View>
               </View>
@@ -220,7 +221,7 @@ export default function ReportAIAnalysisStep() {
                 </View>
                 <View style={styles.confidencePill}>
                   <Text style={styles.confidenceText}>
-                    {Math.round((analysisResult.coat_colour?.confidence || 0.9) * 100)}% Match
+                    {formatConfidencePct(analysisResult.coat_colour?.confidence, 90)}% Match
                   </Text>
                 </View>
               </View>

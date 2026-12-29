@@ -7,7 +7,7 @@ import {
   sendPasswordResetEmail,
   sendEmailVerification,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, query, collection, where, getDocs } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../config/firebase';
 import {
   UserProfile,
@@ -23,6 +23,7 @@ import {
 } from '../services/storage/localStore';
 import { submitVerificationRequest } from '../services/verification/verificationService';
 import { syncCloudToLocal } from '../services/cloud/cloudSyncService';
+import { sanitizeForFirestore } from '../utils/firestoreSanitizer';
 
 export interface DemoProfileOption {
   key: string;
@@ -34,177 +35,92 @@ export interface DemoProfileOption {
   profile: UserProfile;
 }
 
+const DEV_CITIZEN_PROFILE: UserProfile = {
+  uid: 'developer-citizen-1',
+  name: "developer's citizen profile",
+  email: 'citizen@safepaws.org',
+  phone: '+91 98765 43210',
+  role: 'citizen',
+  verificationStatus: 'approved',
+  isVerified: true,
+  isApproved: true,
+  city: 'Chennai',
+  homeAddress: 'Anna Nagar, Chennai, Tamil Nadu',
+  homeLatitude: 13.0827,
+  homeLongitude: 80.2707,
+  profileImage: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
+  createdAt: '2026-08-01T00:00:00Z',
+  updatedAt: '2026-08-01T00:00:00Z',
+};
+
+const DEV_NGO_PROFILE: UserProfile = {
+  uid: 'developer-ngo-1',
+  name: "developer's ngo profile",
+  email: 'ngo@safepaws.org',
+  phone: '+91 98400 11223',
+  role: 'ngo',
+  verificationStatus: 'approved',
+  isVerified: true,
+  isApproved: true,
+  organizationName: 'SafePaws Rescue & Shelter Society',
+  ngoRegistrationNumber: 'REG/NGO/2026/001',
+  ngoType: 'Rescue & Shelter',
+  contactPerson: "developer's ngo profile",
+  district: 'Chennai',
+  state: 'Tamil Nadu',
+  profileImage: 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=200&q=80',
+  createdAt: '2026-08-01T00:00:00Z',
+  updatedAt: '2026-08-01T00:00:00Z',
+};
+
+const DEV_VET_PROFILE: UserProfile = {
+  uid: 'developer-vet-1',
+  name: "developer's veterinary profile",
+  email: 'vet@safepaws.org',
+  phone: '+91 98412 34567',
+  role: 'veterinary',
+  verificationStatus: 'approved',
+  isVerified: true,
+  isApproved: true,
+  doctorName: "developer's veterinary profile",
+  clinicName: 'SafePaws Clinic & Surgery Hospital',
+  licenseNumber: 'VET-TN-2026-9921',
+  veterinaryQualification: 'M.V.Sc (Surgery & Radiology)',
+  district: 'Chennai',
+  state: 'Tamil Nadu',
+  profileImage: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=200&q=80',
+  createdAt: '2026-08-01T00:00:00Z',
+  updatedAt: '2026-08-01T00:00:00Z',
+};
+
+const DEV_GOV_PROFILE: UserProfile = {
+  uid: 'developer-gov-1',
+  name: "developer's government profile",
+  email: 'gov@safepaws.org',
+  phone: '+91 94440 99887',
+  role: 'government',
+  verificationStatus: 'approved',
+  isVerified: true,
+  isApproved: true,
+  department: 'Municipal Safety & Animal Control Directorate',
+  designation: 'Chief Municipal Health Officer',
+  employeeId: 'GOV-MHO-2026',
+  district: 'Chennai',
+  state: 'Tamil Nadu',
+  profileImage: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80',
+  createdAt: '2026-08-01T00:00:00Z',
+  updatedAt: '2026-08-01T00:00:00Z',
+};
+
 export const DEMO_PROFILES: Record<string, UserProfile> = {
-  citizen_approved: {
-    uid: 'demo-citizen-1',
-    name: 'Arjun Kumar',
-    email: 'arjun.citizen@safepaws.org',
-    phone: '+91 98765 43210',
-    role: 'citizen',
-    verificationStatus: 'approved',
-    isVerified: true,
-    isApproved: true,
-    city: 'Chennai',
-    profileImage: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
-    createdAt: '2026-08-01T00:00:00Z',
-    updatedAt: '2026-08-01T00:00:00Z',
-  },
-  ngo_pending: {
-    uid: 'demo-ngo-pending',
-    name: 'Paws & Hope Animal Sanctuary',
-    email: 'contact@pawsandhope.org',
-    phone: '+91 98411 22334',
-    role: 'ngo',
-    verificationStatus: 'pending',
-    isVerified: true,
-    isApproved: false,
-    organizationName: 'Paws & Hope Trust',
-    ngoRegistrationNumber: 'REG/NGO/2024/9912A',
-    ngoType: 'Rescue & Shelter',
-    contactPerson: 'Sita Raman',
-    district: 'Chennai',
-    state: 'Tamil Nadu',
-    profileImage: 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?auto=format&fit=crop&w=200&q=80',
-    createdAt: '2026-09-10T11:20:00Z',
-    updatedAt: '2026-09-10T11:20:00Z',
-  },
-  ngo_approved: {
-    uid: 'demo-ngo-1',
-    name: 'Blue Cross Society',
-    email: 'rescue@bluecross.org',
-    phone: '+91 98400 11223',
-    role: 'ngo',
-    verificationStatus: 'approved',
-    isVerified: true,
-    isApproved: true,
-    organizationName: 'Blue Cross Society',
-    ngoRegistrationNumber: 'REG/NGO/1994/0014',
-    ngoType: 'Animal Welfare & ABC Hospital',
-    contactPerson: 'K. S. Narayanan',
-    district: 'Chennai',
-    state: 'Tamil Nadu',
-    profileImage: 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=200&q=80',
-    createdAt: '2026-08-01T00:00:00Z',
-    updatedAt: '2026-08-01T00:00:00Z',
-  },
-  vet_pending: {
-    uid: 'demo-vet-pending',
-    name: 'Dr. Anand Ramanathan',
-    email: 'dr.anand@carepawsclinic.com',
-    phone: '+91 94443 88776',
-    role: 'veterinary',
-    verificationStatus: 'pending',
-    isVerified: true,
-    isApproved: false,
-    doctorName: 'Dr. Anand Ramanathan',
-    clinicName: 'CarePaws Veterinary Hospital',
-    licenseNumber: 'VET-IND-2023-4581',
-    veterinaryQualification: 'B.V.Sc & A.H.',
-    district: 'Coimbatore',
-    state: 'Tamil Nadu',
-    profileImage: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=200&q=80',
-    createdAt: '2026-09-11T09:45:00Z',
-    updatedAt: '2026-09-11T09:45:00Z',
-  },
-  vet_approved: {
-    uid: 'demo-vet-1',
-    name: 'Dr. Priya Ramesh',
-    email: 'dr.priya@safepaws.org',
-    phone: '+91 98412 34567',
-    role: 'veterinary',
-    verificationStatus: 'approved',
-    isVerified: true,
-    isApproved: true,
-    doctorName: 'Dr. Priya Ramesh',
-    clinicName: 'St. Francis Veterinary Clinic',
-    licenseNumber: 'VET-TN-2022-8819',
-    veterinaryQualification: 'M.V.Sc (Surgery & Radiology)',
-    district: 'Chennai',
-    state: 'Tamil Nadu',
-    profileImage: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=200&q=80',
-    createdAt: '2026-08-01T00:00:00Z',
-    updatedAt: '2026-08-01T00:00:00Z',
-  },
-  gov_pending: {
-    uid: 'demo-gov-pending',
-    name: 'K. Meenakshi Sundaram',
-    email: 'k.meenakshi@chennaicorp.gov.in',
-    phone: '+91 94451 00223',
-    role: 'government',
-    verificationStatus: 'pending',
-    isVerified: true,
-    isApproved: false,
-    department: 'Municipal Health Directorate',
-    designation: 'Assistant Health Officer',
-    employeeId: 'GOV-MHC-7734',
-    district: 'Chennai',
-    state: 'Tamil Nadu',
-    profileImage: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
-    createdAt: '2026-09-12T15:30:00Z',
-    updatedAt: '2026-09-12T15:30:00Z',
-  },
-  gov_approved: {
-    uid: 'demo-gov-1',
-    name: 'R. Senthil Nathan',
-    email: 'publichealth@corporation.gov',
-    phone: '+91 94440 99887',
-    role: 'government',
-    verificationStatus: 'approved',
-    isVerified: true,
-    isApproved: true,
-    department: 'Municipal Health & Animal Control Dept',
-    designation: 'Senior Zonal Officer',
-    employeeId: 'GOV-SZO-1092',
-    district: 'Chennai',
-    state: 'Tamil Nadu',
-    profileImage: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80',
-    createdAt: '2026-08-01T00:00:00Z',
-    updatedAt: '2026-08-01T00:00:00Z',
-  },
-  account_rejected: {
-    uid: 'demo-ngo-rejected',
-    name: 'Urban Animal Helpers',
-    email: 'info@urbananimal.org',
-    phone: '+91 97890 12345',
-    role: 'ngo',
-    verificationStatus: 'rejected',
-    isVerified: true,
-    isApproved: false,
-    organizationName: 'Urban Animal Helpers Society',
-    rejectionReason: 'The uploaded certificate is expired and does not match the official animal welfare board registry.',
-    profileImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-    createdAt: '2026-08-20T10:00:00Z',
-    updatedAt: '2026-08-22T14:00:00Z',
-  },
-  account_suspended: {
-    uid: 'demo-vet-suspended',
-    name: 'Dr. R. K. Varma',
-    email: 'dr.varma@petcare.org',
-    phone: '+91 98888 11111',
-    role: 'veterinary',
-    verificationStatus: 'suspended',
-    isVerified: true,
-    isApproved: false,
-    clinicName: 'Varma Pet Clinic',
-    licenseNumber: 'VET-SUS-0091',
-    suspensionReason: 'Account suspended following regulatory compliance audit for unverified sterilization batch reporting.',
-    profileImage: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-    createdAt: '2026-07-15T08:00:00Z',
-    updatedAt: '2026-08-01T12:00:00Z',
-  },
-  admin: {
-    uid: 'demo-admin-1',
-    name: 'System SuperAdmin',
-    email: 'admin@safepaws.org',
-    phone: '+91 98888 00000',
-    role: 'admin',
-    verificationStatus: 'approved',
-    isVerified: true,
-    isApproved: true,
-    profileImage: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-    createdAt: '2026-08-01T00:00:00Z',
-    updatedAt: '2026-08-01T00:00:00Z',
-  },
+  developer_citizen: DEV_CITIZEN_PROFILE,
+  developer_ngo: DEV_NGO_PROFILE,
+  developer_vet: DEV_VET_PROFILE,
+  developer_gov: DEV_GOV_PROFILE,
+  citizen_approved: DEV_CITIZEN_PROFILE,
+  ngo_approved: DEV_NGO_PROFILE,
+  vet_approved: DEV_VET_PROFILE,
+  gov_approved: DEV_GOV_PROFILE,
 };
 
 export interface RegisterPayload {
@@ -217,6 +133,10 @@ export interface RegisterPayload {
 
   // Citizen
   city?: string;
+  dateOfBirth?: string;
+  homeAddress?: string;
+  homeLatitude?: number;
+  homeLongitude?: number;
 
   // NGO
   organizationName?: string;
@@ -266,6 +186,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, pass: string) => Promise<UserProfile>;
   register: (data: RegisterPayload) => Promise<UserProfile>;
+  checkAvailability: (email: string, phone?: string) => Promise<{ available: boolean; error?: string }>;
   resetPassword: (email: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
   logout: () => Promise<void>;
@@ -334,6 +255,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setUser(profile);
             await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(profile));
             return profile;
+          } else {
+            // User authenticated in Firebase Auth but doc missing in Firestore -> reconstruct & persist
+            const localAccount = await findLocalRegisteredUser(userCred.user.email || normalizedId);
+            const profileToSave: UserProfile = localAccount?.profile || {
+              uid: userCred.user.uid,
+              name: userCred.user.displayName || normalizedId.split('@')[0],
+              email: userCred.user.email?.toLowerCase() || normalizedId,
+              phone: userCred.user.phoneNumber || '',
+              role: 'citizen',
+              verificationStatus: 'approved',
+              isVerified: true,
+              isApproved: true,
+              city: 'Chennai',
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            };
+            const sanitized = sanitizeForFirestore(profileToSave);
+            await setDoc(doc(db, 'users', userCred.user.uid), sanitized);
+            setUser(profileToSave);
+            await AsyncStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(profileToSave));
+            return profileToSave;
           }
         } catch (fbErr: any) {
           if (
@@ -371,7 +313,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const isPhoneMatch =
           profile.phone &&
           profile.phone.replace(/[^0-9]/g, '').endsWith(rawId.replace(/[^0-9]/g, ''));
-        const isRoleMatch = profile.role.toLowerCase() === normalizedId;
+        const isRoleMatch =
+          profile.role.toLowerCase() === normalizedId ||
+          (profile.role === 'veterinary' && (normalizedId === 'vet' || normalizedId === 'veterinary')) ||
+          (profile.role === 'government' && (normalizedId === 'gov' || normalizedId === 'government')) ||
+          (profile.role === 'citizen' && normalizedId === 'citizen') ||
+          (profile.role === 'ngo' && normalizedId === 'ngo');
         const isKeyMatch = key.toLowerCase() === normalizedId;
 
         if (isEmailMatch || isNameMatch || isPhoneMatch || isRoleMatch || isKeyMatch) {
@@ -407,14 +354,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         );
       }
 
-      // 2. Prevent duplicate registrations with the same email or phone
-      const existingByEmail = await findLocalRegisteredUser(data.email.trim());
-      if (existingByEmail) {
-        throw new Error('An account with this email address already exists. Please login instead.');
-      }
-      const existingByPhone = await findLocalRegisteredUser(data.phone.trim());
-      if (existingByPhone) {
-        throw new Error('An account with this phone number already exists. Please login instead.');
+      // 2. Prevent duplicate registrations with the same email or phone across local & cloud
+      const avail = await checkAccountAvailability(data.email, data.phone);
+      if (!avail.available && avail.error) {
+        throw new Error(avail.error);
       }
 
       const isPrivileged = ['ngo', 'veterinary'].includes(data.role);
@@ -447,6 +390,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isVerified: !isPrivileged, // citizen email verification simulated/handled
         isApproved,
         city: data.city,
+        dateOfBirth: data.dateOfBirth,
+        homeAddress: data.homeAddress || data.city,
+        homeLatitude: data.homeLatitude,
+        homeLongitude: data.homeLongitude,
         // NGO specific
         organizationName: data.organizationName,
         ngoRegistrationNumber: data.ngoRegistrationNumber,
@@ -502,9 +449,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
       await addLocalRegisteredUser(registeredAccount);
 
-      if (isFirebaseConfigured) {
+      if (isFirebaseConfigured && db) {
         try {
-          await setDoc(doc(db, 'users', uid), newProfile);
+          const sanitized = sanitizeForFirestore(newProfile);
+          await setDoc(doc(db, 'users', uid), sanitized);
         } catch (e) {
           console.warn('Firestore user doc write error:', e);
         }
@@ -687,6 +635,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         login,
         register,
+        checkAvailability: checkAccountAvailability,
         resetPassword,
         resendVerificationEmail,
         logout,
@@ -699,6 +648,69 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     </AuthContext.Provider>
   );
 };
+
+/**
+ * Checks whether an email or phone number is already registered across local and cloud stores.
+ */
+export async function checkAccountAvailability(
+  email: string,
+  phone?: string
+): Promise<{ available: boolean; error?: string }> {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const cleanPhone = (phone || '').trim();
+
+  // 1. Check local registered accounts
+  if (cleanEmail) {
+    const existing = await findLocalRegisteredUser(cleanEmail);
+    if (existing) {
+      return { available: false, error: `An account with this email (${cleanEmail}) is already registered. Please login.` };
+    }
+  }
+  if (cleanPhone) {
+    const existing = await findLocalRegisteredUser(cleanPhone);
+    if (existing) {
+      return { available: false, error: `An account with this phone number (${cleanPhone}) is already registered. Please login.` };
+    }
+  }
+
+  // 2. Check seed developer accounts
+  const seedAccounts = [
+    { email: 'citizen@safepaws.org', phone: '+91 98765 43210' },
+    { email: 'ngo@safepaws.org', phone: '+91 98765 43211' },
+    { email: 'vet@safepaws.org', phone: '+91 98765 43212' },
+    { email: 'gov@safepaws.org', phone: '+91 98765 43213' },
+  ];
+  if (cleanEmail && seedAccounts.some((s) => s.email.toLowerCase() === cleanEmail)) {
+    return { available: false, error: `The email (${cleanEmail}) is already registered in SafePaws. Please login.` };
+  }
+  if (cleanPhone && seedAccounts.some((s) => s.phone.replace(/\s+/g, '') === cleanPhone.replace(/\s+/g, ''))) {
+    return { available: false, error: `The phone number (${cleanPhone}) is already registered in SafePaws. Please login.` };
+  }
+
+  // 3. Check live Firebase Firestore Cloud
+  if (isFirebaseConfigured && db) {
+    try {
+      if (cleanEmail) {
+        const qEmail = query(collection(db, 'users'), where('email', '==', cleanEmail));
+        const snapEmail = await getDocs(qEmail);
+        if (!snapEmail.empty) {
+          return { available: false, error: `The email (${cleanEmail}) is already registered in SafePaws Cloud. Please login.` };
+        }
+      }
+      if (cleanPhone) {
+        const qPhone = query(collection(db, 'users'), where('phone', '==', cleanPhone));
+        const snapPhone = await getDocs(qPhone);
+        if (!snapPhone.empty) {
+          return { available: false, error: `The phone number (${cleanPhone}) is already registered in SafePaws Cloud. Please login.` };
+        }
+      }
+    } catch {
+      // Offline fallback: handled by local store
+    }
+  }
+
+  return { available: true };
+}
 
 export const useAuth = () => {
   const context = useContext(AuthContext);

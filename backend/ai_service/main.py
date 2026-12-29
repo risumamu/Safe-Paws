@@ -25,6 +25,8 @@ from .models import (
     Base64AnalysisRequest,
     TagAssignRequest,
     LocationUpdateRequest,
+    DogImageSimilarityRequest,
+    DogImageSimilarityResponse,
 )
 from .pipeline import pipeline, MODEL_VERSION
 
@@ -343,6 +345,47 @@ async def analyze_dog_image_base64(payload: Base64AnalysisRequest):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An error occurred inside the vision inference pipeline.",
         )
+
+
+
+
+@app.post(
+    "/api/v1/dogs/compare-similarity",
+    response_model=DogImageSimilarityResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Compare Reported Dog Image with Registered Dog Image",
+    description="Calculates visual similarity score between reported canine and registered ear tag canine record.",
+)
+async def compare_dog_images(payload: DogImageSimilarityRequest):
+    def decode_or_fetch(src: str) -> bytes:
+        if not src:
+            raise HTTPException(status_code=400, detail="Missing image payload")
+        if src.startswith("http://") or src.startswith("https://"):
+            req = urllib.request.Request(src, headers={"User-Agent": "SafePaws-AI-Similarity-Engine/1.0"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.read()
+        raw = src
+        if "," in raw:
+            raw = raw.split(",", 1)[1]
+        return base64.b64decode(raw)
+
+    try:
+        reported_bytes = decode_or_fetch(payload.reported_image)
+        registered_bytes = decode_or_fetch(payload.registered_image)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Failed to decode or fetch dog photographs for comparison: {str(e)}",
+        )
+
+    res = pipeline.compare_dog_similarity(
+        reported_bytes=reported_bytes,
+        registered_bytes=registered_bytes,
+        reported_breed=payload.reported_breed or "",
+        registered_breed=payload.registered_breed or "",
+        threshold=payload.threshold or 70.0,
+    )
+    return res
 
 
 @app.post(

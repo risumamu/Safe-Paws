@@ -148,3 +148,25 @@ export function getHealthStatusLabel(status: HealthStatus): string {
       return status;
   }
 }
+
+/**
+ * Normalizes a confidence number to a standard 0.0 - 1.0 unit float.
+ * Handles decimal probabilities (0.89), percentages (89), and scale-1000 numbers (890).
+ */
+export function normalizeConfidenceToUnit(val: any, fallback: number = 0.85): number {
+  if (typeof val !== 'number' || isNaN(val) || val <= 0) return fallback;
+  if (val > 100) return Math.min(0.99, Math.max(0.01, val / 1000));
+  if (val > 1.0) return Math.min(0.99, Math.max(0.01, val / 100));
+  return Math.min(0.99, Math.max(0.01, val));
+}
+
+/**
+ * Formats a confidence number to an integer percentage (e.g. 89).
+ * Guaranteed to never return abnormal values like 89000% or 95000%.
+ */
+export function formatConfidencePct(val: any, fallback: number = 85): number {
+  if (typeof val !== 'number' || isNaN(val) || val <= 0) return fallback;
+  if (val > 100) return Math.min(99, Math.max(1, Math.round(val / 10)));
+  if (val > 1.0) return Math.min(99, Math.max(1, Math.round(val)));
+  return Math.min(99, Math.max(1, Math.round(val * 100)));
+}

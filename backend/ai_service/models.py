@@ -9,6 +9,28 @@ class PredictionItem(BaseModel):
     is_uncertain: bool = Field(False, description="Flag indicating confidence is below reliable threshold")
 
 
+class BreedPredictionItemModel(BaseModel):
+    breed: str = Field(..., description="Predicted canine breed name")
+    confidence: float = Field(..., description="Confidence percentage or normalized score")
+
+
+class ParentBreedPredictionModel(BaseModel):
+    breed: str = Field(..., description="Possible parent breed name")
+    confidence: Optional[float] = Field(None, description="Individual confidence percentage (0-100) if supported")
+
+
+class AlternativeBreedCombinationModel(BaseModel):
+    label: str = Field(..., description="Alternative breed combination description")
+    parent_breeds: List[str] = Field(default_factory=list, description="Parent breeds in this alternative combination")
+    confidence: Optional[float] = Field(None, description="Estimated confidence percentage (0-100) if supported")
+
+
+class EarTagResultModel(BaseModel):
+    status: str = Field("not_found", description="found, not_found, or unable_to_determine")
+    id: Optional[str] = Field(None, description="Readable ear tag or QR code ID")
+    notes: Optional[str] = Field(None, description="Ear tag triage observations")
+
+
 class ImageQualityReport(BaseModel):
     is_acceptable: bool = Field(..., description="Whether image clarity suffices for visual triage")
     sharpness_score: float = Field(..., ge=0.0, le=1.0, description="Relative edge sharpness estimate")
@@ -29,6 +51,15 @@ class AIAnalysisResponse(BaseModel):
     analyzed_at: str = Field(..., description="ISO 8601 UTC timestamp of analysis")
     image_quality: ImageQualityReport
     disclaimer: str = Field(..., description="Mandatory animal welfare and legal disclaimer")
+    breed_type: str = Field("unknown", description="purebred, mixed_breed, or unknown")
+    parent_breeds: List[ParentBreedPredictionModel] = Field(default_factory=list, description="Possible parent breeds for mixed-breed dogs")
+    parent_breeds_unknown: bool = Field(False, description="True when dog appears mixed breed but parent breeds cannot be reliably determined")
+    alternative_combinations: List[AlternativeBreedCombinationModel] = Field(default_factory=list, description="Alternative mixed-breed combinations when supported")
+    breed_predictions: List[BreedPredictionItemModel] = Field(default_factory=list, description="Top 3 canine breed predictions from actual model output")
+    selected_breed: Optional[str] = Field(None, description="Primary selected breed")
+    ear_tag: Optional[EarTagResultModel] = Field(default_factory=lambda: EarTagResultModel(status="not_found"))
+    gender: str = Field("unknown", description="Canine gender: male, female, or unknown")
+    model_limitation: Optional[str] = Field(None, description="Honest limitation notice when local model lacks multi-breed/crossbreed labels")
 
 
 class HealthStatusResponse(BaseModel):
@@ -48,6 +79,8 @@ class HealthStatusResponse(BaseModel):
 
 class ConfirmedAttributes(BaseModel):
     breed: str = Field(..., description="User-confirmed breed or breed type")
+    breed_type: Optional[str] = Field(None, description="User-confirmed classification: purebred, mixed_breed, or unknown")
+    parent_breeds: Optional[List[str]] = Field(None, description="User-confirmed parent breeds for mixed-breed dogs")
     age_group: str = Field(..., description="User-confirmed age group (Puppy, Adolescent, Adult, Senior, Uncertain)")
     coat_colour: str = Field(..., description="User-confirmed coat colour and markings")
     markings: Optional[str] = Field(None, description="Optional markings or distinctive traits")
@@ -104,3 +137,22 @@ class LocationUpdateRequest(BaseModel):
     address: str = Field(..., description="Observed street or landmark address")
     actor_id: str = Field(..., description="UID of reporting observer")
 
+
+
+class DogImageSimilarityRequest(BaseModel):
+    reported_image: str = Field(..., description="Base64 or URL of currently reported dog photograph")
+    registered_image: str = Field(..., description="Base64 or URL of registered dog photograph in registry")
+    reported_breed: Optional[str] = Field(None, description="Reported or AI-predicted primary breed")
+    registered_breed: Optional[str] = Field(None, description="Registered canine breed from tag profile")
+    threshold: Optional[float] = Field(70.0, description="Decision threshold percentage (default 70.0%)")
+
+
+class DogImageSimilarityResponse(BaseModel):
+    similarity_score: float = Field(..., description="Visual similarity score percentage between 0.0 and 100.0")
+    is_potential_match: bool = Field(..., description="Whether similarity meets or exceeds threshold (>= 70%)")
+    decision: str = Field(..., description="'potential_match', 'different_dogs', or 'unable_to_verify'")
+    threshold: float = Field(70.0, description="Configured decision threshold")
+    neural_cosine_similarity: float = Field(..., description="MobileNet deep feature embedding cosine similarity (0-1)")
+    color_histogram_similarity: float = Field(..., description="Spatial color histogram match (0-1)")
+    breed_compatibility_score: float = Field(..., description="Breed semantic compatibility (0-1)")
+    summary: str = Field(..., description="Clinically descriptive similarity summary")

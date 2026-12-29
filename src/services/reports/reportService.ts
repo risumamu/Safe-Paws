@@ -12,10 +12,38 @@ import {
 import { db, isFirebaseConfigured } from '../../config/firebase';
 import { Report, ReportStatus, UserRole, StatusTimelineEvent } from '../../types';
 import { generateReportId, getStatusLabel } from '../../utils/formatters';
+import { sanitizeForFirestore } from '../../utils/firestoreSanitizer';
 import { getLocalReports, saveLocalReports, getLocalDogs, saveLocalDogs } from '../storage/localStore';
 import { createNotification } from '../notifications/notificationService';
 
 const COLLECTION = 'reports';
+
+function mergeReports(localReports: Report[], cloudReports: Report[]): Report[] {
+  const map = new Map<string, Report>();
+  for (const r of cloudReports) {
+    if (r && r.reportId) {
+      map.set(r.reportId, r);
+    }
+  }
+  for (const r of localReports) {
+    if (r && r.reportId) {
+      if (!map.has(r.reportId)) {
+        map.set(r.reportId, r);
+      } else {
+        const cloudReport = map.get(r.reportId)!;
+        const localTime = new Date(r.updatedAt || r.createdAt || 0).getTime();
+        const cloudTime = new Date(cloudReport.updatedAt || cloudReport.createdAt || 0).getTime();
+        if (localTime > cloudTime) {
+          map.set(r.reportId, r);
+        }
+      }
+    }
+  }
+  return Array.from(map.values()).sort(
+    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  );
+}
+
 
 export async function createReport(
   data: Omit<Report, 'reportId' | 'status' | 'timeline' | 'createdAt' | 'updatedAt'>
@@ -86,7 +114,8 @@ export async function createReport(
   // Save to Firebase Firestore if configured
   if (isFirebaseConfigured && db && db.type === 'firestore') {
     try {
-      await setDoc(doc(db, COLLECTION, reportId), newReport);
+      const sanitized = sanitizeForFirestore(newReport);
+      await setDoc(doc(db, COLLECTION, reportId), sanitized);
     } catch (e) {
       console.warn('Firestore createReport error:', e);
     }
@@ -107,13 +136,16 @@ export function subscribeToReports(
       const q = query(collection(db, COLLECTION), orderBy('createdAt', 'desc'));
       const unsubscribe = onSnapshot(
         q,
-        (snapshot) => {
+        async (snapshot) => {
           if (!snapshot.empty) {
             const cloudReports = snapshot.docs.map((d) => ({ ...d.data() } as Report));
-            saveLocalReports(cloudReports);
-            callback(cloudReports);
+            const local = await getLocalReports();
+            const merged = mergeReports(local, cloudReports);
+            await saveLocalReports(merged);
+            callback(merged);
           } else {
-            getLocalReports().then(callback);
+            const local = await getLocalReports();
+            callback(local);
           }
         },
         (error) => {
@@ -139,9 +171,11 @@ export async function getAllReports(): Promise<Report[]> {
       const snap = await getDocs(q);
       if (!snap.empty) {
         const cloudReports = snap.docs.map((d) => ({ ...d.data() } as Report));
-        // Cache cloud reports to local store for instant offline display
-        await saveLocalReports(cloudReports);
-        return cloudReports;
+        const local = await getLocalReports();
+        const merged = mergeReports(local, cloudReports);
+        // Cache merged reports to local store for instant offline display
+        await saveLocalReports(merged);
+        return merged;
       }
     } catch (e) {
       console.warn('Firestore getAllReports error, using local fallback:', e);
@@ -154,11 +188,22 @@ export const getReports = getAllReports;
 
 export async function getUserReports(userId: string): Promise<Report[]> {
   const allReports = await getAllReports();
-  // If demo user or matching reporter, return user's reports or all demo reports
-  const filtered = allReports.filter(
-    (r) => r.reportedBy === userId || userId.includes('demo') || userId === 'user'
-  );
-  return filtered.length > 0 ? filtered : allReports;
+  const isDevOrDemo =
+    !userId ||
+    userId.includes('demo') ||
+    userId.includes('developer') ||
+    userId.includes('citizen') ||
+    userId === 'user' ||
+    userId === 'anonymous-citizen';
+
+  const userReports = allReports.filter((r) => {
+    if (!r) return false;
+    if (r.reportedBy === userId) return true;
+    if (isDevOrDemo) return true;
+    return false;
+  });
+
+  return userReports.length > 0 ? userReports : allReports;
 }
 
 export async function getReportById(reportId: string): Promise<Report | null> {

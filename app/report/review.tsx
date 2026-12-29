@@ -21,6 +21,7 @@ import { uploadImage } from '../../src/services/storage/storageService';
 import {
   getPriorityLabel,
   getReportTypeLabel,
+  formatConfidencePct,
 } from '../../src/utils/formatters';
 import { isRawCoordinates } from '../../src/services/location/locationService';
 import { AI_DISCLAIMER_TEXT } from '../../src/services/ai/aiTypes';
@@ -238,8 +239,19 @@ export default function ReportReviewStep() {
               <View style={styles.comparisonColLeft}>
                 <Text style={styles.comparisonLabel}>Breed / Type</Text>
                 <Text style={styles.aiValText}>
-                  AI: {originalBreed ? `${originalBreed.label} (${(originalBreed.confidence * 100).toFixed(0)}%)` : 'N/A'}
+                  AI: {originalBreed
+                    ? `${originalBreed.label}${originalBreed.confidence > 0 ? ` (${formatConfidencePct(originalBreed.confidence)}%)` : ''}`
+                    : 'N/A'}
                 </Text>
+                {(draft.dogDetails.breedType === 'mixed_breed' && (draft.dogDetails.parentBreeds?.length || 0) > 0) ? (
+                  <Text style={styles.aiValText}>
+                    Parents: {draft.dogDetails.parentBreeds!.join(' × ')}
+                  </Text>
+                ) : draft.dogDetails.breedType === 'mixed_breed' ? (
+                  <Text style={styles.aiValText}>Type: Mixed Breed</Text>
+                ) : draft.dogDetails.breedType === 'unknown' ? (
+                  <Text style={styles.aiValText}>Type: Unknown / Uncertain</Text>
+                ) : null}
               </View>
               <View style={styles.comparisonColRight}>
                 <View style={styles.confirmedValRow}>

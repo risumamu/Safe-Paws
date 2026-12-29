@@ -26,11 +26,36 @@ const KEYS = {
   ADOPTIONS: 'safepaws_adoptions',
   NOTIFICATIONS: 'safepaws_notifications',
   USERS: 'safepaws_registered_users',
+  SEED_VERSION: 'safepaws_seed_version_v5_sp1047',
 };
 
-// Seed initial demo data into AsyncStorage if empty
+/**
+ * Resets and initializes all local storage stores with clean, proper demo data.
+ */
+export async function resetToProperDemoData(): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.DOGS, JSON.stringify(INITIAL_DOGS));
+    await AsyncStorage.setItem(KEYS.REPORTS, JSON.stringify(INITIAL_REPORTS));
+    await AsyncStorage.setItem(KEYS.VACCINES, JSON.stringify(INITIAL_VACCINATIONS));
+    await AsyncStorage.setItem(KEYS.MEDICAL, JSON.stringify(INITIAL_MEDICAL_RECORDS));
+    await AsyncStorage.setItem(KEYS.NOTIFICATIONS, JSON.stringify(INITIAL_NOTIFICATIONS));
+    await AsyncStorage.setItem(KEYS.ADOPTIONS, JSON.stringify(INITIAL_ADOPTIONS));
+    await AsyncStorage.setItem(KEYS.USERS, JSON.stringify(INITIAL_REGISTERED_USERS));
+    await AsyncStorage.setItem(KEYS.SEED_VERSION, 'v4_proper');
+  } catch (error) {
+    console.error('Error resetting to proper demo data:', error);
+  }
+}
+
+// Seed initial demo data into AsyncStorage if empty or outdated
 export async function initializeLocalData(): Promise<void> {
   try {
+    const currentVersion = await AsyncStorage.getItem(KEYS.SEED_VERSION);
+    if (currentVersion !== 'v4_proper') {
+      await resetToProperDemoData();
+      return;
+    }
+
     const existingDogs = await AsyncStorage.getItem(KEYS.DOGS);
     if (!existingDogs) {
       await AsyncStorage.setItem(KEYS.DOGS, JSON.stringify(INITIAL_DOGS));
@@ -151,7 +176,6 @@ export async function getLocalNotifications(): Promise<AppNotification[]> {
 export async function saveLocalNotifications(notifs: AppNotification[]): Promise<void> {
   await AsyncStorage.setItem(KEYS.NOTIFICATIONS, JSON.stringify(notifs));
 }
-
 
 export async function getLocalRegisteredUsers(): Promise<RegisteredUserAccount[]> {
   try {

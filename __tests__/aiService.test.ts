@@ -22,6 +22,7 @@ import { mockAiService } from '../src/services/ai/mockAIService';
 import { aiService, AI_DISCLAIMER_TEXT } from '../src/services/ai/aiService';
 
 describe('SafePaws AI — AI Vision Screening Service Unit Tests', () => {
+  jest.setTimeout(30000);
   test('mockAiService produces complete structured prediction object per specification', async () => {
     const result = await mockAiService.analyzeDogImage('file:///test_dog.jpg', {
       description: 'Healthy adult street dog resting near corner',

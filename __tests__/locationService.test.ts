@@ -14,6 +14,7 @@ jest.mock('expo-location', () => ({
 import { isRawCoordinates, searchWorldwideLocations } from '../src/services/location/locationService';
 
 describe('SafePaws AI — Location & Reverse Geocoding Utilities', () => {
+  jest.setTimeout(30000);
   test('isRawCoordinates accurately identifies naked lat/lng strings', () => {
     expect(isRawCoordinates('13.0827, 80.2707')).toBe(true);
     expect(isRawCoordinates('12.9716,77.5946')).toBe(true);
@@ -47,7 +48,7 @@ describe('SafePaws AI — Location & Reverse Geocoding Utilities', () => {
     const newYorkResults = await searchWorldwideLocations('New York');
     expect(newYorkResults.length).toBeGreaterThan(0);
     expect(newYorkResults[0].displayName).toContain('New York');
-  });
+  }, 15000);
 
   test('searchWorldwideLocations returns empty array on empty query', async () => {
     const emptyResults = await searchWorldwideLocations('');

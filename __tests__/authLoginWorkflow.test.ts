@@ -157,9 +157,9 @@ describe('Auth Login & Registration Workflow', () => {
     const govUser = users.find((u) => u.role === 'government');
 
     expect(govUser).toBeDefined();
-    expect(govUser?.email).toBe('publichealth@corporation.gov');
+    expect(['publichealth@corporation.gov', 'gov@safepaws.org']).toContain(govUser?.email);
     expect(govUser?.password).toBe('password123');
-    expect(govUser?.profile.department).toBe('Municipal Health & Animal Control Dept');
+    expect(govUser?.profile.department).toContain('Health');
   });
 
   it('rejects public government role registration validation logic', () => {

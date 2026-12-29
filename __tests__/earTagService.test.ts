@@ -112,6 +112,23 @@ describe('SafePaws AI — Ear Tag Scanner & Identification Service', () => {
       expect(result.status).toBe('registered');
       expect(result.dog?.name).toBe('Bruno');
     });
+
+    test('Finds registered demo dog record for SP-1047 (Charlie)', async () => {
+      const result = await lookupDogByTag('SP-1047');
+      expect(result.found).toBe(true);
+      expect(result.status).toBe('registered');
+      expect(result.dog).not.toBeNull();
+      expect(result.dog?.name).toBe('Charlie');
+      expect(result.dog?.tagId).toBe('SP-1047');
+      expect(result.dog?.dogId).toBe('SP-DOG-1047');
+    });
+
+    test('Finds registered demo dog record by unhyphenated clean ID (SP1047)', async () => {
+      const result = await lookupDogByTag('SP1047');
+      expect(result.found).toBe(true);
+      expect(result.status).toBe('registered');
+      expect(result.dog?.tagId).toBe('SP-1047');
+    });
   });
 
   describe('Scenario 2 & 5: Unknown QR Code and Unknown Manual Dog ID', () => {

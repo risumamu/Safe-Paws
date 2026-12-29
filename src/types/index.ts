@@ -14,7 +14,11 @@ export interface UserProfile {
   isApproved: boolean; // admin/system approved
   
   // Citizen specific
+  dateOfBirth?: string;
   city?: string;
+  homeAddress?: string;
+  homeLatitude?: number;
+  homeLongitude?: number;
   
   // NGO specific
   organizationName?: string;
@@ -164,9 +168,24 @@ export type ReportStatus =
   | 'resolved'
   | 'rejected';
 
+export type BreedClassificationType = 'purebred' | 'mixed_breed' | 'unknown';
+
+export interface ParentBreedPrediction {
+  breed: string;
+  confidence?: number;
+}
+
+export interface AlternativeBreedCombination {
+  label: string;
+  parentBreeds?: string[];
+  confidence?: number;
+}
+
 export interface DogReportDetails {
   nickname?: string;
   breed?: string;
+  breedType?: BreedClassificationType;
+  parentBreeds?: string[];
   approximateAge?: string;
   gender?: DogGender;
   size?: DogSize;
@@ -174,6 +193,14 @@ export interface DogReportDetails {
   numberOfDogs?: number;
   visibleInjury?: boolean;
   vaccinationTagVisible?: boolean;
+  earTagStatus?: 'found' | 'not_found' | 'unable_to_determine' | 'present_unreadable';
+  earTagId?: string;
+  earTagUnreadable?: boolean;
+  earTagVerified?: boolean;
+  earTagDogData?: any;
+  identitySimilarityScore?: number;
+  identityMatchStatus?: 'potential_match' | 'different_dogs' | 'unable_to_verify';
+  identityDecision?: 'use_registered' | 'use_reported';
   sterilizationStatus?: boolean;
   behavior?: string;
   additionalNotes?: string;
@@ -188,6 +215,20 @@ export interface StatusTimelineEvent {
   actorRole?: UserRole;
   actorName?: string;
 }
+
+export interface BreedPredictionItem {
+  breed: string;
+  confidence: number;
+}
+
+export interface EarTagDetectionResult {
+  status: 'found' | 'not_found' | 'unable_to_determine';
+  id?: string;
+  qrCode?: string;
+  notes?: string;
+}
+
+export type DogGenderDetection = 'male' | 'female' | 'unknown';
 
 export interface AIPredictionItem {
   label: string;
@@ -225,10 +266,23 @@ export interface AIAnalysisResult {
   analyzedAt: string;
   disclaimer: string;
   isMock: boolean;
+
+  // Upgraded Module Fields: Top 3 breeds, Mixed-Breed classification, Ear Tag & Gender detection
+  breed_type?: BreedClassificationType;
+  parent_breeds?: ParentBreedPrediction[];
+  parent_breeds_unknown?: boolean;
+  alternative_combinations?: AlternativeBreedCombination[];
+  breed_predictions?: BreedPredictionItem[];
+  selected_breed?: string;
+  ear_tag?: EarTagDetectionResult;
+  gender?: DogGenderDetection;
+  model_limitation?: string;
 }
 
 export interface ConfirmedDogAttributes {
   breed: string;
+  breedType?: BreedClassificationType;
+  parentBreeds?: string[];
   ageGroup: string;
   coatColour: string;
   markings?: string;
@@ -519,3 +573,19 @@ export interface VerificationRequest {
   reviewedBy?: string;
 }
 
+
+
+export interface DogIdentityComparisonResult {
+  similarityScore: number; // 0 to 100
+  isPotentialMatch: boolean; // similarityScore >= threshold (70)
+  decision: 'potential_match' | 'different_dogs' | 'unable_to_verify';
+  threshold: number; // default 70
+  neuralCosineSimilarity?: number;
+  colorHistogramSimilarity?: number;
+  breedCompatibilityScore?: number;
+  summary: string;
+  registeredDog?: Dog | null;
+  reportedBreed?: string;
+  registeredBreed?: string;
+  breedMatched?: boolean;
+}

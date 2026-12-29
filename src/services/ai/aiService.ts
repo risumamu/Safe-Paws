@@ -7,6 +7,8 @@ import { mockAiService } from './mockAIService';
 import { getCloudConfig } from '../cloud/cloudConfig';
 import { analyzeDogImageWithGemini } from './geminiCloudAIService';
 import { uploadImageToFreeCloud } from '../cloud/freeCloudStorage';
+import { normalizeConfidenceToUnit, formatConfidencePct } from '../../utils/formatters';
+import { filterDynamicBreedPredictions } from '../../utils/breedPredictions';
 
 export { IAIService, AI_DISCLAIMER_TEXT };
 
@@ -85,12 +87,67 @@ export function getAIServiceUrl(): string {
 export class SafePawsAIService implements IAIService {
   private formatAnalysisResponse(data: any): AIAnalysisResult {
     const mentionsInjury = data.visible_injury?.label === 'Needs manual review';
+    const normBreed = data.breed ? {
+      ...data.breed,
+      confidence: typeof data.breed.confidence === 'number' && data.breed.confidence > 0
+        ? normalizeConfidenceToUnit(data.breed.confidence, 0)
+        : 0,
+    } : data.breed;
+
+    const normAge = data.age_group ? {
+      ...data.age_group,
+      confidence: typeof data.age_group.confidence === 'number' && data.age_group.confidence > 0
+        ? normalizeConfidenceToUnit(data.age_group.confidence, 0)
+        : 0,
+    } : data.age_group;
+
+    const normCoat = data.coat_colour ? {
+      ...data.coat_colour,
+      confidence: typeof data.coat_colour.confidence === 'number' && data.coat_colour.confidence > 0
+        ? normalizeConfidenceToUnit(data.coat_colour.confidence, 0)
+        : 0,
+    } : data.coat_colour;
+
+    const normInjury = data.visible_injury ? {
+      ...data.visible_injury,
+      confidence: typeof data.visible_injury.confidence === 'number' && data.visible_injury.confidence > 0
+        ? normalizeConfidenceToUnit(data.visible_injury.confidence, 0)
+        : 0,
+    } : data.visible_injury;
+
+    const normBreedPredictions = Array.isArray(data.breed_predictions)
+      ? filterDynamicBreedPredictions(data.breed_predictions, data.breed_type)
+      : undefined;
+
+    const normParentBreeds = Array.isArray(data.parent_breeds)
+      ? data.parent_breeds
+          .filter((p: any) => p && p.breed)
+          .map((p: any) => ({
+            breed: p.breed,
+            confidence: typeof p.confidence === 'number' && p.confidence > 0
+              ? formatConfidencePct(p.confidence, 0)
+              : undefined,
+          }))
+      : undefined;
+
+    const normAltCombos = Array.isArray(data.alternative_combinations)
+      ? data.alternative_combinations
+          .filter((c: any) => c && c.label)
+          .map((c: any) => ({
+            label: c.label,
+            parentBreeds: c.parent_breeds || c.parentBreeds,
+            confidence: typeof c.confidence === 'number' && c.confidence > 0
+              ? formatConfidencePct(c.confidence, 0)
+              : undefined,
+          }))
+      : undefined;
+
     return {
-      breed: data.breed,
-      age_group: data.age_group,
-      coat_colour: data.coat_colour,
-      visible_injury: data.visible_injury,
-      model_version: data.model_version || 'safepaws-cv-pipeline-v1.4.0-mobilenet',
+      breed: normBreed,
+      age_group: normAge,
+      coat_colour: normCoat,
+      visible_injury: normInjury,
+      model_version: data.model_version || 'safepaws-cv-pipeline-v2.0.0-mobilenet-mixed',
       needs_review: data.needs_review ?? mentionsInjury,
       uncertainty_warning: data.uncertainty_warning,
       image_quality: data.image_quality,
@@ -98,11 +155,20 @@ export class SafePawsAIService implements IAIService {
       possibleInjury: mentionsInjury,
       injuryDescription: mentionsInjury ? data.visible_injury?.notes : undefined,
       riskLevel: mentionsInjury ? 'medium' : 'low',
-      confidence: data.breed?.confidence || 0.85,
+      confidence: normBreed?.confidence ?? 0,
       duplicateReportSuspected: false,
       analyzedAt: data.analyzed_at || new Date().toISOString(),
       disclaimer: data.disclaimer || AI_DISCLAIMER_TEXT,
       isMock: false,
+      breed_type: data.breed_type || (normBreed?.is_uncertain ? 'unknown' : undefined),
+      parent_breeds: normParentBreeds,
+      parent_breeds_unknown: Boolean(data.parent_breeds_unknown),
+      alternative_combinations: normAltCombos,
+      breed_predictions: normBreedPredictions,
+      selected_breed: data.selected_breed || data.breed?.label,
+      ear_tag: data.ear_tag,
+      gender: data.gender,
+      model_limitation: data.model_limitation,
     };
   }
 
@@ -152,7 +218,7 @@ export class SafePawsAIService implements IAIService {
     if (base64Data) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 1800);
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
         const res = await fetch(`${baseUrl}/api/v1/dogs/analyze-base64`, {
           method: 'POST',
           headers: {
@@ -180,7 +246,7 @@ export class SafePawsAIService implements IAIService {
     if (!imageUri.startsWith('data:image')) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 1800);
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
 
         const formData = new FormData();
 
@@ -274,6 +340,8 @@ export class SafePawsAIService implements IAIService {
           original_predictions: payloadWithCloud.originalPredictions,
           confirmed_attributes: {
             breed: payloadWithCloud.confirmedAttributes.breed,
+            breed_type: payloadWithCloud.confirmedAttributes.breedType,
+            parent_breeds: payloadWithCloud.confirmedAttributes.parentBreeds,
             age_group: payloadWithCloud.confirmedAttributes.ageGroup,
             coat_colour: payloadWithCloud.confirmedAttributes.coatColour,
             markings: payloadWithCloud.confirmedAttributes.markings,
@@ -302,6 +370,8 @@ export class SafePawsAIService implements IAIService {
           originalPredictions: data.original_predictions,
           confirmedAttributes: {
             breed: data.confirmed_attributes.breed,
+            breedType: data.confirmed_attributes.breed_type || payloadWithCloud.confirmedAttributes.breedType,
+            parentBreeds: data.confirmed_attributes.parent_breeds || payloadWithCloud.confirmedAttributes.parentBreeds,
             ageGroup: data.confirmed_attributes.age_group,
             coatColour: data.confirmed_attributes.coat_colour,
             markings: data.confirmed_attributes.markings,
@@ -356,6 +426,8 @@ export class SafePawsAIService implements IAIService {
           originalPredictions: data.original_predictions,
           confirmedAttributes: {
             breed: data.confirmed_attributes.breed,
+            breedType: data.confirmed_attributes.breed_type,
+            parentBreeds: data.confirmed_attributes.parent_breeds,
             ageGroup: data.confirmed_attributes.age_group,
             coatColour: data.confirmed_attributes.coat_colour,
             markings: data.confirmed_attributes.markings,
@@ -410,6 +482,8 @@ export class SafePawsAIService implements IAIService {
           originalPredictions: data.original_predictions,
           confirmedAttributes: {
             breed: data.confirmed_attributes.breed,
+            breedType: data.confirmed_attributes.breed_type,
+            parentBreeds: data.confirmed_attributes.parent_breeds,
             ageGroup: data.confirmed_attributes.age_group,
             coatColour: data.confirmed_attributes.coat_colour,
             markings: data.confirmed_attributes.markings,

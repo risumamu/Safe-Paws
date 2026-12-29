@@ -33,6 +33,9 @@ Thumbs.db
 # Functions build output
 functions/lib/
 
+# Local server logs
+logs/
+
 # Python & Pytest
 __pycache__/
 *.py[cod]

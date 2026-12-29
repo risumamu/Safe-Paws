@@ -24,6 +24,7 @@ import { AIAnalysisResult, DogAnalysisReport } from '../src/types';
 import { getCurrentLiveLocation } from '../src/services/location/locationService';
 import { CloudSettingsModal } from '../src/components/CloudSettingsModal';
 import { isCloudAIConfigured } from '../src/services/cloud/cloudConfig';
+import { formatConfidencePct, normalizeConfidenceToUnit } from '../src/utils/formatters';
 
 // Canonical selection choices per SafePaws AI specification
 const BREED_OPTIONS = [
@@ -260,8 +261,9 @@ export default function AIDogAnalysisScreen() {
 
   // Helper for confidence badge styling
   const renderConfidencePill = (conf: number, isUncertain?: boolean) => {
-    const pct = Math.round(conf * 100);
-    const isLow = isUncertain || conf < 0.65;
+    const pct = formatConfidencePct(conf);
+    const norm = normalizeConfidenceToUnit(conf);
+    const isLow = isUncertain || norm < 0.65;
     return (
       <View style={[styles.confidenceBadge, isLow ? styles.confidenceBadgeLow : styles.confidenceBadgeHigh]}>
         <Ionicons
@@ -454,19 +456,77 @@ export default function AIDogAnalysisScreen() {
               </View>
             </View>
 
-            {/* 1. Breed / Type Attribute */}
+            {/* SECTION: DOG IMAGE ANALYSIS */}
+            <View style={styles.analysisHeaderBanner}>
+              <Ionicons name="hardware-chip-outline" size={18} color="#00D29E" />
+              <Text style={styles.analysisHeaderTitle}>DOG IMAGE ANALYSIS</Text>
+            </View>
+
+            {/* 1. CANINE BREED PREDICTION - TOP 3 PREDICTIONS */}
             <View style={styles.attributeCard}>
               <View style={styles.attributeHeader}>
                 <View style={styles.attributeTitleRow}>
                   <Ionicons name="paw" size={16} color={colors.primaryLight} />
-                  <Text style={styles.attributeName}>Breed / Lineage</Text>
+                  <Text style={styles.attributeName}>Primary Breed</Text>
                 </View>
-                {renderConfidencePill(analysisResult.breed.confidence, analysisResult.breed.is_uncertain)}
+                <View style={styles.primaryPercentPill}>
+                  <Text style={styles.primaryPercentText}>
+                    {formatConfidencePct(analysisResult.breed_predictions?.[0]?.confidence ?? analysisResult.breed.confidence)}%
+                  </Text>
+                </View>
               </View>
-              <Text style={styles.predictedValue}>{confirmedBreed}</Text>
+              <Text style={styles.predictedValue}>
+                {analysisResult.breed_predictions?.[0]?.breed || analysisResult.breed.label}
+              </Text>
               <Text style={styles.attributeNote}>{analysisResult.breed.notes}</Text>
 
-              <Text style={styles.chipSelectionLabel}>Correct / Confirm Breed:</Text>
+              {/* Alternative Breed Predictions (2 and 3) */}
+              {analysisResult.breed_predictions && analysisResult.breed_predictions.length > 1 ? (
+                <View style={styles.alternativesSection}>
+                  <Text style={styles.alternativesHeaderTitle}>Alternative Breed Predictions</Text>
+                  {analysisResult.breed_predictions.slice(1, 3).map((pred, idx) => {
+                    const isSelected = confirmedBreed === pred.breed;
+                    return (
+                      <TouchableOpacity
+                        key={idx}
+                        style={[styles.alternativeCard, isSelected && styles.alternativeCardSelected]}
+                        onPress={() => setConfirmedBreed(pred.breed)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.alternativeIndexText}>{idx + 1}.</Text>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.alternativeBreedName, isSelected && styles.selectedBreedTextActive]}>
+                            {pred.breed}
+                          </Text>
+                        </View>
+                        <Text style={styles.alternativePercentText}>{formatConfidencePct(pred.confidence)}%</Text>
+                        {isSelected ? (
+                          <Ionicons name="checkmark-circle" size={18} color="#00D29E" style={{ marginLeft: 6 }} />
+                        ) : (
+                          <Text style={styles.tapToSelectHint}>Select</Text>
+                        )}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ) : null}
+
+              {/* Selected Breed Display & Selector */}
+              <View style={styles.selectedBreedRow}>
+                <Text style={styles.selectedBreedLabel}>Selected Breed: </Text>
+                <Text style={styles.selectedBreedHighlight}>{confirmedBreed}</Text>
+                <TouchableOpacity
+                  style={styles.changeBreedBtn}
+                  onPress={() => {
+                    const next = confirmedBreed === 'Indian Pariah Dog / Indie' ? 'Labrador Retriever' : 'Indian Pariah Dog / Indie';
+                    setConfirmedBreed(next);
+                  }}
+                >
+                  <Text style={styles.changeBreedBtnText}>[Change Breed]</Text>
+                </TouchableOpacity>
+              </View>
+
+              <Text style={styles.chipSelectionLabel}>Or Choose Recognized Category:</Text>
               <View style={styles.chipsRow}>
                 {BREED_OPTIONS.map((opt) => (
                   <TouchableOpacity
@@ -478,6 +538,70 @@ export default function AIDogAnalysisScreen() {
                   </TouchableOpacity>
                 ))}
               </View>
+            </View>
+
+            {/* 2. EAR TAG DETECTION */}
+            <View style={styles.attributeCard}>
+              <View style={styles.attributeHeader}>
+                <View style={styles.attributeTitleRow}>
+                  <Ionicons name="pricetag" size={16} color="#38BDF8" />
+                  <Text style={styles.attributeName}>Ear Tag Detection</Text>
+                </View>
+                <View style={[
+                  styles.earTagStatusBadge,
+                  analysisResult.ear_tag?.status === 'found' ? styles.earTagFoundBadge :
+                  analysisResult.ear_tag?.status === 'unable_to_determine' ? styles.earTagUncertainBadge : styles.earTagNotFoundBadge
+                ]}>
+                  <Ionicons
+                    name={
+                      analysisResult.ear_tag?.status === 'found' ? 'checkmark-circle' :
+                      analysisResult.ear_tag?.status === 'unable_to_determine' ? 'help-circle' : 'close-circle'
+                    }
+                    size={14}
+                    color={
+                      analysisResult.ear_tag?.status === 'found' ? '#00D29E' :
+                      analysisResult.ear_tag?.status === 'unable_to_determine' ? '#F59E0B' : '#94A8C0'
+                    }
+                  />
+                  <Text style={[
+                    styles.earTagStatusText,
+                    analysisResult.ear_tag?.status === 'found' ? { color: '#00D29E' } :
+                    analysisResult.ear_tag?.status === 'unable_to_determine' ? { color: '#F59E0B' } : { color: '#94A8C0' }
+                  ]}>
+                    Status: {
+                      analysisResult.ear_tag?.status === 'found' ? 'Ear Tag Found' :
+                      analysisResult.ear_tag?.status === 'unable_to_determine' ? 'Unable to Determine' : 'Ear Tag Not Found'
+                    }
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.attributeNote}>
+                {analysisResult.ear_tag?.status === 'found'
+                  ? (analysisResult.ear_tag?.id ? `Municipal ear tag detected with readable ID: ${analysisResult.ear_tag.id}` : 'Visible ear tag detected on canine subject.')
+                  : analysisResult.ear_tag?.status === 'unable_to_determine'
+                  ? 'Unable to clearly determine ear tag presence. Please confirm manually.'
+                  : 'Both ears evaluated; no visible ear tag or municipal notch detected.'}
+              </Text>
+            </View>
+
+            {/* 3. GENDER DETECTION */}
+            <View style={styles.attributeCard}>
+              <View style={styles.attributeHeader}>
+                <View style={styles.attributeTitleRow}>
+                  <Ionicons name="male-female" size={16} color="#A78BFA" />
+                  <Text style={styles.attributeName}>Gender Detection</Text>
+                </View>
+                <View style={styles.genderBadge}>
+                  <Text style={styles.genderBadgeText}>
+                    Gender: {analysisResult.gender ? (analysisResult.gender === 'male' ? 'Male' : analysisResult.gender === 'female' ? 'Female' : 'Unknown') : 'Unknown'}
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.attributeNote}>
+                {analysisResult.gender === 'male' || analysisResult.gender === 'female'
+                  ? `Visual evidence confirms canine is ${analysisResult.gender}.`
+                  : 'Gender cannot be reliably determined from this image. (Never guessed)'}
+              </Text>
             </View>
 
             {/* 2. Age Group Attribute */}
@@ -565,7 +689,7 @@ export default function AIDogAnalysisScreen() {
                     <Text style={styles.tableValue}>{confirmedBreed}</Text>
                     <Text style={styles.tableSub}>
                       {confirmedBreed === analysisResult.breed.label ? '🤖 AI Predicted' : '✏️ User Corrected'}
-                      {` (Orig: ${analysisResult.breed.label} — ${Math.round(analysisResult.breed.confidence * 100)}%)`}
+                      {` (Orig: ${analysisResult.breed.label} — ${formatConfidencePct(analysisResult.breed.confidence)}%)`}
                     </Text>
                   </View>
                 </View>
@@ -577,7 +701,7 @@ export default function AIDogAnalysisScreen() {
                     <Text style={styles.tableValue}>{confirmedAge}</Text>
                     <Text style={styles.tableSub}>
                       {confirmedAge === analysisResult.age_group.label ? '🤖 AI Predicted' : '✏️ User Corrected'}
-                      {` (Orig: ${analysisResult.age_group.label} — ${Math.round(analysisResult.age_group.confidence * 100)}%)`}
+                      {` (Orig: ${analysisResult.age_group.label} — ${formatConfidencePct(analysisResult.age_group.confidence)}%)`}
                     </Text>
                   </View>
                 </View>
@@ -589,7 +713,7 @@ export default function AIDogAnalysisScreen() {
                     <Text style={styles.tableValue}>{confirmedCoat}</Text>
                     <Text style={styles.tableSub}>
                       {confirmedCoat === analysisResult.coat_colour.label ? '🤖 AI Predicted' : '✏️ User Corrected'}
-                      {` (Orig: ${analysisResult.coat_colour.label} — ${Math.round(analysisResult.coat_colour.confidence * 100)}%)`}
+                      {` (Orig: ${analysisResult.coat_colour.label} — ${formatConfidencePct(analysisResult.coat_colour.confidence)}%)`}
                     </Text>
                   </View>
                 </View>
@@ -1164,6 +1288,162 @@ const styles = StyleSheet.create({
     flex: 1,
     lineHeight: 16,
   },
+  analysisHeaderBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(0, 210, 158, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 210, 158, 0.25)',
+    borderRadius: borderRadius.md,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  analysisHeaderTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#00D29E',
+    letterSpacing: 0.8,
+  },
+  primaryPercentPill: {
+    backgroundColor: 'rgba(0, 210, 158, 0.15)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: borderRadius.full,
+    borderWidth: 1,
+    borderColor: '#00D29E',
+  },
+  primaryPercentText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#00D29E',
+  },
+  alternativesSection: {
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(98, 125, 152, 0.2)',
+  },
+  alternativesHeaderTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textSecondary,
+    marginBottom: 8,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  alternativeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(15, 36, 56, 0.7)',
+    borderWidth: 1,
+    borderColor: 'rgba(98, 125, 152, 0.3)',
+    borderRadius: borderRadius.md,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    marginBottom: 6,
+  },
+  alternativeCardSelected: {
+    borderColor: '#00D29E',
+    backgroundColor: 'rgba(0, 210, 158, 0.12)',
+  },
+  alternativeIndexText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textMuted,
+    marginRight: 6,
+  },
+  alternativeBreedName: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  selectedBreedTextActive: {
+    color: '#00D29E',
+    fontWeight: '700',
+  },
+  alternativePercentText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textSecondary,
+    marginLeft: 6,
+  },
+  tapToSelectHint: {
+    fontSize: 11,
+    color: colors.primaryLight,
+    marginLeft: 6,
+    textDecorationLine: 'underline',
+  },
+  selectedBreedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    marginTop: 10,
+    padding: 8,
+    backgroundColor: 'rgba(56, 189, 248, 0.08)',
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.2)',
+  },
+  selectedBreedLabel: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  selectedBreedHighlight: {
+    fontSize: 13,
+    color: '#38BDF8',
+    fontWeight: '700',
+    flex: 1,
+  },
+  changeBreedBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  changeBreedBtnText: {
+    fontSize: 12,
+    color: '#00D29E',
+    fontWeight: '700',
+  },
+  earTagStatusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: borderRadius.full,
+    borderWidth: 1,
+  },
+  earTagFoundBadge: {
+    backgroundColor: 'rgba(0, 210, 158, 0.15)',
+    borderColor: '#00D29E',
+  },
+  earTagUncertainBadge: {
+    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    borderColor: '#F59E0B',
+  },
+  earTagNotFoundBadge: {
+    backgroundColor: 'rgba(148, 168, 192, 0.15)',
+    borderColor: 'rgba(148, 168, 192, 0.3)',
+  },
+  earTagStatusText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  genderBadge: {
+    backgroundColor: 'rgba(167, 139, 250, 0.15)',
+    borderWidth: 1,
+    borderColor: '#A78BFA',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: borderRadius.full,
+  },
+  genderBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#A78BFA',
+  },
+
   comparisonTable: {
     backgroundColor: colors.surfaceAlt,
     borderRadius: borderRadius.md,
